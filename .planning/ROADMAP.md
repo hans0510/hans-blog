@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Public shell works on desktop and mobile with no text overlap, and reduced-motion mode removes nonessential motion.
   5. Article/layout placeholders remain readable before visual effects hydrate.
 
-**Plans:** 2/7 plans executed
+**Plans:** 3/7 plans executed
 
 Plans:
 **Wave 1**
@@ -49,7 +49,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 01-03-PLAN.md — Implement the isolated walking-skeleton probe from browser UI to API to local runtime data.
+- [x] 01-03-PLAN.md — Implement the isolated walking-skeleton probe from browser UI to API to local runtime data.
 - [ ] 01-04-PLAN.md — Build configurable public shell, route config, header, mobile navigation, and footer.
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Visual Foundation and Public Shell | 2/7 | In Progress|  |
+| 1. Visual Foundation and Public Shell | 3/7 | In Progress|  |
 | 2. Data Model and Admin Access | 0/3 | Not started | - |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
