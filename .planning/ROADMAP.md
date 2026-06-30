@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Public shell works on desktop and mobile with no text overlap, and reduced-motion mode removes nonessential motion.
   5. Article/layout placeholders remain readable before visual effects hydrate.
 
-**Plans:** 1/7 plans executed
+**Plans:** 2/7 plans executed
 
 Plans:
 **Wave 1**
@@ -45,7 +45,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 01-02-PLAN.md — Scaffold Next.js tooling, Tailwind tokens, and the RED skeleton browser proof.
+- [x] 01-02-PLAN.md — Scaffold Next.js tooling, Tailwind tokens, and the RED skeleton browser proof.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Visual Foundation and Public Shell | 1/7 | In Progress|  |
+| 1. Visual Foundation and Public Shell | 2/7 | In Progress|  |
 | 2. Data Model and Admin Access | 0/3 | Not started | - |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
