@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "lint": "eslint .",
+    "test": "npm run lint",
     "test:e2e": "playwright test"
   },
   "dependencies": {
