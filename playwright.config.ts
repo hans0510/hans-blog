@@ -31,5 +31,22 @@ export default defineConfig({
         viewport: { width: 390, height: 844 },
       },
     },
+    {
+      name: "min-mobile",
+      use: {
+        ...devices["iPhone SE"],
+        viewport: { width: 320, height: 720 },
+      },
+    },
+    {
+      name: "reduced-motion",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        contextOptions: {
+          reducedMotion: "reduce",
+        },
+      },
+    },
   ],
 });
