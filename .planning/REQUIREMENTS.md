@@ -11,7 +11,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **VIS-01**: Visitor can see a homepage hero that clearly presents the owner as a programmer, including a concise technical profile and primary navigation into content.
 - [ ] **VIS-02**: Visitor can experience an immersive technical-lab background on the homepage using effects such as particles, grid motion, mouse-following interaction, or parallax.
-- [ ] **VIS-03**: Visitor can see a consistent flowing-light visual language across key UI elements such as navigation, cards, buttons, section dividers, and article feature areas.
+- [x] **VIS-03**: Visitor can see a consistent flowing-light visual language across key UI elements such as navigation, cards, buttons, section dividers, and article feature areas.
 - [ ] **VIS-04**: Visitor can use the public site on mobile without visual effects causing layout overlap, unreadable text, or broken interactions.
 - [ ] **VIS-05**: Visitor with reduced-motion preferences receives a calmer experience where nonessential animation is disabled or simplified.
 
@@ -75,8 +75,8 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Performance and Quality
 
 - [ ] **QUAL-01**: Public pages avoid loading admin-only editor code.
-- [ ] **QUAL-02**: Public article pages are readable before nonessential visual effects hydrate.
-- [ ] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
+- [x] **QUAL-02**: Public article pages are readable before nonessential visual effects hydrate.
+- [x] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
 - [ ] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
 - [ ] **QUAL-05**: Core public flows and admin publishing flows are covered by automated or scripted verification.
 
@@ -129,7 +129,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | VIS-01 | Phase 1 | Pending |
 | VIS-02 | Phase 1 | Pending |
-| VIS-03 | Phase 1 | Pending |
+| VIS-03 | Phase 1 | Complete |
 | VIS-04 | Phase 1 | Pending |
 | VIS-05 | Phase 1 | Pending |
 | READ-01 | Phase 4 | Pending |
@@ -169,12 +169,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TAX-04 | Phase 3 | Pending |
 | TAX-05 | Phase 4 | Pending |
 | QUAL-01 | Phase 3 | Pending |
-| QUAL-02 | Phase 1 | Pending |
-| QUAL-03 | Phase 1 | Pending |
+| QUAL-02 | Phase 1 | Complete |
+| QUAL-03 | Phase 1 | Complete |
 | QUAL-04 | Phase 4 | Pending |
 | QUAL-05 | Phase 5 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 46 total
 - Mapped to phases: 46
 - Unmapped: 0
