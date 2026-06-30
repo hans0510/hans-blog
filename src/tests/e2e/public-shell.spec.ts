@@ -113,11 +113,12 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     ).toBeVisible();
     await expect(page.getByText(/技术笔记|系统草图|软件构建/)).toBeVisible();
 
+    const mainContent = page.locator("main");
     await expect(
-      page.getByRole("link", { name: /^Explore Notes$/ }),
+      mainContent.getByRole("link", { name: /^Explore Notes$/ }),
     ).toHaveAttribute("href", "/notes");
     await expect(
-      page.getByRole("link", { name: /^Open Lab Index$/ }),
+      mainContent.getByRole("link", { name: /^Open Lab Index$/ }),
     ).toHaveAttribute("href", "#lab-index");
 
     const emailContact = page.locator('a[href="mailto:zhdydkdh@163.com"]');
@@ -164,7 +165,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       await expect(page.locator("main")).toContainText(route.label);
       await expect(page.getByText(/写作工作流|内容系统|发布后/)).toBeVisible();
       await expect(page.getByText(/Loading|加载中/)).toHaveCount(0);
-      await expect(page.getByRole("button")).toHaveCount(0);
+      await expect(page.locator("main").getByRole("button")).toHaveCount(0);
     }
   });
 

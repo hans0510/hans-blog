@@ -13,7 +13,8 @@ export const siteConfig = {
     eyebrow: "Hans 的技术实验室",
     title: "Hans' Tech Lab",
     description:
-      "Programming notes, systems experiments, and implementation logs from a working software engineer.",
+      "A digital lab for code notes, system sketches, and experiments in building software.",
+    descriptionZh: "这里记录技术笔记、系统草图和软件构建实验。",
     primaryCta: "Explore Notes",
     secondaryCta: "Open Lab Index",
   },

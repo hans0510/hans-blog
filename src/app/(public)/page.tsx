@@ -1,58 +1,68 @@
-import { siteConfig } from "@/config/site";
+import { Archive, BookOpenText, Layers } from "lucide-react";
+import { ArticlePreviewShell } from "@/components/public/ArticlePreviewShell";
+import { ContentRouteStrip } from "@/components/public/ContentRouteStrip";
+import { FeaturedNoteCard } from "@/components/public/FeaturedNoteCard";
+import { HeroIdentity } from "@/components/public/HeroIdentity";
 
-const scaffoldModules = [
+const editorialModules = [
   {
-    label: "App Router",
-    value: "Server-rendered shell",
+    title: "Notes",
+    label: "content module",
+    description:
+      "Technical writeups and implementation logs will collect focused notes from the lab workflow once publishing is connected.",
+    state: "content system pending",
+    icon: BookOpenText,
   },
   {
-    label: "Tailwind v4",
-    value: "Lab tokens online",
+    title: "Series",
+    label: "content module",
+    description:
+      "Ordered deep dives will group related technical threads without inventing entries before the article model exists.",
+    state: "series model pending",
+    icon: Layers,
   },
   {
-    label: "Playwright",
-    value: "Browser proof pending",
+    title: "Archive",
+    label: "content module",
+    description:
+      "Chronological history will expose published notes by time after the backend supplies real publication records.",
+    state: "archive data pending",
+    icon: Archive,
   },
 ];
 
 export default function Home() {
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-64px)] w-full max-w-[1120px] flex-col px-4 py-12 sm:px-6 lg:px-8">
-      <section className="flex min-h-[calc(100svh-96px)] flex-col justify-center gap-8">
-        <div className="max-w-[720px]">
-          <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
-            {siteConfig.hero.eyebrow} / scaffold baseline
-          </p>
-          <h1 className="mt-4 text-[40px] font-semibold leading-[1.1] text-lab-text">
-            {siteConfig.hero.title}
-          </h1>
-          <p className="mt-6 max-w-[68ch] text-[16px] leading-[1.5] text-lab-text-muted">
-            {siteConfig.hero.description} This slice establishes the public
-            shell, route config, and navigation boundary before content systems
-            are connected.
-          </p>
-        </div>
+    <>
+      <HeroIdentity />
+      <ContentRouteStrip />
 
-        <div
-          id="lab-foundation"
-          className="grid gap-4 border-y border-[var(--lab-border-hairline)] py-6 md:grid-cols-3"
-          aria-label="Scaffold status"
-        >
-          {scaffoldModules.map((module) => (
-            <div
-              key={module.label}
-              className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 p-4"
-            >
-              <p className="font-mono text-[14px] leading-[1.4] text-lab-muted">
-                {module.label}
-              </p>
-              <p className="mt-2 text-[16px] leading-[1.5] text-lab-text">
-                {module.value}
-              </p>
-            </div>
-          ))}
+      <section
+        className="px-4 py-16 sm:px-6 lg:px-8"
+        aria-label="Editorial content modules"
+      >
+        <div className="mx-auto w-full max-w-[1120px]">
+          <div className="max-w-[720px]">
+            <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
+              editorial modules
+            </p>
+            <h2 className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text">
+              Content Areas
+            </h2>
+            <p className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+              首页先呈现内容系统的真实入口和栏目语气，不伪造已经发布的文章。
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {editorialModules.map((module) => (
+              <FeaturedNoteCard key={module.title} {...module} />
+            ))}
+          </div>
         </div>
       </section>
-    </div>
+
+      <ArticlePreviewShell />
+    </>
   );
 }

@@ -16,12 +16,6 @@ export function SiteFooter() {
           <p className="mt-3 text-[14px] font-normal leading-[1.4] text-lab-muted">
             {siteConfig.footer.tagline}
           </p>
-          <a
-            href={`mailto:${siteConfig.email}`}
-            className="mt-4 inline-flex min-h-11 items-center rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-          >
-            Email {siteConfig.email}
-          </a>
         </div>
 
         <nav aria-label="Footer navigation">
