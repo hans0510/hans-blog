@@ -77,9 +77,19 @@ a {
   text-decoration: none;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 2px solid #2ef2b5;
   outline-offset: 4px;
+}
+
+button {
+  font: inherit;
+}
+
+.public-shell {
+  isolation: isolate;
+  overflow-x: clip;
 }
 
 ::selection {

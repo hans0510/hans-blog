@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+
 const scaffoldModules = [
   {
     label: "App Router",
@@ -15,19 +17,18 @@ const scaffoldModules = [
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto flex min-h-[calc(100svh-64px)] w-full max-w-[1120px] flex-col px-4 py-12 sm:px-6 lg:px-8">
       <section className="flex min-h-[calc(100svh-96px)] flex-col justify-center gap-8">
         <div className="max-w-[720px]">
           <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
-            Hans 的技术实验室 / scaffold baseline
+            {siteConfig.hero.eyebrow} / scaffold baseline
           </p>
           <h1 className="mt-4 text-[40px] font-semibold leading-[1.1] text-lab-text">
-            Hans&apos; Tech Lab
+            {siteConfig.hero.title}
           </h1>
           <p className="mt-6 max-w-[68ch] text-[16px] leading-[1.5] text-lab-text-muted">
-            A quiet technical lab for programming notes, system sketches, and
-            implementation logs. This slice establishes the app foundation,
-            visual tokens, and browser verification path before content systems
+            {siteConfig.hero.description} This slice establishes the public
+            shell, route config, and navigation boundary before content systems
             are connected.
           </p>
         </div>
@@ -52,6 +53,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

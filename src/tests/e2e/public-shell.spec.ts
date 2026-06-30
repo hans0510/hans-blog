@@ -6,6 +6,7 @@ test.describe("public shell and navigation @shell-nav", () => {
   test("renders PublicShell semantic landmarks and configured brand copy @shell-nav", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
     await expect(page.locator("header")).toBeVisible();
@@ -18,12 +19,13 @@ test.describe("public shell and navigation @shell-nav", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /Hans' Tech Lab/i }),
     ).toBeVisible();
-    await expect(page.getByText("Hans 的技术实验室")).toBeVisible();
+    await expect(page.getByText("Hans 的技术实验室").first()).toBeVisible();
   });
 
   test("keeps desktop route order Notes / Series / Archive / Search @shell-nav", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
     const primaryLinks = page
