@@ -528,17 +528,17 @@ export default defineConfig({
 | A2 | Mobile overlay keyboard failures usually happen when visual styling is implemented before modal semantics. | Common Pitfalls | Planner may omit focus-management tasks and tests. |
 | A3 | Placeholder routes may import canvas code if static and canvas backgrounds are not separated. | Common Pitfalls | Planner may miss bundle/readability isolation checks. |
 
-## Open Questions
+## Open Questions (Resolved)
 
 1. **Exact final brand string**
    - What we know: CONTEXT D-01 gives examples like `Hans' Tech Lab` / `Hans 的技术实验室` and requires owner/name configurability. [CITED: .planning/phases/01-visual-foundation-and-public-shell/01-CONTEXT.md]
    - What's unclear: Whether `Hans` is the final display owner name or only an example. [CITED: .planning/phases/01-visual-foundation-and-public-shell/01-CONTEXT.md]
-   - Recommendation: Plan a `siteConfig` copy boundary and use a default that can be changed in one file; do not block Phase 1 on a final brand decision. [CITED: .planning/phases/01-visual-foundation-and-public-shell/01-CONTEXT.md]
+   - RESOLVED: Phase 1 will create a configurable `siteConfig` copy boundary. Initial defaults are `Hans' Tech Lab`, `Hans 的技术实验室`, owner/name fields based on `Hans`, and email `zhdydkdh@163.com`, matching D-01 and D-03 while keeping the brand editable in one file. [CITED: .planning/phases/01-visual-foundation-and-public-shell/01-CONTEXT.md]
 
 2. **Latest-version checkpoint outcome**
    - What we know: npm versions are current and popular, but most latest package releases were flagged `SUS` for too-new publication. [VERIFIED: package-legitimacy]
    - What's unclear: Whether the human checkpoint will approve latest versions or prefer pinning to older patch lines. [VERIFIED: package-legitimacy]
-   - Recommendation: Planner should insert package verification checkpoints before install and keep install commands version-pinned. [VERIFIED: package-legitimacy]
+   - RESOLVED: Execution must run a blocking package checkpoint before any install. The checkpoint must verify every `SUS` package separately with exact `pkg@version` strings using `npm view "$pkg" name version repository.url scripts.postinstall`, then request human approval for the pinned set before installation. [VERIFIED: package-legitimacy]
 
 ## Environment Availability
 

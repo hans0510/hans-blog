@@ -32,12 +32,16 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Flowing-light/glow styling is applied consistently to core public UI surfaces without reducing text contrast.
   4. Public shell works on desktop and mobile with no text overlap, and reduced-motion mode removes nonessential motion.
   5. Article/layout placeholders remain readable before visual effects hydrate.
-**Plans:** 3 plans
+**Plans:** 7 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Scaffold Next.js app shell, package policy checkpoint, Tailwind theme tokens, and walking-skeleton probe.
-- [ ] 01-02-PLAN.md — Build configurable homepage technical profile, shared public shell, public route surfaces, and reading preview.
-- [ ] 01-03-PLAN.md — Implement homepage-only signal network effect, glow system, mobile/reduced-motion safeguards, and browser verification.
+- [ ] 01-01-PLAN.md — Verify and approve the exact current npm package set before any install.
+- [ ] 01-02-PLAN.md — Scaffold Next.js tooling, Tailwind tokens, and the RED skeleton browser proof.
+- [ ] 01-03-PLAN.md — Implement the isolated walking-skeleton probe from browser UI to API to local runtime data.
+- [ ] 01-04-PLAN.md — Build configurable public shell, route config, header, mobile navigation, and footer.
+- [ ] 01-05-PLAN.md — Build homepage identity, lab index, reading preview, and public route empty states.
+- [ ] 01-06-PLAN.md — Implement homepage-only signal network effect, glow system, mobile/reduced-motion safeguards, and browser verification.
+- [ ] 01-07-PLAN.md — Run final automated and human verification for the Phase 1 public visual shell.
 
 ### Phase 2: Data Model and Admin Access
 **Goal:** The app has a durable content model, database access, and single-admin authentication boundary that protects admin pages and backend mutations.
@@ -122,7 +126,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Visual Foundation and Public Shell | 0/3 | Not started | - |
+| 1. Visual Foundation and Public Shell | 0/7 | Not started | - |
 | 2. Data Model and Admin Access | 0/3 | Not started | - |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
