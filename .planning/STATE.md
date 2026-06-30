@@ -5,8 +5,8 @@ milestone_name: milestone
 current_phase: 01
 current_phase_name: Visual Foundation and Public Shell
 status: executing
-stopped_at: Completed 01-04-PLAN.md
-last_updated: "2026-06-30T10:34:23.863Z"
+stopped_at: Completed 01-05-PLAN.md
+last_updated: "2026-06-30T10:35:02.356Z"
 last_activity: 2026-06-30
 last_activity_desc: Completed 01-04-PLAN.md
 progress:
@@ -59,6 +59,7 @@ Progress: [██████░░░░] 57%
 | Phase 01 P02 | 22min | 2 tasks | 14 files |
 | Phase 01 P03 | 6min | 1 tasks | 6 files |
 | Phase 01 P04 | 9min | 2 tasks | 11 files |
+| Phase 01 P05 | 18min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Plan 01-03 implemented an isolated /__skeleton walking-skeleton probe using a local .next/cache runtime store, with no schema push or durable content/auth/admin/search scope. — Preserves the Phase 1 visual-shell boundary while proving local browser-to-API wiring.
 - [Phase 01]: Plan 01-04 established siteConfig/contentRoutes as the public copy and navigation boundary for the shell.
 - [Phase 01]: Plan 01-04 implemented accessible mobile navigation with focus containment, Escape close, focus return, and 44px route rows verified by Playwright.
+- [Phase 01]: Plan 01-05 kept homepage identity, route placeholders, and reading preview server-rendered; homepage canvas/effects remain Plan 01-06 scope.
+- [Phase 01]: Plan 01-05 enforces one public mailto contact in the hero first viewport and no GitHub/RSS/Projects placeholders.
 
 ### Pending Todos
 
@@ -99,6 +102,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-06-30T10:34:23.855Z
-Stopped at: Completed 01-04-PLAN.md
+Last session: 2026-06-30T10:35:02.241Z
+Stopped at: Completed 01-05-PLAN.md
 Resume file: None
