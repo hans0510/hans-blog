@@ -10,10 +10,10 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Visual Experience
 
 - [x] **VIS-01**: Visitor can see a homepage hero that clearly presents the owner as a programmer, including a concise technical profile and primary navigation into content.
-- [ ] **VIS-02**: Visitor can experience an immersive technical-lab background on the homepage using effects such as particles, grid motion, mouse-following interaction, or parallax.
+- [x] **VIS-02**: Visitor can experience an immersive technical-lab background on the homepage using effects such as particles, grid motion, mouse-following interaction, or parallax.
 - [x] **VIS-03**: Visitor can see a consistent flowing-light visual language across key UI elements such as navigation, cards, buttons, section dividers, and article feature areas.
 - [x] **VIS-04**: Visitor can use the public site on mobile without visual effects causing layout overlap, unreadable text, or broken interactions.
-- [ ] **VIS-05**: Visitor with reduced-motion preferences receives a calmer experience where nonessential animation is disabled or simplified.
+- [x] **VIS-05**: Visitor with reduced-motion preferences receives a calmer experience where nonessential animation is disabled or simplified.
 
 ### Public Reading
 
@@ -128,10 +128,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | VIS-01 | Phase 1 | Complete |
-| VIS-02 | Phase 1 | Pending |
+| VIS-02 | Phase 1 | Complete |
 | VIS-03 | Phase 1 | Complete |
 | VIS-04 | Phase 1 | Complete |
-| VIS-05 | Phase 1 | Pending |
+| VIS-05 | Phase 1 | Complete |
 | READ-01 | Phase 4 | Pending |
 | READ-02 | Phase 4 | Pending |
 | READ-03 | Phase 4 | Pending |
