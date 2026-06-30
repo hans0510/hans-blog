@@ -35,9 +35,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 3 plans
 
 Plans:
-- [ ] 01-01: Scaffold Next.js app shell, routing groups, Tailwind theme tokens, and base layout.
-- [ ] 01-02: Build homepage technical profile and public navigation with technical-lab visual language.
-- [ ] 01-03: Implement immersive background/effect layer with responsive and reduced-motion safeguards.
+- [ ] 01-01-PLAN.md — Scaffold Next.js app shell, package policy checkpoint, Tailwind theme tokens, and walking-skeleton probe.
+- [ ] 01-02-PLAN.md — Build configurable homepage technical profile, shared public shell, public route surfaces, and reading preview.
+- [ ] 01-03-PLAN.md — Implement homepage-only signal network effect, glow system, mobile/reduced-motion safeguards, and browser verification.
 
 ### Phase 2: Data Model and Admin Access
 **Goal:** The app has a durable content model, database access, and single-admin authentication boundary that protects admin pages and backend mutations.
