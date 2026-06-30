@@ -6,7 +6,7 @@ current_phase: 01
 current_phase_name: Visual Foundation and Public Shell
 status: executing
 stopped_at: Phase 1 context gathered
-last_updated: "2026-06-30T09:18:28.977Z"
+last_updated: "2026-06-30T09:19:42.497Z"
 last_activity: 2026-06-30
 last_activity_desc: Phase 01 execution started
 progress:
@@ -55,6 +55,7 @@ Progress: [----------] 0%
 - Trend: n/a
 
 *Updated after each plan completion*
+| Phase 01 P01 | 2min | 1 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -66,6 +67,7 @@ Recent decisions affecting current work:
 - Initialization: Technical-lab style, Markdown editor, single-admin CMS, immersive background effects, and full content library are in v1.
 - Roadmap: Use Vertical MVP mode for all initial phases.
 - Stack: Research recommends Next.js, React, TypeScript, Tailwind CSS, PostgreSQL, Prisma, Auth.js, controlled Markdown rendering, Shiki, and progressive animation layers.
+- [Phase 01]: Approved exact pinned Phase 1 npm package set after npm metadata verification; downstream plans may install those versions.
 
 ### Pending Todos
 
