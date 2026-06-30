@@ -4,7 +4,7 @@ export function ArticlePreviewShell() {
       className="px-4 py-16 sm:px-6 lg:px-8"
       aria-label="Generic reading preview"
     >
-      <div className="mx-auto w-full max-w-[840px] rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-5 sm:p-6">
+      <div className="lab-reading-surface mx-auto w-full max-w-[840px] rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-5 sm:p-6">
         <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
           reading surface
         </p>

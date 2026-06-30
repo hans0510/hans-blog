@@ -19,7 +19,7 @@ export function ContentRouteStrip() {
   return (
     <section
       id="lab-index"
-      className="scroll-mt-24 border-y border-[var(--lab-border-hairline)] bg-lab-base/52 px-4 py-10 sm:px-6 lg:px-8"
+      className="lab-section-divider scroll-mt-24 border-y border-[var(--lab-border-hairline)] bg-lab-base/52 px-4 py-10 sm:px-6 lg:px-8"
       aria-labelledby="lab-index-heading"
     >
       <div className="mx-auto grid w-full max-w-[1120px] gap-6 lg:grid-cols-[280px_1fr]">
@@ -45,7 +45,7 @@ export function ContentRouteStrip() {
             return (
               <div
                 key={route.key}
-                className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-4"
+                className="lab-glow-card rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-4"
               >
                 <div className="flex min-h-11 items-center gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lab border border-[var(--lab-border-active)] text-lab-accent">

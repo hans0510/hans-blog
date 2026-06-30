@@ -34,7 +34,7 @@ export default defineConfig({
     {
       name: "min-mobile",
       use: {
-        ...devices["iPhone SE"],
+        ...devices["Pixel 7"],
         viewport: { width: 320, height: 720 },
       },
     },

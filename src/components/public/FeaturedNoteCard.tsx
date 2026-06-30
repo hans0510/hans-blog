@@ -16,7 +16,7 @@ export function FeaturedNoteCard({
   icon: Icon,
 }: FeaturedNoteCardProps) {
   return (
-    <article className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/78 p-5 transition-colors duration-150 hover:border-[var(--lab-border-active)]">
+    <article className="lab-glow-card rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/78 p-5 transition-colors duration-150 hover:border-[var(--lab-border-active)]">
       <div className="flex items-start gap-4">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lab border border-[var(--lab-border-active)] text-lab-accent">
           <Icon size={18} aria-hidden="true" strokeWidth={1.8} />

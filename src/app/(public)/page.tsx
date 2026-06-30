@@ -3,6 +3,7 @@ import { ArticlePreviewShell } from "@/components/public/ArticlePreviewShell";
 import { ContentRouteStrip } from "@/components/public/ContentRouteStrip";
 import { FeaturedNoteCard } from "@/components/public/FeaturedNoteCard";
 import { HeroIdentity } from "@/components/public/HeroIdentity";
+import { LabBackground } from "@/components/visual/LabBackground";
 
 const editorialModules = [
   {
@@ -34,7 +35,9 @@ const editorialModules = [
 export default function Home() {
   return (
     <>
-      <HeroIdentity />
+      <LabBackground enableCanvas>
+        <HeroIdentity />
+      </LabBackground>
       <ContentRouteStrip />
 
       <section

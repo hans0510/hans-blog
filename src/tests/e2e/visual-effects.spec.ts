@@ -75,7 +75,12 @@ function assertNoBannedWebGlImports() {
 test.describe("homepage visual foundation @visual-effects", () => {
   test("renders a homepage-only signal canvas over a static lab fallback @visual-effects", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "desktop pointer attraction is asserted only in the desktop project",
+    );
+
     await page.goto("/");
 
     const signalCanvas = page.locator("[data-signal-canvas]");
@@ -87,6 +92,36 @@ test.describe("homepage visual foundation @visual-effects", () => {
     await expect(signalCanvas).toHaveCSS("pointer-events", "none");
     await expect(signalCanvas).toHaveAttribute("data-animation-state", "active");
     await expect(signalCanvas).toHaveAttribute("data-pointer-follow", "desktop");
+
+    const initialFrameCount = Number(
+      (await signalCanvas.getAttribute("data-frame-count")) ?? "0",
+    );
+    await page.waitForTimeout(160);
+    const nextFrameCount = Number(
+      (await signalCanvas.getAttribute("data-frame-count")) ?? "0",
+    );
+    expect(nextFrameCount).toBeGreaterThan(initialFrameCount);
+
+    const nonTransparentSamples = await signalCanvas.evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const context = canvas.getContext("2d");
+
+      if (!context) {
+        return 0;
+      }
+
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let painted = 0;
+
+      for (let index = 3; index < pixels.length; index += 160) {
+        if (pixels[index] > 0) {
+          painted += 1;
+        }
+      }
+
+      return painted;
+    });
+    expect(nonTransparentSamples).toBeGreaterThan(20);
 
     const staticFallback = page.locator("[data-lab-static='true']");
     await expect(staticFallback).toBeVisible();
