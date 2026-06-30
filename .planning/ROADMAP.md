@@ -1,0 +1,144 @@
+# Roadmap: Personal Tech Lab Blog
+
+## Overview
+
+Build the blog as a vertical MVP in five phases: first establish the memorable technical-lab public shell, then add the secure data/auth foundation, then make the writer workflow real, then expose the full public content library, and finally harden the interaction quality, performance, and verification. Each phase keeps the site runnable and moves one end-to-end slice closer to the confirmed v1.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system.
+- [ ] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary.
+- [ ] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management.
+- [ ] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata.
+- [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
+
+## Phase Details
+
+### Phase 1: Visual Foundation and Public Shell
+**Goal:** The public app has a distinctive technical-lab first impression, responsive shell, personal programmer profile, and visual-effect foundation that does not compromise readability.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Nothing (first phase)
+**Requirements:** VIS-01, VIS-02, VIS-03, VIS-04, VIS-05, QUAL-02, QUAL-03
+**Success Criteria** (what must be TRUE):
+  1. Visitor can open the homepage and immediately understand the owner's programmer identity and primary content routes.
+  2. Homepage includes an immersive technical-lab background or effect layer with clear fallback behavior.
+  3. Flowing-light/glow styling is applied consistently to core public UI surfaces without reducing text contrast.
+  4. Public shell works on desktop and mobile with no text overlap, and reduced-motion mode removes nonessential motion.
+  5. Article/layout placeholders remain readable before visual effects hydrate.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 01-01: Scaffold Next.js app shell, routing groups, Tailwind theme tokens, and base layout.
+- [ ] 01-02: Build homepage technical profile and public navigation with technical-lab visual language.
+- [ ] 01-03: Implement immersive background/effect layer with responsive and reduced-motion safeguards.
+
+### Phase 2: Data Model and Admin Access
+**Goal:** The app has a durable content model, database access, and single-admin authentication boundary that protects admin pages and backend mutations.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Phase 1
+**Requirements:** AUTH-01, AUTH-02, AUTH-03, AUTH-04
+**Success Criteria** (what must be TRUE):
+  1. Administrator can log in and reach a protected admin area.
+  2. Unauthenticated visitors cannot access admin pages.
+  3. Server-side mutation boundaries reject unauthenticated create, edit, delete, publish, and unpublish attempts.
+  4. Content models exist for posts, tags, categories, series, and publication status.
+  5. The auth model remains single-admin for v1 and does not introduce multi-author roles.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 02-01: Add Prisma/PostgreSQL schema for posts, taxonomy, series, and admin auth.
+- [ ] 02-02: Implement Auth.js single-admin login and protected admin layout.
+- [ ] 02-03: Add server-side admin guard and unauthorized mutation tests.
+
+### Phase 3: Markdown Authoring Workflow
+**Goal:** The administrator can write and manage technical notes in a protected backend using Markdown with reliable preview, validation, taxonomy fields, and draft-state controls.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Phase 2
+**Requirements:** CMS-01, CMS-02, CMS-03, CMS-04, CMS-07, EDIT-01, EDIT-02, EDIT-03, EDIT-04, TAX-01, TAX-02, TAX-03, TAX-04, QUAL-01
+**Success Criteria** (what must be TRUE):
+  1. Administrator can create, edit, delete, and save draft articles with required metadata.
+  2. Markdown editor supports live preview using article-like typography and code styling.
+  3. Article form validates required fields, slug format, duplicate slugs, and publication-ready metadata.
+  4. Administrator can assign tags, category, optional series, and series order while editing.
+  5. Public bundles do not load admin-only editor code, and public Markdown rendering prevents unsafe raw HTML.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 03-01: Build admin post list and article form with create, edit, delete, and draft save.
+- [ ] 03-02: Integrate Markdown editor, preview styling, validation, and safe Markdown rendering utilities.
+- [ ] 03-03: Add tag/category/series assignment and series ordering in the admin workflow.
+
+### Phase 4: Public Content Library
+**Goal:** Published technical notes are visible across the full public reading experience: article pages, lists, taxonomy, series, archive, search, related articles, and metadata.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Phase 3
+**Requirements:** READ-01, READ-02, READ-03, READ-04, READ-05, READ-06, READ-07, ORG-01, ORG-02, ORG-03, ORG-04, ORG-05, ORG-06, SRCH-01, SRCH-02, SRCH-03, CMS-05, CMS-06, TAX-05, QUAL-04
+**Success Criteria** (what must be TRUE):
+  1. Published posts appear on article list/detail pages with Markdown content, code highlighting, TOC, reading time, and SEO/share metadata.
+  2. Visitors can browse published posts by tag, category, archive date, and ordered series.
+  3. Visitors can search published posts and see contextual results without drafts appearing.
+  4. Article pages show related published articles and series previous/next navigation when applicable.
+  5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 04-01: Build public article list/detail renderer with Markdown, code highlighting, TOC, reading time, and metadata.
+- [ ] 04-02: Build tag, category, archive, and series routes with published-only filtering.
+- [ ] 04-03: Add public search, related articles, publish/unpublish visibility, and revalidation coverage.
+
+### Phase 5: Interaction Polish and Verification
+**Goal:** The MVP is release-ready: animations are polished but restrained, key workflows are verified, and the site behaves reliably on desktop, mobile, and reduced-motion environments.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Phase 4
+**Requirements:** QUAL-05
+**Success Criteria** (what must be TRUE):
+  1. Core public flows are verified: homepage, article reading, taxonomy browsing, series navigation, archive, search, and related articles.
+  2. Core admin flows are verified: login, create, edit, preview, draft, publish, unpublish, delete, and taxonomy/series assignment.
+  3. Desktop and mobile visual checks confirm no incoherent overlap, blank effect layers, or unreadable text.
+  4. Reduced-motion behavior and animation performance are verified for homepage and article pages.
+  5. Release documentation records remaining v2 deferrals and verification evidence.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 05-01: Add Playwright verification for public reader flows and responsive visual states.
+- [ ] 05-02: Add admin publishing workflow verification and security boundary regression checks.
+- [ ] 05-03: Polish animations, performance, reduced-motion behavior, and release notes.
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Visual Foundation and Public Shell | 0/3 | Not started | - |
+| 2. Data Model and Admin Access | 0/3 | Not started | - |
+| 3. Markdown Authoring Workflow | 0/3 | Not started | - |
+| 4. Public Content Library | 0/3 | Not started | - |
+| 5. Interaction Polish and Verification | 0/3 | Not started | - |
+
+## Coverage
+
+| Phase | Requirement Count | Requirements |
+|-------|-------------------|--------------|
+| 1 | 7 | VIS-01, VIS-02, VIS-03, VIS-04, VIS-05, QUAL-02, QUAL-03 |
+| 2 | 4 | AUTH-01, AUTH-02, AUTH-03, AUTH-04 |
+| 3 | 14 | CMS-01, CMS-02, CMS-03, CMS-04, CMS-07, EDIT-01, EDIT-02, EDIT-03, EDIT-04, TAX-01, TAX-02, TAX-03, TAX-04, QUAL-01 |
+| 4 | 20 | READ-01, READ-02, READ-03, READ-04, READ-05, READ-06, READ-07, ORG-01, ORG-02, ORG-03, ORG-04, ORG-05, ORG-06, SRCH-01, SRCH-02, SRCH-03, CMS-05, CMS-06, TAX-05, QUAL-04 |
+| 5 | 1 | QUAL-05 |
+
+**Coverage:**
+- v1 requirements: 46 total
+- Mapped to phases: 46
+- Unmapped: 0
