@@ -1,0 +1,184 @@
+# Requirements: Personal Tech Lab Blog
+
+**Defined:** 2026-06-30
+**Core Value:** Publish technical notes through a visually distinctive developer blog that feels memorable on entry and remains useful for reading, searching, and revisiting technical content.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Visual Experience
+
+- [ ] **VIS-01**: Visitor can see a homepage hero that clearly presents the owner as a programmer, including a concise technical profile and primary navigation into content.
+- [ ] **VIS-02**: Visitor can experience an immersive technical-lab background on the homepage using effects such as particles, grid motion, mouse-following interaction, or parallax.
+- [ ] **VIS-03**: Visitor can see a consistent flowing-light visual language across key UI elements such as navigation, cards, buttons, section dividers, and article feature areas.
+- [ ] **VIS-04**: Visitor can use the public site on mobile without visual effects causing layout overlap, unreadable text, or broken interactions.
+- [ ] **VIS-05**: Visitor with reduced-motion preferences receives a calmer experience where nonessential animation is disabled or simplified.
+
+### Public Reading
+
+- [ ] **READ-01**: Visitor can browse a public article list containing published posts with title, excerpt, date, cover or visual treatment, tags, and category.
+- [ ] **READ-02**: Visitor can open a published article detail page by slug.
+- [ ] **READ-03**: Visitor can read Markdown article content rendered with stable typography, headings, links, lists, tables, and images.
+- [ ] **READ-04**: Visitor can read code blocks with syntax highlighting appropriate for technical notes.
+- [ ] **READ-05**: Visitor can use a generated table of contents to jump to article sections.
+- [ ] **READ-06**: Visitor can see estimated reading time on article pages.
+- [ ] **READ-07**: Visitor can see SEO/share metadata for public article pages derived from article title, excerpt, cover, and tags.
+
+### Content Organization
+
+- [ ] **ORG-01**: Visitor can browse posts by tag.
+- [ ] **ORG-02**: Visitor can browse posts by category.
+- [ ] **ORG-03**: Visitor can browse an archive grouped by publication date.
+- [ ] **ORG-04**: Visitor can browse series pages containing ordered posts for a technical topic.
+- [ ] **ORG-05**: Visitor can navigate previous/next posts inside a series when applicable.
+- [ ] **ORG-06**: Visitor can see related articles on article detail pages based on shared tags, category, or series.
+
+### Search
+
+- [ ] **SRCH-01**: Visitor can search published posts from the public site.
+- [ ] **SRCH-02**: Search results include enough context to choose a post, including title, excerpt, date, and tags or category.
+- [ ] **SRCH-03**: Draft or unpublished posts never appear in search results.
+
+### Admin Authentication
+
+- [ ] **AUTH-01**: Administrator can log in to a protected admin area.
+- [ ] **AUTH-02**: Unauthenticated visitors cannot access admin pages.
+- [ ] **AUTH-03**: Unauthenticated visitors cannot create, edit, delete, publish, or unpublish articles by calling backend mutations directly.
+- [ ] **AUTH-04**: The system supports a single-admin model for v1 without multi-author roles.
+
+### Article Management
+
+- [ ] **CMS-01**: Administrator can create a new article with title, slug, excerpt, Markdown body, cover, tags, category, optional series, and publication status.
+- [ ] **CMS-02**: Administrator can edit an existing article.
+- [ ] **CMS-03**: Administrator can delete or remove an article from public visibility.
+- [ ] **CMS-04**: Administrator can save an article as draft.
+- [ ] **CMS-05**: Administrator can publish an article so it becomes visible on public article, list, tag, category, archive, series, search, and related-post surfaces.
+- [ ] **CMS-06**: Administrator can unpublish an article so it is removed from all public surfaces.
+- [ ] **CMS-07**: Administrator receives validation for required fields, invalid slugs, and duplicate slugs before an article is saved or published.
+
+### Markdown Authoring
+
+- [ ] **EDIT-01**: Administrator can write article content in a Markdown editor.
+- [ ] **EDIT-02**: Administrator can preview Markdown while editing.
+- [ ] **EDIT-03**: Editor preview uses article typography and code styling close enough to the public article page to make writing decisions reliable.
+- [ ] **EDIT-04**: Public Markdown rendering prevents unsafe raw HTML or sanitizes it before display.
+
+### Taxonomy and Series Management
+
+- [ ] **TAX-01**: Administrator can assign tags to an article.
+- [ ] **TAX-02**: Administrator can assign one category to an article.
+- [ ] **TAX-03**: Administrator can assign an article to a series.
+- [ ] **TAX-04**: Administrator can control article order inside a series.
+- [ ] **TAX-05**: Public taxonomy and series pages only include published posts.
+
+### Performance and Quality
+
+- [ ] **QUAL-01**: Public pages avoid loading admin-only editor code.
+- [ ] **QUAL-02**: Public article pages are readable before nonessential visual effects hydrate.
+- [ ] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
+- [ ] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
+- [ ] **QUAL-05**: Core public flows and admin publishing flows are covered by automated or scripted verification.
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Community
+
+- **COMM-01**: Visitor can comment on posts.
+- **COMM-02**: Visitor can react to posts.
+
+### Multi-Author CMS
+
+- **ROLE-01**: Multiple authors can log in.
+- **ROLE-02**: Users can have role-based permissions.
+- **ROLE-03**: Articles can track author ownership.
+
+### Rich Technical Demos
+
+- **DEMO-01**: Author can embed MDX or React-powered interactive demos inside posts.
+
+### External Content Sync
+
+- **SYNC-01**: System can import or sync content from external platforms such as Notion, Yuque, GitHub, or similar tools.
+
+### Advanced Search
+
+- **ASEA-01**: System can use a dedicated search engine or advanced server-side search service when content volume or relevance needs exceed v1 search.
+
+## Out of Scope
+
+Explicitly excluded from v1. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Public comments and reactions | Adds moderation, spam prevention, and notification concerns that do not support the v1 writing/reading loop. |
+| Multi-author accounts and role permissions | The product is a personal blog; single-admin workflow is sufficient for v1. |
+| MDX interactive demos | The selected authoring experience is Markdown editor plus preview; MDX can be added later once the base blog is stable. |
+| External content-source sync | v1 owns content in the app/backend to avoid sync complexity. |
+| Dedicated search engine | Fuse.js or simple database-backed search is enough for a personal blog v1; dedicated infrastructure can wait. |
+| Native mobile app | Responsive web covers mobile needs for v1. |
+| Full editorial CMS workflow | Too heavy for a single-author technical notebook. |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| VIS-01 | TBD | Pending |
+| VIS-02 | TBD | Pending |
+| VIS-03 | TBD | Pending |
+| VIS-04 | TBD | Pending |
+| VIS-05 | TBD | Pending |
+| READ-01 | TBD | Pending |
+| READ-02 | TBD | Pending |
+| READ-03 | TBD | Pending |
+| READ-04 | TBD | Pending |
+| READ-05 | TBD | Pending |
+| READ-06 | TBD | Pending |
+| READ-07 | TBD | Pending |
+| ORG-01 | TBD | Pending |
+| ORG-02 | TBD | Pending |
+| ORG-03 | TBD | Pending |
+| ORG-04 | TBD | Pending |
+| ORG-05 | TBD | Pending |
+| ORG-06 | TBD | Pending |
+| SRCH-01 | TBD | Pending |
+| SRCH-02 | TBD | Pending |
+| SRCH-03 | TBD | Pending |
+| AUTH-01 | TBD | Pending |
+| AUTH-02 | TBD | Pending |
+| AUTH-03 | TBD | Pending |
+| AUTH-04 | TBD | Pending |
+| CMS-01 | TBD | Pending |
+| CMS-02 | TBD | Pending |
+| CMS-03 | TBD | Pending |
+| CMS-04 | TBD | Pending |
+| CMS-05 | TBD | Pending |
+| CMS-06 | TBD | Pending |
+| CMS-07 | TBD | Pending |
+| EDIT-01 | TBD | Pending |
+| EDIT-02 | TBD | Pending |
+| EDIT-03 | TBD | Pending |
+| EDIT-04 | TBD | Pending |
+| TAX-01 | TBD | Pending |
+| TAX-02 | TBD | Pending |
+| TAX-03 | TBD | Pending |
+| TAX-04 | TBD | Pending |
+| TAX-05 | TBD | Pending |
+| QUAL-01 | TBD | Pending |
+| QUAL-02 | TBD | Pending |
+| QUAL-03 | TBD | Pending |
+| QUAL-04 | TBD | Pending |
+| QUAL-05 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 46 total
+- Mapped to phases: 0
+- Unmapped: 46 pending roadmap
+
+---
+*Requirements defined: 2026-06-30*
+*Last updated: 2026-06-30 after initial definition*
