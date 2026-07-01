@@ -34,7 +34,10 @@ export function SiteHeader() {
             <span className="block truncate text-[16px] font-semibold leading-[1.5] text-lab-text">
               {siteConfig.brand.en}
             </span>
-            <span className="block truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
+            <span
+              className="block truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted"
+              lang="zh-Hans"
+            >
               {siteConfig.brand.zh}
             </span>
           </span>

@@ -34,15 +34,65 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 768px)");
+    const closeAtDesktop = () => {
+      if (desktopQuery.matches) {
+        setOpen(false);
+      }
+    };
+
+    closeAtDesktop();
+    desktopQuery.addEventListener("change", closeAtDesktop);
+
+    return () => {
+      desktopQuery.removeEventListener("change", closeAtDesktop);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) {
       return;
     }
 
     closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const outside = [
+      document.getElementById("main-content"),
+      document.querySelector("footer"),
+    ].filter((element): element is HTMLElement => element instanceof HTMLElement);
+    const previousStates = outside.map((element) => ({
+      element,
+      inert: element.inert,
+      ariaHidden: element.getAttribute("aria-hidden"),
+    }));
+
+    outside.forEach((element) => {
+      element.inert = true;
+      element.setAttribute("aria-hidden", "true");
+    });
+
+    return () => {
+      previousStates.forEach(({ element, inert, ariaHidden }) => {
+        element.inert = inert;
+
+        if (ariaHidden === null) {
+          element.removeAttribute("aria-hidden");
+        } else {
+          element.setAttribute("aria-hidden", ariaHidden);
+        }
+      });
     };
   }, [open]);
 
@@ -120,7 +170,10 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
                 <p className="truncate text-[16px] font-semibold leading-[1.5]">
                   {siteConfig.brand.en}
                 </p>
-                <p className="truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
+                <p
+                  className="truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted"
+                  lang="zh-Hans"
+                >
                   {siteConfig.brand.zh}
                 </p>
               </div>

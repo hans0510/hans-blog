@@ -7,10 +7,16 @@ export default function NotesPage() {
         <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
           Notes
         </p>
-        <h1 className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text">
+        <h1
+          className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text"
+          lang="zh-Hans"
+        >
           笔记尚未发布
         </h1>
-        <p className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+        <p
+          className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+          lang="zh-Hans"
+        >
           写作工作流和内容系统接入后，已发布的技术笔记会出现在这里。
         </p>
         <Link

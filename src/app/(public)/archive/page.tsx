@@ -7,10 +7,16 @@ export default function ArchivePage() {
         <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
           Archive
         </p>
-        <h1 className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text">
+        <h1
+          className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text"
+          lang="zh-Hans"
+        >
           归档暂时为空
         </h1>
-        <p className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+        <p
+          className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+          lang="zh-Hans"
+        >
           发布后，技术笔记会在这里按时间归档，方便回看实现记录。
         </p>
         <Link

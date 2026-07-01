@@ -17,7 +17,7 @@ export function ArticlePreviewShell() {
             headings, inline code, and code blocks sit on a calmer reading
             surface before real content is connected.
           </p>
-          <p>
+          <p lang="zh-Hans">
             中文段落会保持稳定行高和足够对比度，长代码只在代码块内部横向滚动，
             不扩大页面宽度。
           </p>

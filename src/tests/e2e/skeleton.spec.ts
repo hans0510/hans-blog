@@ -1,6 +1,65 @@
 import { expect, test } from "@playwright/test";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+
+import { GET, POST } from "../../app/api/skeleton-probe/route";
+import { writeProbe } from "../../lib/skeleton/probe-store";
+
+const probePath = join(process.cwd(), ".next", "cache", "skeleton-probe.json");
+
+async function withProbeEnv(
+  values: { nodeEnv: string; enabled?: string },
+  callback: () => Promise<void>,
+) {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalEnabled = process.env.ENABLE_SKELETON_PROBE;
+
+  process.env.NODE_ENV = values.nodeEnv;
+  if (values.enabled === undefined) {
+    delete process.env.ENABLE_SKELETON_PROBE;
+  } else {
+    process.env.ENABLE_SKELETON_PROBE = values.enabled;
+  }
+
+  try {
+    await callback();
+  } finally {
+    process.env.NODE_ENV = originalNodeEnv;
+    if (originalEnabled === undefined) {
+      delete process.env.ENABLE_SKELETON_PROBE;
+    } else {
+      process.env.ENABLE_SKELETON_PROBE = originalEnabled;
+    }
+  }
+}
 
 test.describe("walking skeleton probe", () => {
+  test("keeps the diagnostic API unavailable in production unless explicitly enabled", async () => {
+    await withProbeEnv({ nodeEnv: "production" }, async () => {
+      await expect((await GET()).status).toBe(404);
+      await expect((await POST()).status).toBe(404);
+    });
+
+    await withProbeEnv(
+      { nodeEnv: "production", enabled: "true" },
+      async () => {
+        await expect((await GET()).status).toBe(200);
+      },
+    );
+  });
+
+  test("serializes local probe writes without losing concurrent increments", async () => {
+    await rm(probePath, { force: true });
+
+    const writes = await Promise.all(
+      Array.from({ length: 6 }, () => writeProbe()),
+    );
+    const counts = writes.map((state) => state.count);
+
+    expect(new Set(counts).size).toBe(6);
+    expect(Math.max(...counts)).toBe(6);
+  });
+
   test("exposes a local skeleton API read and write contract", async ({
     request,
   }) => {

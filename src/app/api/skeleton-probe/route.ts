@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isSkeletonProbeEnabled } from "@/lib/skeleton/probe-gate";
 import { readProbe, writeProbe } from "@/lib/skeleton/probe-store";
 
 export const runtime = "nodejs";
@@ -12,10 +13,22 @@ function probeResponse(state: Awaited<ReturnType<typeof readProbe>>) {
   });
 }
 
+function disabledProbeResponse() {
+  return new NextResponse(null, { status: 404 });
+}
+
 export async function GET() {
+  if (!isSkeletonProbeEnabled()) {
+    return disabledProbeResponse();
+  }
+
   return probeResponse(await readProbe());
 }
 
 export async function POST() {
+  if (!isSkeletonProbeEnabled()) {
+    return disabledProbeResponse();
+  }
+
   return probeResponse(await writeProbe());
 }

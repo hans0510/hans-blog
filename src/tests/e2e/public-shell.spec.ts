@@ -93,6 +93,41 @@ test.describe("public shell and navigation @shell-nav", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+
+  test("restores background access and scroll when mobile navigation closes or crosses desktop breakpoint @shell-nav", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const trigger = page.getByRole("button", { name: /Open navigation/i });
+    await trigger.click();
+
+    const dialog = page.getByRole("dialog", { name: /Mobile navigation/i });
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
+    await expect(page.locator("#main-content")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(page.locator("footer")).toHaveAttribute("inert", "");
+    await expect(page.locator("footer")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+
+    await page.setViewportSize({ width: 900, height: 844 });
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "");
+    await expect(page.locator("#main-content")).not.toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(page.locator("footer")).not.toHaveAttribute("inert", "");
+    await expect(page.locator("footer")).not.toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  });
 });
 
 test.describe("homepage identity and public routes @homepage-routes", () => {
@@ -108,10 +143,17 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     });
     await expect(homepageH1).toHaveCount(1);
     await expect(page.getByText("Hans 的技术实验室").first()).toBeVisible();
+    await expect(page.getByText("Hans 的技术实验室").first()).toHaveAttribute(
+      "lang",
+      "zh-Hans",
+    );
     await expect(
       page.getByText(/digital lab for code notes, system sketches/i),
     ).toBeVisible();
-    await expect(page.getByText(/技术笔记|系统草图|软件构建/)).toBeVisible();
+    await expect(page.getByText(/技术笔记|系统草图|软件构建/)).toHaveAttribute(
+      "lang",
+      "zh-Hans",
+    );
 
     const mainContent = page.locator("main");
     await expect(
@@ -162,6 +204,9 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: route.heading }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: route.heading }),
+      ).toHaveAttribute("lang", "zh-Hans");
       await expect(page.locator("main")).toContainText(route.label);
       await expect(page.getByText(/写作工作流|内容系统|发布后/)).toBeVisible();
       await expect(page.getByText(/Loading|加载中/)).toHaveCount(0);

@@ -13,6 +13,8 @@ const emptyProbe: ProbeState = {
   updatedAt: "1970-01-01T00:00:00.000Z",
 };
 
+let writeQueue: Promise<void> = Promise.resolve();
+
 function isProbeState(value: unknown): value is ProbeState {
   if (!value || typeof value !== "object") {
     return false;
@@ -52,14 +54,23 @@ export async function readProbe(): Promise<ProbeState> {
 }
 
 export async function writeProbe(): Promise<ProbeState> {
-  const current = await readProbe();
-  const next = {
-    count: current.count + 1,
-    updatedAt: new Date().toISOString(),
-  };
+  const operation = writeQueue.then(async () => {
+    const current = await readProbe();
+    const next = {
+      count: current.count + 1,
+      updatedAt: new Date().toISOString(),
+    };
 
-  await mkdir(dirname(probePath), { recursive: true });
-  await writeFile(probePath, JSON.stringify(next), "utf8");
+    await mkdir(dirname(probePath), { recursive: true });
+    await writeFile(probePath, JSON.stringify(next), "utf8");
 
-  return next;
+    return next;
+  });
+
+  writeQueue = operation.then(
+    () => undefined,
+    () => undefined,
+  );
+
+  return operation;
 }

@@ -8,6 +8,11 @@ const bannedWebGlPackages = [
   "@react-three/fiber",
   "@react-three/drei",
 ] as const;
+const bannedWebGlImportPattern = new RegExp(
+  `(?:from\\s+["']|import\\s*\\(\\s*["']|require\\s*\\(\\s*["'])(${bannedWebGlPackages
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|")})(?:/[^"']*)?["']`,
+);
 
 function projectRoot() {
   return process.cwd();
@@ -59,14 +64,8 @@ function assertNoBannedWebGlImports() {
     expect(pkg.devDependencies?.[bannedPackage]).toBeUndefined();
   }
 
-  const importPattern = new RegExp(
-    `(?:from\\s+["']|import\\s*\\(\\s*["']|require\\s*\\(\\s*["'])(${bannedWebGlPackages
-      .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join("|")})(?:["'])`,
-  );
-
   const offenders = collectSourceFiles(root).filter((filePath) =>
-    importPattern.test(fs.readFileSync(filePath, "utf8")),
+    bannedWebGlImportPattern.test(fs.readFileSync(filePath, "utf8")),
   );
 
   expect(offenders).toEqual([]);
@@ -168,6 +167,25 @@ test.describe("homepage visual foundation @visual-effects", () => {
 
   test("does not depend on Three.js, React Three Fiber, or Drei @visual-effects", async () => {
     assertNoBannedWebGlImports();
+  });
+
+  test("matches banned WebGL package subpath imports @visual-effects", async () => {
+    const threeSubpathImport = [
+      'import { OrbitControls } from "',
+      "three",
+      '/examples/jsm/controls/OrbitControls.js"',
+    ].join("");
+    const dreiDynamicImport = [
+      'const drei = await import("',
+      "@react-three/drei",
+      '/core")',
+    ].join("");
+
+    expect(bannedWebGlImportPattern.test(threeSubpathImport)).toBe(true);
+    expect(bannedWebGlImportPattern.test(dreiDynamicImport)).toBe(true);
+    expect(
+      bannedWebGlImportPattern.test('import localTool from "./local-tool"'),
+    ).toBe(false);
   });
 });
 

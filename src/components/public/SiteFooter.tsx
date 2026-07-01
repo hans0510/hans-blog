@@ -10,7 +10,10 @@ export function SiteFooter() {
           <p className="text-[16px] font-semibold leading-[1.5] text-lab-text">
             {siteConfig.brand.en}
           </p>
-          <p className="mt-1 text-[14px] font-normal leading-[1.4] text-lab-text-muted">
+          <p
+            className="mt-1 text-[14px] font-normal leading-[1.4] text-lab-text-muted"
+            lang="zh-Hans"
+          >
             {siteConfig.brand.zh}
           </p>
           <p className="mt-3 text-[14px] font-normal leading-[1.4] text-lab-muted">

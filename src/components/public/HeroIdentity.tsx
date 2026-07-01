@@ -12,7 +12,7 @@ export function HeroIdentity() {
         <div className="max-w-[720px]">
           <p className="inline-flex min-h-11 items-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 px-3 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
             <Terminal size={16} aria-hidden="true" strokeWidth={1.8} />
-            <span>{siteConfig.hero.eyebrow}</span>
+            <span lang="zh-Hans">{siteConfig.hero.eyebrow}</span>
           </p>
 
           <h1 className="mt-6 text-[40px] font-semibold leading-[1.1] text-lab-text">
@@ -22,7 +22,10 @@ export function HeroIdentity() {
           <p className="mt-6 max-w-[68ch] text-[16px] font-normal leading-[1.5] text-lab-text-muted">
             {siteConfig.hero.description}
           </p>
-          <p className="mt-3 max-w-[68ch] text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+          <p
+            className="mt-3 max-w-[68ch] text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+            lang="zh-Hans"
+          >
             {siteConfig.hero.descriptionZh}
           </p>
 

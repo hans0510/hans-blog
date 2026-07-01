@@ -33,7 +33,10 @@ export function ContentRouteStrip() {
           >
             Lab Index
           </h2>
-          <p className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+          <p
+            className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+            lang="zh-Hans"
+          >
             笔记、系列、归档和搜索会在内容系统接入后连接到真实技术记录。
           </p>
         </div>

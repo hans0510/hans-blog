@@ -7,10 +7,16 @@ export default function SearchPage() {
         <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
           Search
         </p>
-        <h1 className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text">
+        <h1
+          className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text"
+          lang="zh-Hans"
+        >
           搜索索引尚未连接
         </h1>
-        <p className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+        <p
+          className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+          lang="zh-Hans"
+        >
           内容系统和搜索索引接入后，可以通过标题、主题或关键词查找已发布笔记。
         </p>
         <Link
