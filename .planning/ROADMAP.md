@@ -13,7 +13,7 @@ Build the blog as a vertical MVP in five phases: first establish the memorable t
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system.
+- [x] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system. (completed 2026-07-01)
 - [ ] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary.
 - [ ] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management.
 - [ ] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata.
@@ -36,7 +36,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Public shell works on desktop and mobile with no text overlap, and reduced-motion mode removes nonessential motion.
   5. Article/layout placeholders remain readable before visual effects hydrate.
 
-**Plans:** 6/7 plans executed
+**Plans:** 7/7 plans complete
 
 Plans:
 **Wave 1**
@@ -62,7 +62,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 01-07-PLAN.md — Run final automated and human verification for the Phase 1 public visual shell.
+- [x] 01-07-PLAN.md — Run final automated and human verification for the Phase 1 public visual shell.
 
 ### Phase 2: Data Model and Admin Access
 
@@ -163,7 +163,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Visual Foundation and Public Shell | 6/7 | In Progress|  |
+| 1. Visual Foundation and Public Shell | 7/7 | Complete   | 2026-07-01 |
 | 2. Data Model and Admin Access | 0/3 | Not started | - |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
