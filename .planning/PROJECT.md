@@ -14,17 +14,17 @@ Publish technical notes through a visually distinctive developer blog that feels
 
 ### Validated
 
-(None yet - ship to validate)
+- [x] The homepage presents a strong programmer identity and technical profile before leading into content. Validated in Phase 1: Visual Foundation and Public Shell.
+- [x] The visual system creates a "technical lab" feel with an immersive static fallback, homepage-only 2D signal network, flowing/glow styling, mobile safeguards, and reduced-motion behavior. Validated in Phase 1: Visual Foundation and Public Shell.
+- [x] The Phase 1 public shell works on desktop and mobile without visual effects harming readability or performance. Validated in Phase 1: Visual Foundation and Public Shell.
 
 ### Active
 
-- [ ] The homepage presents a strong programmer identity and technical profile before leading into content.
-- [ ] The visual system creates a "technical lab" feel with immersive background effects such as particles, grid motion, mouse-following effects, or parallax.
 - [ ] The public blog supports technical article reading with code highlighting, table of contents, reading time, related articles, search, series, and archive views.
 - [ ] A single administrator can log in to a protected backend.
 - [ ] The backend provides a Markdown editor with live preview for writing technical notes.
 - [ ] The article system supports title, body, cover, tags, categories, draft/published status, and publishing workflow.
-- [ ] The site works well on desktop and mobile without visual effects harming readability or performance.
+- [ ] The complete content and admin experience works well on desktop and mobile without visual effects harming readability or performance.
 
 ### Out of Scope
 
@@ -53,6 +53,10 @@ Confirmed direction from questioning:
 
 The product should balance visual distinction with long-term utility. Effects should support the identity of the site, not make articles hard to read or the app slow.
 
+## Current State
+
+Phase 1 is complete. The app now has a verified Next.js public shell, centralized brand/route config, homepage technical-lab identity, public route placeholders, a generic reading preview, an unlisted local skeleton probe, and a homepage-only 2D signal-network visual layer with mobile and reduced-motion safeguards. Final verification passed with 32/32 must-haves, clean code review, and explicit human approval of the visual shell.
+
 ## Constraints
 
 - **Audience**: The primary user is the site owner as writer; public visitors are readers of technical notes - v1 should optimize for this single-author loop.
@@ -65,10 +69,10 @@ The product should balance visual distinction with long-term utility. Effects sh
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Build a technical-lab style blog rather than a plain article site | The user wants a cool, interactive, programmer-oriented identity with memorable visual effects | Pending |
+| Build a technical-lab style blog rather than a plain article site | The user wants a cool, interactive, programmer-oriented identity with memorable visual effects | Validated in Phase 1 public shell |
 | Use Markdown editor with live preview for backend writing | Best fit for technical notes, code blocks, and structured long-form writing | Pending |
 | Include single-admin authentication in v1 | The user wants browser-based publishing while keeping the site personal | Pending |
-| Prioritize immersive background effects for v1 visual impact | The user selected visual impact and immersive effects as the first-release emphasis | Pending |
+| Prioritize immersive background effects for v1 visual impact | The user selected visual impact and immersive effects as the first-release emphasis | Validated in Phase 1 via static lab fallback and 2D signal network |
 | Include full content-library features in v1 | The user selected search, series, archive, code highlighting, TOC, reading time, and related articles | Pending |
 
 ## Evolution
@@ -89,4 +93,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-30 after initialization*
+*Last updated: 2026-07-01 after Phase 1 completion*
