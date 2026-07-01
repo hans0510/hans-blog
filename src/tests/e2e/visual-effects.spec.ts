@@ -9,7 +9,7 @@ const bannedWebGlPackages = [
   "@react-three/drei",
 ] as const;
 const bannedWebGlImportPattern = new RegExp(
-  `(?:from\\s+["']|import\\s*\\(\\s*["']|require\\s*\\(\\s*["'])(${bannedWebGlPackages
+  `(?:from\\s+["']|import\\s+["']|import\\s*\\(\\s*["']|require\\s*\\(\\s*["'])(${bannedWebGlPackages
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|")})(?:/[^"']*)?["']`,
 );
@@ -180,9 +180,15 @@ test.describe("homepage visual foundation @visual-effects", () => {
       "@react-three/drei",
       '/core")',
     ].join("");
+    const threeSideEffectImport = [
+      'import "',
+      "three",
+      '/examples/jsm/controls/OrbitControls.js"',
+    ].join("");
 
     expect(bannedWebGlImportPattern.test(threeSubpathImport)).toBe(true);
     expect(bannedWebGlImportPattern.test(dreiDynamicImport)).toBe(true);
+    expect(bannedWebGlImportPattern.test(threeSideEffectImport)).toBe(true);
     expect(
       bannedWebGlImportPattern.test('import localTool from "./local-tool"'),
     ).toBe(false);

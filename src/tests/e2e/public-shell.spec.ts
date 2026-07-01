@@ -104,7 +104,10 @@ test.describe("public shell and navigation @shell-nav", () => {
     await trigger.click();
 
     const dialog = page.getByRole("dialog", { name: /Mobile navigation/i });
+    const header = page.locator("header");
     await expect(dialog).toBeVisible();
+    await expect(header).toHaveAttribute("inert", "");
+    await expect(header).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator("#main-content")).toHaveAttribute("inert", "");
     await expect(page.locator("#main-content")).toHaveAttribute(
       "aria-hidden",
@@ -116,6 +119,8 @@ test.describe("public shell and navigation @shell-nav", () => {
 
     await page.setViewportSize({ width: 900, height: 844 });
     await expect(dialog).toBeHidden();
+    await expect(header).not.toHaveAttribute("inert", "");
+    await expect(header).not.toHaveAttribute("aria-hidden", "true");
     await expect(page.locator("#main-content")).not.toHaveAttribute("inert", "");
     await expect(page.locator("#main-content")).not.toHaveAttribute(
       "aria-hidden",
@@ -154,6 +159,9 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       "lang",
       "zh-Hans",
     );
+    await expect(
+      page.getByText(/首页先呈现内容系统的真实入口/),
+    ).toHaveAttribute("lang", "zh-Hans");
 
     const mainContent = page.locator("main");
     await expect(

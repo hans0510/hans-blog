@@ -52,7 +52,10 @@ export default function Home() {
             <h2 className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text">
               Content Areas
             </h2>
-            <p className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+            <p
+              className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+              lang="zh-Hans"
+            >
               首页先呈现内容系统的真实入口和栏目语气，不伪造已经发布的文章。
             </p>
           </div>

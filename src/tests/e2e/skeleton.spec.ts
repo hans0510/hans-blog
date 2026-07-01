@@ -1,11 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { rm } from "node:fs/promises";
-import { join } from "node:path";
 
 import { GET, POST } from "../../app/api/skeleton-probe/route";
-import { writeProbe } from "../../lib/skeleton/probe-store";
-
-const probePath = join(process.cwd(), ".next", "cache", "skeleton-probe.json");
+import { createProbeStore } from "../../lib/skeleton/probe-store";
 
 async function withProbeEnv(
   values: { nodeEnv: string; enabled?: string },
@@ -48,11 +45,14 @@ test.describe("walking skeleton probe", () => {
     );
   });
 
-  test("serializes local probe writes without losing concurrent increments", async () => {
+  test("serializes local probe writes without losing concurrent increments", async ({
+  }, testInfo) => {
+    const probePath = testInfo.outputPath("skeleton-probe.json");
+    const store = createProbeStore(probePath);
     await rm(probePath, { force: true });
 
     const writes = await Promise.all(
-      Array.from({ length: 6 }, () => writeProbe()),
+      Array.from({ length: 6 }, () => store.writeProbe()),
     );
     const counts = writes.map((state) => state.count);
 
