@@ -1,10 +1,11 @@
 ---
 phase: 2
 slug: data-model-and-admin-access
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-07-02
+reviewed_at: 2026-07-02T17:28:29+08:00
 ---
 
 # Phase 2 - UI Design Contract
