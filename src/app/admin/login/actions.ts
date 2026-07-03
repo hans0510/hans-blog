@@ -8,10 +8,9 @@ import { verifyAdminPassword } from "@/lib/auth/password";
 import { createAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 
-export const ADMIN_LOGIN_ERROR =
-  "登录失败。请确认管理员邮箱和密码后重试。";
+const ADMIN_LOGIN_ERROR = "登录失败。请确认管理员邮箱和密码后重试。";
 
-export type AdminLoginState = {
+type AdminLoginState = {
   error: string | null;
 };
 

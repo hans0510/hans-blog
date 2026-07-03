@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import nextEnv from "@next/env";
 
 const genericLoginError = "登录失败。请确认管理员邮箱和密码后重试。";
 const protectedShellCopy = "内容工作流尚未连接";
@@ -16,11 +17,7 @@ const requiredSuccessfulLoginEnv = [
 type RequiredSuccessfulLoginEnv = (typeof requiredSuccessfulLoginEnv)[number];
 
 function loadLocalEnvFile() {
-  try {
-    process.loadEnvFile?.(".env.local");
-  } catch {
-    // Playwright should surface missing values through the explicit env assertion.
-  }
+  nextEnv.loadEnvConfig(process.cwd());
 }
 
 function getRequiredSuccessfulLoginEnv() {
@@ -112,7 +109,9 @@ test.describe("custom single-admin auth boundary", () => {
     await page.getByLabel("Password").fill("definitely-wrong");
     await page.getByRole("button", { name: "Sign in to Admin" }).click();
 
-    await expect(page.getByRole("alert")).toContainText(genericLoginError);
+    await expect(
+      page.getByRole("alert").filter({ hasText: genericLoginError }),
+    ).toBeVisible();
     await expect(
       page.getByText(/email.*not found|password.*incorrect|wrong password|unknown email|not allowlisted/i),
     ).toHaveCount(0);
