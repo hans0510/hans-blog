@@ -120,4 +120,17 @@ test.describe("Phase 2 data model foundation", () => {
     expect(bootstrap).toContain("adminUser.upsert");
     expect(bootstrap).toContain("deleteMany");
   });
+
+  test("local tooling fails closed and avoids argv password leakage", () => {
+    const prismaConfig = readText("prisma.config.ts");
+    expect(prismaConfig).toContain("DATABASE_URL is required");
+    expect(prismaConfig).not.toContain(
+      "postgresql://user:password@localhost:5432/personal_tech_lab_blog",
+    );
+
+    const hashScript = readText("scripts/generate-admin-password-hash.ts");
+    expect(hashScript).toContain("process.stdin");
+    expect(hashScript).not.toContain("process.argv");
+    expect(hashScript).toContain("printf");
+  });
 });

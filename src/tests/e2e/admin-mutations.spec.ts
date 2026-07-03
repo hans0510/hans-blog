@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 
 const unauthorizedMutationError =
   "Unauthorized admin request. Sign in and try again.";
+const sameOriginHeaders = {
+  Origin: "http://127.0.0.1:3000",
+};
 
 const adminPostOperations = [
   "create",
@@ -86,6 +89,7 @@ test.describe("admin post mutation boundary", () => {
       request,
     }) => {
       const response = await request.post(`/api/admin/posts/${operation}`, {
+        headers: sameOriginHeaders,
         data: {
           id: "post-direct-call",
           title: "Submitted before auth",
@@ -106,6 +110,7 @@ test.describe("admin post mutation boundary", () => {
     request,
   }) => {
     const response = await request.post("/api/admin/posts/reindex", {
+      headers: sameOriginHeaders,
       data: {
         id: "unknown-operation",
         body: "This body must not make an invalid operation valid.",
@@ -123,6 +128,7 @@ test.describe("admin post mutation boundary", () => {
     const operation = "publish";
 
     const response = await page.request.post(`/api/admin/posts/${operation}`, {
+      headers: sameOriginHeaders,
       data: {
         id: "authenticated-boundary-call",
         published: true,
@@ -136,6 +142,23 @@ test.describe("admin post mutation boundary", () => {
       adminEmail: env.ADMIN_EMAIL,
       message: `${operation} mutation boundary authorized.`,
     });
+  });
+
+  test("rejects cross-origin admin post mutation requests before cookie authorization", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+
+    const response = await page.request.post("/api/admin/posts/publish", {
+      headers: {
+        Origin: "https://attacker.example",
+      },
+      data: {
+        id: "cross-origin-post",
+      },
+    });
+
+    expect(response.status()).toBe(403);
   });
 
   test("keeps the mutation dispatcher guard-first and the route body-free", () => {

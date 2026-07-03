@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { expect, test, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
 
@@ -46,6 +48,64 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(hasHorizontalOverflow).toBe(false);
 }
 
+async function clearAdminLoginAttempts() {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.$executeRawUnsafe('DELETE FROM "AdminLoginAttempt"');
+  } catch {
+    // The table does not exist before the rate-limit implementation is added.
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function createExpiredAdminSessionCookie(page: Page) {
+  const env = getRequiredSuccessfulLoginEnv();
+  const token = `expired-session-${Date.now()}`;
+  const tokenHash = createHmac("sha256", env.ADMIN_SESSION_SECRET)
+    .update(token)
+    .digest("hex");
+  const { prisma } = await import("../../lib/db/prisma");
+
+  const adminUser = await prisma.adminUser.findUniqueOrThrow({
+    where: { email: env.ADMIN_EMAIL },
+  });
+
+  await prisma.adminSession.create({
+    data: {
+      tokenHash,
+      adminUserId: adminUser.id,
+      expiresAt: new Date(Date.now() - 60_000),
+    },
+  });
+  await prisma.$disconnect();
+
+  await page.context().addCookies([
+    {
+      name: "admin_session",
+      value: token,
+      domain: "127.0.0.1",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+      expires: Math.floor(Date.now() / 1000) + 3600,
+    },
+  ]);
+}
+
+async function signInAdmin(page: Page) {
+  const env = getRequiredSuccessfulLoginEnv();
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.waitForURL("**/admin");
+
+  return env;
+}
+
 test.describe("custom single-admin auth boundary", () => {
   test.beforeAll(async () => {
     const env = getRequiredSuccessfulLoginEnv();
@@ -78,6 +138,19 @@ test.describe("custom single-admin auth boundary", () => {
     await expect(page.getByText("Data model")).toHaveCount(0);
     await expect(page.getByText("Admin session")).toHaveCount(0);
     await expect(page.getByText("Mutation guards")).toHaveCount(0);
+  });
+
+  test("redirects expired admin sessions without a server render failure", async ({
+    page,
+  }) => {
+    await createExpiredAdminSessionCookie(page);
+
+    const response = await page.goto("/admin");
+
+    expect(response?.status()).not.toBe(500);
+    await page.waitForURL("**/admin/login");
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page.getByText(protectedShellCopy)).toHaveCount(0);
   });
 
   test("renders the admin login form without alternate account entry links", async ({
@@ -117,6 +190,36 @@ test.describe("custom single-admin auth boundary", () => {
     ).toHaveCount(0);
   });
 
+  test("rate limits repeated invalid admin login attempts before accepting the correct password", async ({
+    page,
+  }) => {
+    await clearAdminLoginAttempts();
+    const env = getRequiredSuccessfulLoginEnv();
+
+    await page.goto("/admin/login");
+
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+      await page.getByLabel("Password").fill(`wrong-password-${attempt}`);
+      await page.getByRole("button", { name: "Sign in to Admin" }).click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: genericLoginError }),
+      ).toBeVisible();
+    }
+
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+    await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "Sign in to Admin" }).click();
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: genericLoginError }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/login$/);
+
+    await clearAdminLoginAttempts();
+  });
+
   test("logs in the seeded admin, renders protected status, and signs out", async ({
     page,
   }) => {
@@ -145,6 +248,37 @@ test.describe("custom single-admin auth boundary", () => {
     await page.waitForURL("**/admin/login");
     await expect(page).toHaveURL(/\/admin\/login$/);
     await expect(page.getByText(protectedShellCopy)).toHaveCount(0);
+  });
+
+  test("does not destroy the admin session on GET logout navigation", async ({
+    page,
+  }) => {
+    const env = await signInAdmin(page);
+
+    await page.goto("/admin/logout");
+    await page.waitForURL("**/admin/login");
+
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
+  });
+
+  test("rejects cross-origin logout POST without clearing the admin session", async ({
+    page,
+  }) => {
+    const env = await signInAdmin(page);
+
+    const response = await page.request.post("/admin/logout", {
+      headers: {
+        Origin: "https://attacker.example",
+      },
+    });
+
+    expect(response.status()).toBe(403);
+
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
   });
 
   test("keeps the login page inside the viewport for responsive projects", async ({
