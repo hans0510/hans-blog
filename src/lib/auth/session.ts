@@ -132,10 +132,21 @@ export async function getAdminSession() {
     return null;
   }
 
-  await prisma.adminSession.update({
-    where: { tokenHash },
-    data: { lastSeenAt: now },
+  const updatedSession = await prisma.adminSession.updateMany({
+    where: {
+      tokenHash,
+      expiresAt: {
+        gt: now,
+      },
+    },
+    data: {
+      lastSeenAt: now,
+    },
   });
+
+  if (updatedSession.count === 0) {
+    return null;
+  }
 
   return toAdminSession(session);
 }
