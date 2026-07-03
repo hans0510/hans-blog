@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
@@ -320,6 +321,36 @@ test.describe("custom single-admin auth boundary", () => {
       await context?.close();
       await clearAdminLoginAttempts();
     }
+  });
+
+  test("reserves login attempts before password verification", () => {
+    const source = readFileSync("src/app/admin/login/actions.ts", "utf8");
+    const reserveOffset = source.indexOf("reserveAdminLoginAttempt(");
+    const verifyOffset = source.indexOf("verifyAdminPassword(");
+
+    expect(reserveOffset).toBeGreaterThanOrEqual(0);
+    expect(verifyOffset).toBeGreaterThanOrEqual(0);
+    expect(reserveOffset).toBeLessThan(verifyOffset);
+    expect(source).not.toContain("isAdminLoginAttemptAllowed");
+    expect(source).not.toContain("recordAdminLoginFailure(");
+  });
+
+  test("verifies the password hash on the generic failure path for non-admin emails", () => {
+    const source = readFileSync("src/app/admin/login/actions.ts", "utf8");
+    const passwordMatchesStart = source.indexOf("const passwordMatches");
+    const failureStart = source.indexOf("if (!emailMatches");
+    const passwordMatchesBlock = source.slice(
+      passwordMatchesStart,
+      failureStart,
+    );
+
+    expect(passwordMatchesStart).toBeGreaterThanOrEqual(0);
+    expect(failureStart).toBeGreaterThan(passwordMatchesStart);
+    expect(passwordMatchesBlock).toContain(
+      "verifyAdminPassword(ADMIN_PASSWORD_HASH",
+    );
+    expect(passwordMatchesBlock).not.toMatch(/emailMatches\s*\?/);
+    expect(passwordMatchesBlock).not.toMatch(/:\s*false/);
   });
 
   test("logs in the seeded admin, renders protected status, and signs out", async ({
