@@ -1,8 +1,8 @@
 ---
 phase: 02-data-model-and-admin-access
-reviewed: 2026-07-03T04:12:12Z
+reviewed: 2026-07-03T05:52:29Z
 depth: standard
-files_reviewed: 30
+files_reviewed: 31
 files_reviewed_list:
   - .env.example
   - package.json
@@ -14,11 +14,12 @@ files_reviewed_list:
   - prisma/schema.prisma
   - scripts/bootstrap-admin.ts
   - scripts/generate-admin-password-hash.ts
+  - src/app/admin/(protected)/layout.tsx
+  - src/app/admin/(protected)/page.tsx
   - src/app/admin/layout.tsx
   - src/app/admin/login/actions.ts
   - src/app/admin/login/page.tsx
   - src/app/admin/logout/route.ts
-  - src/app/admin/page.tsx
   - src/app/api/admin/posts/[operation]/route.ts
   - src/app/api/skeleton-probe/route.ts
   - src/components/admin/AdminLoginForm.tsx
@@ -44,14 +45,14 @@ status: clean
 
 # Phase 02: Code Review Report
 
-**Reviewed:** 2026-07-03T04:12:12Z
+**Reviewed:** 2026-07-03T05:52:29Z
 **Depth:** standard
-**Files Reviewed:** 30
+**Files Reviewed:** 31
 **Status:** clean
 
 ## Summary
 
-Reviewed the listed Phase 02 data model, admin access, auth/session helpers, guarded admin mutation route, scripts, and Playwright tests at standard depth after the session race fix.
+Reviewed the listed Phase 02 data model, admin access, auth/session helpers, guarded admin mutation route, scripts, protected admin route group, and Playwright tests at standard depth after the protected-layout verification fix.
 
 All reviewed files meet quality standards. No issues found.
 
@@ -63,12 +64,15 @@ The prior findings are closed by direct inspection and targeted verification:
 - CSRF forwarded-header hardening: admin mutation and logout CSRF checks do not trust `x-forwarded-host` or `x-forwarded-proto`, and spoofed forwarded headers are covered.
 - Cleanup errors propagated: login-attempt cleanup helpers are awaited without swallowing errors, and test cleanup uses `finally`.
 - Session deletion race: `getAdminSession()` uses `updateMany()` for `lastSeenAt` and returns `null` when a concurrent deletion wins, avoiding a not-found 500.
+- Protected layout boundary: `src/app/admin/(protected)/layout.tsx` calls `requireAdminPage()` before rendering `AdminShell`, `src/app/admin/(protected)/page.tsx` contains only the protected landing content, and `/admin/login` remains outside the protected route group.
 
 Validation run:
 
 - `npm run lint`
-- `npm run db:validate`
-- `npx playwright test src/tests/e2e/admin-auth.spec.ts src/tests/e2e/admin-mutations.spec.ts src/tests/e2e/data-model-foundation.spec.ts --project=desktop` (28 passed, 1 reduced-motion-only test skipped)
+- `npm run build`
+- `npx playwright test src/tests/e2e/admin-auth.spec.ts src/tests/e2e/admin-mutations.spec.ts --project=desktop --project=mobile --project=min-mobile --project=reduced-motion` (89 passed, 15 skipped)
+
+The `gsd-code-reviewer` rerun for this final layout-only delta was unavailable because the external review agent hit its usage quota. This report records the inline fallback review of the changed route boundary and keeps the prior clean review findings closed.
 
 ## Narrative Findings (AI reviewer)
 
@@ -76,6 +80,6 @@ No Critical, Warning, or Info findings.
 
 ---
 
-_Reviewed: 2026-07-03T04:12:12Z_
-_Reviewer: the agent (gsd-code-reviewer)_
+_Reviewed: 2026-07-03T05:52:29Z_
+_Reviewer: Codex inline fallback after gsd-code-reviewer quota failure_
 _Depth: standard_
