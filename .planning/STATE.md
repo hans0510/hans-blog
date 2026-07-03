@@ -5,7 +5,7 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: data-model-and-admin-access
 status: executing
-stopped_at: Completed 02-01-PLAN.md; PostgreSQL/admin bootstrap verification blocked by missing local env
+stopped_at: Completed 02-01-PLAN.md with PostgreSQL/admin bootstrap verified locally
 last_updated: "2026-07-03T01:59:17.806Z"
 last_activity: 2026-07-03
 last_activity_desc: Phase 02 execution started
@@ -85,7 +85,7 @@ Recent decisions affecting current work:
 - [Phase 01]: Plan 01-06 isolated the signal canvas behind a homepage-only client dynamic import with mobile, hidden/offscreen, and reduced-motion safeguards.
 - [Phase 01]: Accepted the Phase 1 public visual shell after automated verification and human checkpoint approval. — Plan 01-07 reran lint, build, and Playwright successfully, recorded user approval 'approved / 认可', and made no source changes.
 - [Phase 02]: Plan 02-01 preserved custom Prisma-backed single-admin persistence by adding no next-auth or @auth/prisma-adapter packages.
-- [Phase 02]: Plan 02-01 could not fully verify PostgreSQL migration/admin bootstrap because DATABASE_URL and admin secrets were absent; fallback Prisma validate/generate passed.
+- [Phase 02]: Plan 02-01 initially hit missing PostgreSQL/admin env, then local PostgreSQL and ignored .env.local were created; migration, double admin bootstrap, and AdminUser count checks passed for zhdydkdh@163.com.
 
 ### Pending Todos
 
@@ -95,7 +95,6 @@ None yet.
 
 - Phase 1 should decide whether immersive background uses CSS/Canvas/Motion only or adds Three.js.
 - Phase 2 should decide deployment/database/image-storage provider before production wiring.
-- Phase 02 Plan 01: real Prisma migrate/admin bootstrap not verified because .env.local and DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET were absent; fallback db:validate/db:generate passed.
 
 ## Deferred Items
 
@@ -112,5 +111,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-03T01:59:17.688Z
-Stopped at: Completed 02-01-PLAN.md; PostgreSQL/admin bootstrap verification blocked by missing local env
+Stopped at: Completed 02-01-PLAN.md with PostgreSQL/admin bootstrap verified locally
 Resume file: .planning/phases/02-data-model-and-admin-access/02-02-PLAN.md

@@ -12,7 +12,7 @@ provides:
   - Prisma schema for content taxonomy, publication status, and single-admin sessions
   - Generated Prisma 7 client under src/generated/prisma
   - Server-side Prisma helper, auth env parser, password hash helper, and admin bootstrap tooling
-  - Fallback verification evidence when PostgreSQL/admin secrets are unavailable
+  - Applied PostgreSQL migration plus verified single-admin bootstrap evidence
 affects: [phase-02-admin-login, phase-02-mutation-guards, phase-03-authoring-workflow]
 
 tech-stack:
@@ -44,7 +44,7 @@ key-decisions:
   - "Preserved D-17 by adding no next-auth or @auth/prisma-adapter package and modeling AdminUser/AdminSession directly."
   - "Kept .env.example blank-valued so DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET, and PLAYWRIGHT_ADMIN_PASSWORD stay local-only."
   - "Used named numeric Argon2 option constants because @node-rs/argon2 exposes ambient const enums that cannot be referenced under isolatedModules."
-  - "Did not claim PostgreSQL migration/admin bootstrap verification because .env.local and required runtime env vars were absent."
+  - "Created a local PostgreSQL dev database and ignored .env.local to complete migration/admin bootstrap verification."
 
 patterns-established:
   - "Prisma client imports use @/generated/prisma/client rather than @prisma/client."
@@ -80,7 +80,7 @@ coverage:
         status: pass
     human_judgment: false
   - id: D3
-    description: Local admin hash/bootstrap tooling exists, but real bootstrap is blocked until DATABASE_URL and admin secrets are provided.
+    description: Local admin hash/bootstrap tooling exists and real bootstrap leaves exactly one ADMIN_EMAIL admin row.
     requirement: AUTH-01
     verification:
       - kind: other
@@ -88,9 +88,12 @@ coverage:
         status: pass
       - kind: integration
         ref: "npm run db:migrate -- --name init_content_admin && npm run admin:bootstrap twice"
-        status: unknown
-    human_judgment: true
-    rationale: "Real PostgreSQL migration and AdminUser bootstrap need local DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD_HASH, and ADMIN_SESSION_SECRET values that were not available during execution."
+        status: pass
+      - kind: integration
+        ref: "AdminUser count check for ADMIN_EMAIL and total admins"
+        status: pass
+    human_judgment: false
+    rationale: "A local PostgreSQL database and ignored .env.local were created after the initial fallback, then migration, double bootstrap, and count checks passed."
 
 duration: 13min
 completed: 2026-07-03
@@ -99,7 +102,7 @@ status: complete
 
 # Phase 02 Plan 01: Data Model and Admin Access Foundation Summary
 
-**Prisma/PostgreSQL content and single-admin schema with generated client, Argon2 password tooling, and a recorded database bootstrap blocker.**
+**Prisma/PostgreSQL content and single-admin schema with generated client, Argon2 password tooling, applied migration, and verified local admin bootstrap.**
 
 ## Performance
 
@@ -116,6 +119,7 @@ status: complete
 - Generated Prisma Client to `src/generated/prisma` and added a PrismaPg-backed helper importing from `@/generated/prisma/client`.
 - Added fail-closed auth/database env parsing, Argon2id hash/verify helpers, local hash generation, and idempotent single-admin bootstrap script.
 - Added a Playwright contract test that proves package pins, forbidden dependency exclusions, schema shape, and secret-boundary files.
+- Applied the initial PostgreSQL migration against a local dev database and verified the bootstrap script leaves exactly one `ADMIN_EMAIL` admin row.
 
 ## Task Commits
 
@@ -124,7 +128,7 @@ Each task with file changes was committed atomically:
 1. **Task 1: Verify package metadata before install** - no implementation commit; user approved checkpoint before this continuation.
 2. **Task 2 RED: Data foundation contract test** - `d0181c6` (test)
 3. **Task 2 GREEN: Prisma/admin data foundation** - `a790f6d` (feat)
-4. **Task 3: Apply schema/generate/bootstrap gate** - no code commit; `DATABASE_URL` and admin secrets were unavailable, so fallback validate/generate evidence was recorded.
+4. **Task 3: Apply schema/generate/bootstrap gate** - migration file added after local PostgreSQL/.env setup; `npm run db:migrate`, `npm run db:generate`, double `npm run admin:bootstrap`, and AdminUser count check passed.
 
 ## Files Created/Modified
 
@@ -141,6 +145,8 @@ Each task with file changes was committed atomically:
 - `.env.example` - Lists required local env keys with blank values only.
 - `src/tests/e2e/data-model-foundation.spec.ts` - TDD contract coverage for the data/auth foundation.
 - `.planning/phases/02-data-model-and-admin-access/deferred-items.md` - Records npm audit advisories that could not be auto-fixed without violating exact version constraints.
+- `prisma/migrations/20260703020348_init_content_admin/migration.sql` - Initial PostgreSQL migration for the Phase 2 schema.
+- `prisma/migrations/migration_lock.toml` - Prisma migration provider lock.
 
 ## Verification
 
@@ -152,7 +158,9 @@ Each task with file changes was committed atomically:
 - `npm run admin:hash-password -- "phase-2-smoke-password"` - passed and printed an Argon2id hash.
 - `npx playwright test src/tests/e2e/public-shell.spec.ts --project=desktop` - passed 11/11.
 - Forbidden dependency scan for `next-auth` and `@auth/prisma-adapter` - passed.
-- Real `npm run db:migrate -- --name init_content_admin` plus double `npm run admin:bootstrap` - not run because required PostgreSQL/admin env was absent.
+- `npm run db:migrate -- --name init_content_admin` - passed after local PostgreSQL setup and created `prisma/migrations/20260703020348_init_content_admin/migration.sql`.
+- `npm run admin:bootstrap` twice - passed and returned `removedExtraAdmins: 0`.
+- AdminUser count check - passed with `{"email":"zhdydkdh@163.com","byEmail":1,"total":1}`.
 
 ## Decisions Made
 
@@ -180,13 +188,13 @@ Each task with file changes was committed atomically:
 
 ## Issues Encountered
 
-- **PostgreSQL/admin bootstrap blocker:** `.env.local` was missing and `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET` were all absent from the process environment. Per plan fallback, `npm run db:validate` and `npm run db:generate` passed, but schema migration and admin bootstrap are not fully verified.
+- **Initial PostgreSQL/admin bootstrap blocker resolved:** `.env.local` and PostgreSQL were absent during the first executor pass. A local PostgreSQL 16 database, local-only ignored `.env.local`, and generated admin secrets were added afterward; migration, generation, double bootstrap, and AdminUser count checks now pass.
 - **npm audit advisories:** `npm audit --json` reports 5 moderate advisories. Existing `next`/bundled `postcss` advisories predate this plan; `prisma`/`@prisma/dev`/`@hono/node-server` advisories come from the exact required Prisma 7.8.0 CLI path. No auto-fix was applied because the available fixes would violate pinned-version constraints.
 - **Generated Next route types:** `next-env.d.ts` remained modified by Next dev/build tooling (`.next/types` to `.next/dev/types`) and was intentionally not staged or committed.
 
 ## User Setup Required
 
-External PostgreSQL and local admin secrets are still required before this plan can be fully database-verified:
+Local PostgreSQL and admin secrets are available in ignored `.env.local` for development verification:
 
 - `DATABASE_URL` in `.env.local`
 - `ADMIN_EMAIL` in `.env.local`
@@ -194,7 +202,7 @@ External PostgreSQL and local admin secrets are still required before this plan 
 - `ADMIN_SESSION_SECRET` in `.env.local`
 - `PLAYWRIGHT_ADMIN_PASSWORD` in `.env.local` for later browser auth tests
 
-After those are available, the agent should run the real migration/bootstrap sequence from the plan and record the result before treating Plan 02-02 as fully database-backed.
+The real migration/bootstrap sequence has been run against the local dev database, so Plan 02-02 can verify the database-backed login flow locally.
 
 ## Known Stubs
 
@@ -213,12 +221,12 @@ None beyond the plan threat model. New package registry, local secret, and Postg
 - Confirmed all key created/modified files exist.
 - Confirmed task commits `d0181c6` and `a790f6d` exist in git history.
 - Confirmed `src/generated/prisma/client.ts` exists after Prisma generate.
-- Confirmed no `prisma/migrations/**/migration.sql` exists because real migration was blocked by missing database env.
-- Confirmed final verification passed for lint, build, Prisma validate/generate, data foundation Playwright contract, and forbidden dependency scan.
+- Confirmed `prisma/migrations/20260703020348_init_content_admin/migration.sql` exists after real migration.
+- Confirmed final verification passed for lint, build, Prisma validate/generate, data foundation Playwright contract, forbidden dependency scan, migration, double admin bootstrap, and AdminUser count check.
 
 ## Next Phase Readiness
 
-Plan 02-02 can build against the generated Prisma client and schema contracts, but it must not assume the database has been migrated or that the admin row has been bootstrapped. Real PostgreSQL migration and double-run admin bootstrap remain blocked until local database/admin secrets are provided.
+Plan 02-02 can build against the generated Prisma client and schema contracts, and the local dev database now has the initial migration plus one bootstrapped admin row for `ADMIN_EMAIL`.
 
 ---
 *Phase: 02-data-model-and-admin-access*
