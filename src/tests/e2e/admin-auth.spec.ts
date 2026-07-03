@@ -323,6 +323,41 @@ test.describe("custom single-admin auth boundary", () => {
     }
   });
 
+  test("uses one admin login rate bucket when submitted emails rotate", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop");
+
+    await clearAdminLoginAttempts();
+    try {
+      const env = getRequiredSuccessfulLoginEnv();
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await page.goto("/admin/login");
+        await page
+          .getByLabel("Email")
+          .fill(`not-admin-${attempt}@example.com`);
+        await page.getByLabel("Password").fill(`rotated-email-${attempt}`);
+        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await expect(
+          page.getByRole("alert").filter({ hasText: genericLoginError }),
+        ).toBeVisible();
+      }
+
+      await page.goto("/admin/login");
+      await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+      await page.getByRole("button", { name: "Sign in to Admin" }).click();
+
+      await expect(
+        page.getByRole("alert").filter({ hasText: genericLoginError }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/admin\/login$/);
+    } finally {
+      await clearAdminLoginAttempts();
+    }
+  });
+
   test("reserves login attempts before password verification", () => {
     const source = readFileSync("src/app/admin/login/actions.ts", "utf8");
     const reserveOffset = source.indexOf("reserveAdminLoginAttempt(");
