@@ -26,6 +26,7 @@ This phase does not deliver the full Markdown editor, article CRUD UI, public ar
 - **D-06:** Do not expose any registration, invite, or hidden signup entrypoint in v1.
 - **D-07:** Use database-backed sessions with `httpOnly` cookies so admin routes and server mutations can be verified on the server.
 - **D-08:** Admin sessions should last 30 days.
+- **D-17:** Preserve the database-backed session decision by implementing a custom Prisma-backed admin session DAL for email/password login. Do not relax Phase 2 to stock NextAuth Credentials with JWT sessions.
 
 ### Database and Content Model Boundary
 - **D-09:** Target generic PostgreSQL through `DATABASE_URL`. Do not bind Phase 2 to Neon, Supabase, or SQLite.
@@ -85,8 +86,8 @@ This phase does not deliver the full Markdown editor, article CRUD UI, public ar
 
 ### Integration Points
 - Add `prisma/schema.prisma` and migration/seed/bootstrap support for Postgres-backed auth and content models.
-- Add `src/lib/db/*` for Prisma client access and `src/lib/auth/*` for Auth.js config, session helpers, and admin guards.
-- Add `src/app/api/auth/[...nextauth]/route.ts` or the equivalent Next/Auth route handler required by the chosen Auth.js setup.
+- Add `src/lib/db/*` for Prisma client access and `src/lib/auth/*` for custom admin session helpers, password verification, cookies, and admin guards.
+- Add login/logout route handlers or server actions for the custom Prisma-backed admin session flow; do not plan a stock NextAuth Credentials + JWT implementation.
 - Add `src/app/admin/login` for unauthenticated admin login and protected `src/app/admin` layout/page routes behind server-side checks.
 - Add guarded mutation surfaces or test stubs for create/edit/delete/publish/unpublish so Phase 3 can attach real CMS actions.
 
