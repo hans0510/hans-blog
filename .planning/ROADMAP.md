@@ -79,7 +79,7 @@ Plans:
   4. Content models exist for posts, tags, categories, series, and publication status.
   5. The auth model remains single-admin for v1 and does not introduce multi-author roles.
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 **Wave 1**
@@ -88,7 +88,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02-PLAN.md — Implement custom Prisma-backed single-admin login/session flow and protected admin layout.
+- [x] 02-02-PLAN.md — Implement custom Prisma-backed single-admin login/session flow and protected admin layout.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -171,7 +171,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
-| 2. Data Model and Admin Access | 1/3 | In Progress|  |
+| 2. Data Model and Admin Access | 2/3 | In Progress|  |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |

@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 02
 current_phase_name: data-model-and-admin-access
 status: executing
-stopped_at: Completed 02-01-PLAN.md with PostgreSQL/admin bootstrap verified locally
-last_updated: "2026-07-03T01:59:17.806Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-07-03T02:29:30.037Z"
 last_activity: 2026-07-03
 last_activity_desc: Phase 02 execution started
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 10
-  completed_plans: 8
-  percent: 20
+  completed_plans: 9
+  percent: 90
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 02 (data-model-and-admin-access) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-07-03 — Phase 02 execution started
 
-Progress: [█████████░] 86%
+Progress: [█████████░] 90%
 
 ## Performance Metrics
 
@@ -63,6 +63,7 @@ Progress: [█████████░] 86%
 | Phase 01 P06 | 19min | 2 tasks | 11 files |
 | Phase 01 P07 | 2min | 1 tasks | 3 files |
 | Phase 02 P01 | 13min | 3 tasks | 28 files |
+| Phase 02 P02 | 18min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -86,6 +87,9 @@ Recent decisions affecting current work:
 - [Phase 01]: Accepted the Phase 1 public visual shell after automated verification and human checkpoint approval. — Plan 01-07 reran lint, build, and Playwright successfully, recorded user approval 'approved / 认可', and made no source changes.
 - [Phase 02]: Plan 02-01 preserved custom Prisma-backed single-admin persistence by adding no next-auth or @auth/prisma-adapter packages.
 - [Phase 02]: Plan 02-01 initially hit missing PostgreSQL/admin env, then local PostgreSQL and ignored .env.local were created; migration, double admin bootstrap, and AdminUser count checks passed for zhdydkdh@163.com.
+- [Phase 02]: Plan 02-02 preserved D-17 with a custom Prisma-backed AdminSession DAL and no stock NextAuth/Auth.js Credentials, JWT, OAuth, Magic Link, registration, invite, or reset surface.
+- [Phase 02]: Plan 02-02 protects `/admin` server-side via `requireAdminPage()` in the page component to avoid guarding `/admin/login` through segment layout inheritance.
+- [Phase 02]: Plan 02-02 normalized dotenv-escaped Argon2 hashes so Next dev and tsx scripts read the same ignored `.env.local` admin password hash.
 
 ### Pending Todos
 
@@ -110,6 +114,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-03T01:59:17.688Z
-Stopped at: Completed 02-01-PLAN.md with PostgreSQL/admin bootstrap verified locally
-Resume file: .planning/phases/02-data-model-and-admin-access/02-02-PLAN.md
+Last session: 2026-07-03T02:29:30.029Z
+Stopped at: Completed 02-02-PLAN.md
+Resume file: .planning/phases/02-data-model-and-admin-access/02-03-PLAN.md

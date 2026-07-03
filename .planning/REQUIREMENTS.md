@@ -43,7 +43,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Admin Authentication
 
 - [x] **AUTH-01**: Administrator can log in to a protected admin area.
-- [ ] **AUTH-02**: Unauthenticated visitors cannot access admin pages.
+- [x] **AUTH-02**: Unauthenticated visitors cannot access admin pages.
 - [ ] **AUTH-03**: Unauthenticated visitors cannot create, edit, delete, publish, or unpublish articles by calling backend mutations directly.
 - [x] **AUTH-04**: The system supports a single-admin model for v1 without multi-author roles.
 
@@ -149,7 +149,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRCH-02 | Phase 4 | Pending |
 | SRCH-03 | Phase 4 | Pending |
 | AUTH-01 | Phase 2 | Complete |
-| AUTH-02 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Complete |
 | AUTH-03 | Phase 2 | Pending |
 | AUTH-04 | Phase 2 | Complete |
 | CMS-01 | Phase 3 | Pending |
