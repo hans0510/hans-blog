@@ -84,7 +84,7 @@ Plans:
 Plans:
 
 - [ ] 02-01: Add Prisma/PostgreSQL schema for posts, taxonomy, series, and admin auth.
-- [ ] 02-02: Implement Auth.js single-admin login and protected admin layout.
+- [ ] 02-02: Implement custom Prisma-backed single-admin login and protected admin layout.
 - [ ] 02-03: Add server-side admin guard and unauthorized mutation tests.
 
 ### Phase 3: Markdown Authoring Workflow
