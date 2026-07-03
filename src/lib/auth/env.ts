@@ -24,6 +24,7 @@ const authEnvSchema = databaseEnvSchema.extend({
     .string()
     .trim()
     .min(1, "ADMIN_PASSWORD_HASH is required")
+    .transform((value) => value.replace(/\\\$/g, "$"))
     .refine(
       (value) => value.startsWith("$argon2"),
       "ADMIN_PASSWORD_HASH must be an Argon2 hash",
