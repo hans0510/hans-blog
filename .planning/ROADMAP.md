@@ -82,10 +82,17 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
+**Wave 1**
 
-- [ ] 02-01: Add Prisma/PostgreSQL schema for posts, taxonomy, series, and admin auth.
-- [ ] 02-02: Implement custom Prisma-backed single-admin login and protected admin layout.
-- [ ] 02-03: Add server-side admin guard and unauthorized mutation tests.
+- [ ] 02-01-PLAN.md — Add Prisma/PostgreSQL schema, package/script setup, and schema push/generate gate.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 02-02-PLAN.md — Implement custom Prisma-backed single-admin login/session flow and protected admin layout.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 02-03-PLAN.md — Add reusable mutation guards and unauthenticated create/edit/delete/publish/unpublish boundary tests.
 
 ### Phase 3: Markdown Authoring Workflow
 
