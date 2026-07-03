@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
@@ -386,6 +386,25 @@ test.describe("custom single-admin auth boundary", () => {
     );
     expect(passwordMatchesBlock).not.toMatch(/emailMatches\s*\?/);
     expect(passwordMatchesBlock).not.toMatch(/:\s*false/);
+  });
+
+  test("keeps login outside the protected admin route group while layout owns the page guard", () => {
+    const protectedLayoutPath = "src/app/admin/(protected)/layout.tsx";
+    const protectedPagePath = "src/app/admin/(protected)/page.tsx";
+    const loginPagePath = "src/app/admin/login/page.tsx";
+
+    expect(existsSync(protectedLayoutPath)).toBe(true);
+    expect(existsSync(protectedPagePath)).toBe(true);
+    expect(existsSync(loginPagePath)).toBe(true);
+
+    const protectedLayout = readFileSync(protectedLayoutPath, "utf8");
+    const protectedPage = readFileSync(protectedPagePath, "utf8");
+    const loginPage = readFileSync(loginPagePath, "utf8");
+
+    expect(protectedLayout).toContain("requireAdminPage");
+    expect(protectedLayout).toContain("<AdminShell");
+    expect(protectedPage).not.toContain("requireAdminPage");
+    expect(loginPage).not.toContain("requireAdminPage");
   });
 
   test("logs in the seeded admin, renders protected status, and signs out", async ({
