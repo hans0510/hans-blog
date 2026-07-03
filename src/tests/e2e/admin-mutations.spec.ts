@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import nextEnv from "@next/env";
 import { readFileSync } from "node:fs";
 
 const unauthorizedMutationError =
@@ -11,6 +12,45 @@ const adminPostOperations = [
   "publish",
   "unpublish",
 ] as const;
+
+const requiredMutationEnv = [
+  "ADMIN_EMAIL",
+  "PLAYWRIGHT_ADMIN_PASSWORD",
+] as const;
+
+type RequiredMutationEnv = (typeof requiredMutationEnv)[number];
+
+function loadLocalEnvFile() {
+  nextEnv.loadEnvConfig(process.cwd());
+}
+
+function getRequiredMutationEnv() {
+  loadLocalEnvFile();
+
+  return Object.fromEntries(
+    requiredMutationEnv.map((key) => {
+      const value = process.env[key];
+      expect(
+        value,
+        `${key} must be set in ignored .env.local before authenticated mutation boundary tests run`,
+      ).toBeTruthy();
+
+      return [key, value as string];
+    }),
+  ) as Record<RequiredMutationEnv, string>;
+}
+
+async function signInAdmin(page: Page) {
+  const env = getRequiredMutationEnv();
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.waitForURL("**/admin");
+
+  return env;
+}
 
 function extractFunctionBody(source: string, functionName: string) {
   const start = source.indexOf(functionName);
@@ -61,6 +101,42 @@ test.describe("admin post mutation boundary", () => {
       await expect(response.text()).resolves.toBe(unauthorizedMutationError);
     });
   }
+
+  test("returns 404 for unknown admin post operations", async ({
+    request,
+  }) => {
+    const response = await request.post("/api/admin/posts/reindex", {
+      data: {
+        id: "unknown-operation",
+        body: "This body must not make an invalid operation valid.",
+      },
+    });
+
+    expect(response.status()).toBe(404);
+    await expect(response.text()).resolves.toBe("");
+  });
+
+  test("returns an operation boundary response for authenticated admin calls", async ({
+    page,
+  }) => {
+    const env = await signInAdmin(page);
+    const operation = "publish";
+
+    const response = await page.request.post(`/api/admin/posts/${operation}`, {
+      data: {
+        id: "authenticated-boundary-call",
+        published: true,
+      },
+    });
+
+    expect(response.status()).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      operation,
+      status: "authorized",
+      adminEmail: env.ADMIN_EMAIL,
+      message: `${operation} mutation boundary authorized.`,
+    });
+  });
 
   test("keeps the mutation dispatcher guard-first and the route body-free", () => {
     const dispatcher = readFileSync(
