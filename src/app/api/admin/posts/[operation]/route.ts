@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 
 import { UnauthorizedAdminError } from "@/lib/auth/admin";
 import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";

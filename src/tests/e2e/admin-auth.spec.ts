@@ -194,7 +194,9 @@ test.describe("custom single-admin auth boundary", () => {
 
   test("rate limits repeated invalid admin login attempts before accepting the correct password", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop");
+
     await clearAdminLoginAttempts();
     const env = getRequiredSuccessfulLoginEnv();
 

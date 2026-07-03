@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server.js";
 
 import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";
 import { destroyAdminSession } from "@/lib/auth/session";

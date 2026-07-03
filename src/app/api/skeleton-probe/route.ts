@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 
 import { isSkeletonProbeEnabled } from "@/lib/skeleton/probe-gate";
 import { readProbe, writeProbe } from "@/lib/skeleton/probe-store";

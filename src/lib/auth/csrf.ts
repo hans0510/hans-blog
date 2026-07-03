@@ -1,6 +1,6 @@
 import "server-only";
 
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server.js";
 
 const FORBIDDEN_ORIGIN_MESSAGE = "Forbidden admin request origin.";
 
