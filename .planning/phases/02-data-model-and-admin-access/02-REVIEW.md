@@ -1,6 +1,6 @@
 ---
 phase: 02-data-model-and-admin-access
-reviewed: 2026-07-03T04:04:36Z
+reviewed: 2026-07-03T04:12:12Z
 depth: standard
 files_reviewed: 30
 files_reviewed_list:
@@ -36,58 +36,46 @@ files_reviewed_list:
   - src/tests/e2e/data-model-foundation.spec.ts
 findings:
   critical: 0
-  warning: 1
+  warning: 0
   info: 0
-  total: 1
-status: issues_found
+  total: 0
+status: clean
 ---
 
 # Phase 02: Code Review Report
 
-**Reviewed:** 2026-07-03T04:04:36Z
+**Reviewed:** 2026-07-03T04:12:12Z
 **Depth:** standard
 **Files Reviewed:** 30
-**Status:** issues_found
+**Status:** clean
 
 ## Summary
 
-Reviewed the listed Phase 02 data model, admin auth, admin routes, scripts, and Playwright tests at standard depth after the canonical admin-bucket fix. `npm run lint` passes.
+Reviewed the listed Phase 02 data model, admin access, auth/session helpers, guarded admin mutation route, scripts, and Playwright tests at standard depth after the session race fix.
 
-The named prior findings are closed by direct inspection: login reservation now uses the canonical `ADMIN_EMAIL`, reservation occurs before `verifyAdminPassword`, syntactically valid wrong-email attempts still run Argon2 before the generic failure, CSRF checks do not read `x-forwarded-host` or `x-forwarded-proto`, and test cleanup failures propagate through `finally` cleanup instead of being swallowed.
+All reviewed files meet quality standards. No issues found.
 
-One remaining robustness issue is actionable.
+The prior findings are closed by direct inspection and targeted verification:
+
+- Canonical admin bucket for rotated emails: `loginAdmin()` reserves attempts against the configured `ADMIN_EMAIL`, and the e2e suite covers rotating submitted emails.
+- Pre-verification reservation: login attempts are reserved before `verifyAdminPassword()` runs.
+- Wrong-email Argon2 path: syntactically valid non-admin emails still execute `verifyAdminPassword()` before returning the generic login failure.
+- CSRF forwarded-header hardening: admin mutation and logout CSRF checks do not trust `x-forwarded-host` or `x-forwarded-proto`, and spoofed forwarded headers are covered.
+- Cleanup errors propagated: login-attempt cleanup helpers are awaited without swallowing errors, and test cleanup uses `finally`.
+- Session deletion race: `getAdminSession()` uses `updateMany()` for `lastSeenAt` and returns `null` when a concurrent deletion wins, avoiding a not-found 500.
+
+Validation run:
+
+- `npm run lint`
+- `npm run db:validate`
+- `npx playwright test src/tests/e2e/admin-auth.spec.ts src/tests/e2e/admin-mutations.spec.ts src/tests/e2e/data-model-foundation.spec.ts --project=desktop` (28 passed, 1 reduced-motion-only test skipped)
 
 ## Narrative Findings (AI reviewer)
 
-## Warnings
-
-### WR-01: Session Read Can 500 If Logout Deletes The Row Before lastSeenAt Update
-
-**Severity:** WARNING
-**File:** `src/lib/auth/session.ts:135`
-
-**Issue:** `getAdminSession()` reads a session with `findUnique()` and later updates the same row with `adminSession.update({ where: { tokenHash } })`. If a concurrent logout or cleanup deletes that session between the read at line 112 and the `lastSeenAt` update at line 135, Prisma throws a not-found error. That turns a normal stale-session race into a 500 for `/admin` or protected admin APIs instead of treating the request as unauthenticated.
-
-**Fix:**
-
-```ts
-const updatedSession = await prisma.adminSession.updateMany({
-  where: {
-    tokenHash,
-    expiresAt: {
-      gt: now,
-    },
-  },
-  data: { lastSeenAt: now },
-});
-
-if (updatedSession.count === 0) {
-  return null;
-}
-```
+No Critical, Warning, or Info findings.
 
 ---
 
-_Reviewed: 2026-07-03T04:04:36Z_
+_Reviewed: 2026-07-03T04:12:12Z_
 _Reviewer: the agent (gsd-code-reviewer)_
 _Depth: standard_
