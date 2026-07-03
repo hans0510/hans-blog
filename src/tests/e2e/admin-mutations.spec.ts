@@ -161,6 +161,25 @@ test.describe("admin post mutation boundary", () => {
     expect(response.status()).toBe(403);
   });
 
+  test("rejects cross-origin admin mutations even when forwarded host headers are spoofed", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+
+    const response = await page.request.post("/api/admin/posts/publish", {
+      headers: {
+        Origin: "https://attacker.example",
+        "x-forwarded-host": "attacker.example",
+        "x-forwarded-proto": "https",
+      },
+      data: {
+        id: "spoofed-forwarded-host-post",
+      },
+    });
+
+    expect(response.status()).toBe(403);
+  });
+
   test("keeps the mutation dispatcher guard-first and the route body-free", () => {
     const dispatcher = readFileSync(
       "src/lib/admin/post-mutations.ts",
