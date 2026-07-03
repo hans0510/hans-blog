@@ -509,22 +509,22 @@ test("rejects unauthenticated admin mutations", async ({ request }) => {
 | A2 | Route-handler mutation stubs are the lowest-friction way to test unauthenticated create/edit/delete/publish/unpublish calls in Phase 2. | Architecture Patterns, Code Examples | If Phase 3 must use server actions only, the test harness may need refactoring or Vitest-style direct service tests. |
 | A3 | `PublicationStatus` values `DRAFT`, `PUBLISHED`, and `ARCHIVED` are sufficient for v1 schema skeleton. | Code Examples, Don't Hand-Roll | If archive semantics differ from unpublish/delete, status names may need user clarification. |
 
-## Open Questions
+## Open Questions (Resolved for Planning)
 
-1. **How should the auth conflict be resolved before Plan 02-02?**
+1. **(RESOLVED) How should the auth conflict be resolved before Plan 02-02?**
    - What we know: D-01 requires email/password, D-07 requires database-backed sessions, and official NextAuth v4 Credentials requires JWT sessions. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md][CITED: https://next-auth.js.org/errors]
-   - What's unclear: Whether the user prefers relaxing D-07, relaxing Auth.js usage, or approving a custom Prisma-backed single-admin session DAL. [ASSUMED]
-   - Recommendation: Add a human checkpoint before auth implementation and default to preserving D-07 unless the user explicitly accepts JWT sessions. [CITED: https://nextjs.org/docs/app/guides/data-security]
+   - Resolution: D-17 locks the implementation to a custom Prisma-backed single-admin session DAL and rejects stock NextAuth Credentials/JWT for Phase 2. Plans 02-01 and 02-02 preserve D-07 by using `AdminUser`, `AdminSession`, httpOnly cookies, and shared `getAdminSession()` / `requireAdmin()` helpers. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md]
+   - Planning action: Do not add `next-auth`, `@auth/prisma-adapter`, `CredentialsProvider`, or JWT session strategy in Phase 2. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md]
 
-2. **Where should local PostgreSQL come from?**
+2. **(RESOLVED) Where should local PostgreSQL come from?**
    - What we know: The phase targets generic PostgreSQL through `DATABASE_URL`; `.env.local` and `.env` are absent, `psql` is absent, and Docker/Compose are available. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md][VERIFIED: local command]
-   - What's unclear: Whether the user wants a Docker Compose local Postgres service or will provide an external managed `DATABASE_URL`. [ASSUMED]
-   - Recommendation: Plan a DB availability checkpoint before `prisma migrate dev`, with Docker Compose as the local fallback. [VERIFIED: local command]
+   - Resolution: Plan 02-01 treats `DATABASE_URL` as required user setup and gates verification through the schema/migration task. A successful `npm run db:migrate -- --name init_content_admin`, `npm run db:generate`, and `npm run admin:bootstrap` proves the database path. If PostgreSQL is unavailable, the executor must record the blocker and cannot mark Phase 2 fully verified. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md]
+   - Planning action: No provider-specific database dependency is introduced in Phase 2; local Docker or a managed PostgreSQL URL can satisfy the same `DATABASE_URL` contract per D-09. [CITED: .planning/phases/02-data-model-and-admin-access/02-CONTEXT.md]
 
-3. **Should Phase 2 add `"type": "module"` now?**
+3. **(RESOLVED) Should Phase 2 add `"type": "module"` now?**
    - What we know: Prisma 7 docs require ESM package support and this repo currently has no `"type": "module"` field. [CITED: https://www.prisma.io/docs/orm/prisma-client/setup-and-configuration/introduction][VERIFIED: package.json]
-   - What's unclear: Whether adding `"type": "module"` affects any current scripts beyond the Next.js/Playwright setup. [ASSUMED]
-   - Recommendation: Plan the package.json change with immediate `npm run lint`, `npm run build`, and `npm run test:e2e -- --grep @shell-nav` smoke verification. [VERIFIED: package.json]
+   - Resolution: Plan 02-01 adds `"type": "module"` to `package.json` with the Prisma package setup so Prisma 7 config, tsx scripts, and generated-client imports operate in an explicit ESM package. [CITED: https://www.prisma.io/docs/orm/prisma-client/setup-and-configuration/introduction]
+   - Planning action: Plan 02-01 verifies module-mode compatibility with `npm run lint`, `npm run build`, `npm run db:validate`, `npm run db:generate`, `npm run admin:hash-password`, and a desktop Playwright public-shell smoke run before later auth work depends on the package mode. [VERIFIED: package.json]
 
 ## Environment Availability
 
