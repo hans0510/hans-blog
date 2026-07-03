@@ -14,7 +14,7 @@ Build the blog as a vertical MVP in five phases: first establish the memorable t
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system. (completed 2026-07-01)
-- [ ] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary.
+- [x] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary. (completed 2026-07-03)
 - [ ] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management.
 - [ ] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata.
 - [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
@@ -79,7 +79,7 @@ Plans:
   4. Content models exist for posts, tags, categories, series, and publication status.
   5. The auth model remains single-admin for v1 and does not introduce multi-author roles.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -92,7 +92,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 02-03-PLAN.md — Add reusable mutation guards and unauthenticated create/edit/delete/publish/unpublish boundary tests.
+- [x] 02-03-PLAN.md — Add reusable mutation guards and unauthenticated create/edit/delete/publish/unpublish boundary tests.
 
 ### Phase 3: Markdown Authoring Workflow
 
@@ -171,7 +171,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
-| 2. Data Model and Admin Access | 2/3 | In Progress|  |
+| 2. Data Model and Admin Access | 3/3 | Complete   | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 0/3 | Not started | - |
 | 4. Public Content Library | 0/3 | Not started | - |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
