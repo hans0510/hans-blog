@@ -1,6 +1,6 @@
 ---
 phase: 02-data-model-and-admin-access
-reviewed: 2026-07-03T03:55:47Z
+reviewed: 2026-07-03T04:04:36Z
 depth: standard
 files_reviewed: 30
 files_reviewed_list:
@@ -35,8 +35,8 @@ files_reviewed_list:
   - src/tests/e2e/admin-mutations.spec.ts
   - src/tests/e2e/data-model-foundation.spec.ts
 findings:
-  critical: 1
-  warning: 0
+  critical: 0
+  warning: 1
   info: 0
   total: 1
 status: issues_found
@@ -44,62 +44,50 @@ status: issues_found
 
 # Phase 02: Code Review Report
 
-**Reviewed:** 2026-07-03T03:55:47Z
+**Reviewed:** 2026-07-03T04:04:36Z
 **Depth:** standard
 **Files Reviewed:** 30
 **Status:** issues_found
 
 ## Summary
 
-Reviewed the listed Phase 02 data model, admin auth, admin routes, scripts, and Playwright tests at standard depth.
+Reviewed the listed Phase 02 data model, admin auth, admin routes, scripts, and Playwright tests at standard depth after the canonical admin-bucket fix. `npm run lint` passes.
 
-The named prior issues are closed for their direct cases: same-email login bursts are reserved before Argon2 verification, wrong-email failures still verify the configured admin Argon2 hash before returning the generic error, CSRF checks do not trust `x-forwarded-host` or `x-forwarded-proto`, and test cleanup failures propagate rather than being caught and ignored.
+The named prior findings are closed by direct inspection: login reservation now uses the canonical `ADMIN_EMAIL`, reservation occurs before `verifyAdminPassword`, syntactically valid wrong-email attempts still run Argon2 before the generic failure, CSRF checks do not read `x-forwarded-host` or `x-forwarded-proto`, and test cleanup failures propagate through `finally` cleanup instead of being swallowed.
 
-One remaining security issue is still actionable: the pre-verification limiter is scoped to the submitted email, so rotating non-admin email addresses bypasses the expensive-verification admission cap.
+One remaining robustness issue is actionable.
 
 ## Narrative Findings (AI reviewer)
 
-## Critical Issues
+## Warnings
 
-### CR-01: Submitted-Email Rate Buckets Bypass The Argon2 Admission Cap
+### WR-01: Session Read Can 500 If Logout Deletes The Row Before lastSeenAt Update
 
-**Severity:** BLOCKER
-**File:** `src/app/admin/login/actions.ts:46`
+**Severity:** WARNING
+**File:** `src/lib/auth/session.ts:135`
 
-**Issue:** The login action reserves rate-limit capacity using `parsed.data.email`, and `reserveAdminLoginAttempt()` keys the bucket by that normalized submitted email in `src/lib/auth/login-attempts.ts:30-68`. Because line 56 now intentionally verifies every syntactically valid wrong-email attempt against `ADMIN_PASSWORD_HASH`, an unauthenticated attacker can submit unlimited distinct emails and get a fresh bucket for each one. That bypasses the pre-verification cap and can drive unbounded Argon2 work against the admin login endpoint.
+**Issue:** `getAdminSession()` reads a session with `findUnique()` and later updates the same row with `adminSession.update({ where: { tokenHash } })`. If a concurrent logout or cleanup deletes that session between the read at line 112 and the `lastSeenAt` update at line 135, Prisma throws a not-found error. That turns a normal stale-session race into a 500 for `/admin` or protected admin APIs instead of treating the request as unauthenticated.
 
 **Fix:**
 
 ```ts
-const { ADMIN_EMAIL, ADMIN_PASSWORD_HASH } = getAuthEnv();
-const attemptIdentifier = getAdminLoginAttemptIdentifier();
-const rateLimitEmail = ADMIN_EMAIL;
-const attemptReservation = await reserveAdminLoginAttempt(
-  attemptIdentifier,
-  rateLimitEmail,
-);
+const updatedSession = await prisma.adminSession.updateMany({
+  where: {
+    tokenHash,
+    expiresAt: {
+      gt: now,
+    },
+  },
+  data: { lastSeenAt: now },
+});
 
-if (!attemptReservation.allowed) {
-  return loginFailure();
+if (updatedSession.count === 0) {
+  return null;
 }
-
-const emailMatches = parsed.data.email === ADMIN_EMAIL;
-const passwordMatches = await verifyAdminPassword(
-  ADMIN_PASSWORD_HASH,
-  parsed.data.password,
-);
-
-if (!emailMatches || !passwordMatches) {
-  return loginFailure();
-}
-
-await clearAdminLoginFailures(rateLimitEmail);
 ```
-
-For this single-admin system, use the canonical admin email or another constant bucket key for pre-verification admission. If per-submitted-email telemetry is still useful later, record it only after the global admission reservation has succeeded. Add a regression test that makes five wrong-email attempts with five different addresses and then proves the real admin email is still locked out until the window clears.
 
 ---
 
-_Reviewed: 2026-07-03T03:55:47Z_
+_Reviewed: 2026-07-03T04:04:36Z_
 _Reviewer: the agent (gsd-code-reviewer)_
 _Depth: standard_
