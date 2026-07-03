@@ -346,8 +346,8 @@ test.describe("custom single-admin auth boundary", () => {
 
     expect(passwordMatchesStart).toBeGreaterThanOrEqual(0);
     expect(failureStart).toBeGreaterThan(passwordMatchesStart);
-    expect(passwordMatchesBlock).toContain(
-      "verifyAdminPassword(ADMIN_PASSWORD_HASH",
+    expect(passwordMatchesBlock).toMatch(
+      /verifyAdminPassword\(\s*ADMIN_PASSWORD_HASH,/,
     );
     expect(passwordMatchesBlock).not.toMatch(/emailMatches\s*\?/);
     expect(passwordMatchesBlock).not.toMatch(/:\s*false/);

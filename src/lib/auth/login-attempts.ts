@@ -6,6 +6,10 @@ const MAX_FAILED_ADMIN_LOGIN_ATTEMPTS = 5;
 const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const ADMIN_LOGIN_ATTEMPT_IDENTIFIER = "admin-login";
 
+type AdminLoginAttemptReservation = {
+  allowed: boolean;
+};
+
 function normalizeAttemptEmail(email: string) {
   return email.trim().toLowerCase();
 }
@@ -18,47 +22,29 @@ export function getAdminLoginAttemptIdentifier() {
   return ADMIN_LOGIN_ATTEMPT_IDENTIFIER;
 }
 
-export async function isAdminLoginAttemptAllowed(
+export async function reserveAdminLoginAttempt(
   identifier: string,
   email: string,
   now = new Date(),
-) {
-  const normalizedEmail = normalizeAttemptEmail(email);
-  const lockedAttempt = await prisma.adminLoginAttempt.findFirst({
-    where: {
-      email: normalizedEmail,
-      lockedUntil: {
-        gt: now,
-      },
-    },
-  });
-
-  if (lockedAttempt) {
-    return false;
-  }
-
-  const attempt = await prisma.adminLoginAttempt.findUnique({
-    where: {
-      identifier_email: {
-        identifier,
-        email: normalizedEmail,
-      },
-    },
-  });
-
-  return !attempt?.lockedUntil || attempt.lockedUntil <= now;
-}
-
-export async function recordAdminLoginFailure(
-  identifier: string,
-  email: string,
-  now = new Date(),
-) {
+): Promise<AdminLoginAttemptReservation> {
   const normalizedEmail = normalizeAttemptEmail(email);
   const windowStart = loginWindowStart(now);
   const lockUntil = new Date(now.getTime() + ADMIN_LOGIN_WINDOW_MS);
 
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
+    const lockedAttempt = await tx.adminLoginAttempt.findFirst({
+      where: {
+        email: normalizedEmail,
+        lockedUntil: {
+          gt: now,
+        },
+      },
+    });
+
+    if (lockedAttempt) {
+      return { allowed: false };
+    }
+
     await tx.adminLoginAttempt.updateMany({
       where: {
         identifier,
@@ -74,7 +60,7 @@ export async function recordAdminLoginFailure(
       },
     });
 
-    await tx.adminLoginAttempt.upsert({
+    const attempt = await tx.adminLoginAttempt.upsert({
       where: {
         identifier_email: {
           identifier,
@@ -90,15 +76,6 @@ export async function recordAdminLoginFailure(
       update: {
         attempts: {
           increment: 1,
-        },
-      },
-    });
-
-    const attempt = await tx.adminLoginAttempt.findUnique({
-      where: {
-        identifier_email: {
-          identifier,
-          email: normalizedEmail,
         },
       },
       select: {
@@ -119,6 +96,8 @@ export async function recordAdminLoginFailure(
         },
       });
     }
+
+    return { allowed: attempt.attempts <= MAX_FAILED_ADMIN_LOGIN_ATTEMPTS };
   });
 }
 
