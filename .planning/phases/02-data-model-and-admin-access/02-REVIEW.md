@@ -1,6 +1,6 @@
 ---
 phase: 02-data-model-and-admin-access
-reviewed: 2026-07-03T03:27:55Z
+reviewed: 2026-07-03T03:40:37Z
 depth: standard
 files_reviewed: 30
 files_reviewed_list:
@@ -36,15 +36,15 @@ files_reviewed_list:
   - src/tests/e2e/data-model-foundation.spec.ts
 findings:
   critical: 0
-  warning: 2
+  warning: 1
   info: 0
-  total: 2
+  total: 1
 status: issues_found
 ---
 
 # Phase 02: Code Review Report
 
-**Reviewed:** 2026-07-03T03:27:55Z
+**Reviewed:** 2026-07-03T03:40:37Z
 **Depth:** standard
 **Files Reviewed:** 30
 **Status:** issues_found
@@ -53,54 +53,42 @@ status: issues_found
 
 Reviewed the listed Phase 02 data model, admin auth, admin route, script, and Playwright test files at standard depth.
 
-The previous critical admin login rate-limit issue is closed. `getAdminLoginAttemptIdentifier()` now returns a fixed server-side bucket instead of deriving identity from forwarding headers, and `recordAdminLoginFailure()` uses an atomic Prisma `increment` inside a transaction so concurrent failed attempts do not collapse into one counted failure. The Playwright shared-database mitigation is also reasonable: `playwright.config.ts` pins `workers: 1`, and the auth suite adds serial ordering around tests that mutate login-attempt/session state.
+The previous CSRF warning is closed: `src/lib/auth/csrf.ts` no longer trusts `x-forwarded-host` or `x-forwarded-proto`, and the regression test for spoofed forwarded-host headers passes. The previous rate-limit cleanup warning is mostly closed because the mutating rate-limit tests now call `clearAdminLoginAttempts()` from `finally` blocks. The previous critical rate-limit issue remains closed: login attempts use one server-side admin-login bucket rather than forwarded request identity, failures are incremented inside a Prisma transaction, and the targeted desktop regression tests for repeated failures, rotated forwarding headers, and concurrent failures all passed.
 
-No verification commands were run for this review; findings are from source inspection and targeted pattern scans.
+Verification run during review:
+
+- `npx playwright test src/tests/e2e/admin-auth.spec.ts --project=desktop --grep "does not destroy the admin session on GET logout navigation"` - passed, 1/1.
+- `npx playwright test src/tests/e2e/admin-auth.spec.ts src/tests/e2e/admin-mutations.spec.ts --project=desktop --grep "rate limits|forwarding headers rotate|counts concurrent|forwarded host headers are spoofed"` - passed, 4/4.
 
 ## Narrative Findings (AI reviewer)
 
 ## Warnings
 
-### WR-01: CSRF Origin Check Still Trusts Forwarded Host Headers
+### WR-01: Login-Attempt Cleanup Silently Swallows Failed Deletes
 
 **Severity:** WARNING
-**File:** `src/lib/auth/csrf.ts:8`
+**File:** `src/tests/e2e/admin-auth.spec.ts:54`
 
-**Issue:** `getExpectedOrigin()` builds the trusted origin from `x-forwarded-host` and `x-forwarded-proto` before falling back to `host` and `request.url`. Those forwarding headers are only trustworthy if every deployment proxy strips client-supplied values and overwrites them. Otherwise the admin logout and mutation CSRF gate remains deployment-dependent and repeats the same trusted-header class of bug that was removed from login rate limiting.
+**Issue:** `clearAdminLoginAttempts()` catches every error from `DELETE FROM "AdminLoginAttempt"` and treats it as a missing pre-implementation table. That means the new `finally` blocks can still fail to clean shared login-attempt state without failing the test, leaving later serial auth tests to inherit a locked admin email or dirty attempt counts. This is a test reliability defect now that `AdminLoginAttempt` is part of the implemented schema.
 
-**Fix:** Compare `Origin` against a configured canonical admin/site origin, or only consume forwarded headers through a deployment-controlled allowlist. For example, add and validate an `ADMIN_SITE_ORIGIN` env var and make the CSRF helper independent of request forwarding headers:
+**Fix:**
 
 ```ts
-const expectedOrigin = new URL(getAuthEnv().ADMIN_SITE_ORIGIN).origin;
+async function clearAdminLoginAttempts() {
+  const { prisma } = await import("../../lib/db/prisma");
 
-if (new URL(origin).origin === expectedOrigin) {
-  return null;
+  try {
+    await prisma.$executeRawUnsafe('DELETE FROM "AdminLoginAttempt"');
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 ```
 
-### WR-02: Rate-Limit Tests Can Leak Shared Database State After Failures
-
-**Severity:** WARNING
-**File:** `src/tests/e2e/admin-auth.spec.ts:195`
-
-**Issue:** The rate-limit tests clear `AdminLoginAttempt` rows before and after mutating shared local database state, but the cleanup at lines 224, 261, and 316 only runs when all preceding assertions succeed. If a failure occurs after the lock is created, later tests in the serialized worker can inherit the locked admin email and fail for the wrong reason. `workers: 1` is a reasonable concurrency mitigation, but it does not protect against failed-test cleanup leaks.
-
-**Fix:** Wrap each login-attempt mutating test in `try/finally`, and close the manually created browser context in the same `finally` path:
-
-```ts
-await clearAdminLoginAttempts();
-let context: BrowserContext | undefined;
-
-try {
-  // perform failed login attempts and assertions
-} finally {
-  await context?.close();
-  await clearAdminLoginAttempts();
-}
-```
+If the RED pre-implementation phase still needs missing-table tolerance, catch and ignore only the specific PostgreSQL `42P01` undefined-table error, and rethrow every other cleanup failure.
 
 ---
 
-_Reviewed: 2026-07-03T03:27:55Z_
+_Reviewed: 2026-07-03T03:40:37Z_
 _Reviewer: the agent (gsd-code-reviewer)_
 _Depth: standard_
