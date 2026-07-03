@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 3
 current_phase_name: Markdown Authoring Workflow
-status: verifying
+status: not_started
 stopped_at: Completed 02-03-PLAN.md
 last_updated: "2026-07-03T05:56:41.189Z"
 last_activity: 2026-07-03
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-30)
 
 **Core value:** Publish technical notes through a visually distinctive developer blog that feels memorable on entry and remains useful for reading, searching, and revisiting technical content.
-**Current focus:** Phase 02 — data-model-and-admin-access
+**Current focus:** Phase 3 — Markdown Authoring Workflow
 
 ## Current Position
 
 Phase: 3 — Markdown Authoring Workflow
 Plan: Not started
-Status: Phase complete — ready for verification
+Status: Not started — ready for planning
 Last activity: 2026-07-03 — Phase 02 complete, transitioned to Phase 3
 
-Progress: [██████████] 100%
+Overall progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
