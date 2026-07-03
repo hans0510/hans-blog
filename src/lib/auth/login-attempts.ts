@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 
 const MAX_FAILED_ADMIN_LOGIN_ATTEMPTS = 5;
 const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_LOGIN_ATTEMPT_IDENTIFIER = "admin-login";
 
 type HeaderReader = {
   get(name: string): string | null;
@@ -17,13 +18,8 @@ function loginWindowStart(now: Date) {
   return new Date(now.getTime() - ADMIN_LOGIN_WINDOW_MS);
 }
 
-export function getAdminLoginAttemptIdentifier(headers: HeaderReader) {
-  const forwardedFor = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const directIp =
-    headers.get("x-real-ip")?.trim() ||
-    headers.get("cf-connecting-ip")?.trim();
-
-  return forwardedFor || directIp || "local";
+export function getAdminLoginAttemptIdentifier(_headers: HeaderReader) {
+  return ADMIN_LOGIN_ATTEMPT_IDENTIFIER;
 }
 
 export async function isAdminLoginAttemptAllowed(
@@ -63,41 +59,70 @@ export async function recordAdminLoginFailure(
   now = new Date(),
 ) {
   const normalizedEmail = normalizeAttemptEmail(email);
-  const existing = await prisma.adminLoginAttempt.findUnique({
-    where: {
-      identifier_email: {
-        identifier,
-        email: normalizedEmail,
-      },
-    },
-  });
-  const shouldReset =
-    !existing || existing.lastAttemptAt <= loginWindowStart(now);
-  const attempts = shouldReset ? 1 : existing.attempts + 1;
-  const lockedUntil =
-    attempts >= MAX_FAILED_ADMIN_LOGIN_ATTEMPTS
-      ? new Date(now.getTime() + ADMIN_LOGIN_WINDOW_MS)
-      : null;
+  const windowStart = loginWindowStart(now);
+  const lockUntil = new Date(now.getTime() + ADMIN_LOGIN_WINDOW_MS);
 
-  await prisma.adminLoginAttempt.upsert({
-    where: {
-      identifier_email: {
+  await prisma.$transaction(async (tx) => {
+    await tx.adminLoginAttempt.updateMany({
+      where: {
         identifier,
         email: normalizedEmail,
+        lastAttemptAt: {
+          lte: windowStart,
+        },
       },
-    },
-    create: {
-      identifier,
-      email: normalizedEmail,
-      attempts,
-      lockedUntil,
-      firstAttemptAt: now,
-    },
-    update: {
-      attempts,
-      lockedUntil,
-      firstAttemptAt: shouldReset ? now : existing.firstAttemptAt,
-    },
+      data: {
+        attempts: 0,
+        lockedUntil: null,
+        firstAttemptAt: now,
+      },
+    });
+
+    await tx.adminLoginAttempt.upsert({
+      where: {
+        identifier_email: {
+          identifier,
+          email: normalizedEmail,
+        },
+      },
+      create: {
+        identifier,
+        email: normalizedEmail,
+        attempts: 1,
+        firstAttemptAt: now,
+      },
+      update: {
+        attempts: {
+          increment: 1,
+        },
+      },
+    });
+
+    const attempt = await tx.adminLoginAttempt.findUnique({
+      where: {
+        identifier_email: {
+          identifier,
+          email: normalizedEmail,
+        },
+      },
+      select: {
+        attempts: true,
+      },
+    });
+
+    if (attempt && attempt.attempts >= MAX_FAILED_ADMIN_LOGIN_ATTEMPTS) {
+      await tx.adminLoginAttempt.update({
+        where: {
+          identifier_email: {
+            identifier,
+            email: normalizedEmail,
+          },
+        },
+        data: {
+          lockedUntil: lockUntil,
+        },
+      });
+    }
   });
 }
 
