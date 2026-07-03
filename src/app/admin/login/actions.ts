@@ -45,7 +45,7 @@ export async function loginAdmin(
   const attemptIdentifier = getAdminLoginAttemptIdentifier();
   const attemptReservation = await reserveAdminLoginAttempt(
     attemptIdentifier,
-    parsed.data.email,
+    ADMIN_EMAIL,
   );
 
   if (!attemptReservation.allowed) {
@@ -70,7 +70,7 @@ export async function loginAdmin(
     return loginFailure();
   }
 
-  await clearAdminLoginFailures(parsed.data.email);
+  await clearAdminLoginFailures(ADMIN_EMAIL);
   await createAdminSession(adminUser.id);
   redirect("/admin");
 }
