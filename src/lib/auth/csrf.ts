@@ -4,18 +4,31 @@ import { NextResponse } from "next/server.js";
 
 const FORBIDDEN_ORIGIN_MESSAGE = "Forbidden admin request origin.";
 
-function getExpectedOrigin(request: Request) {
-  const forwardedHost = request.headers.get("x-forwarded-host")?.trim();
-  const host = forwardedHost || request.headers.get("host")?.trim();
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.trim();
-  const protocol =
-    forwardedProto || new URL(request.url).protocol.replace(/:$/, "");
+function getConfiguredAdminOrigin() {
+  const configuredOrigin = process.env.ADMIN_SITE_ORIGIN?.trim();
 
-  if (!host) {
-    return new URL(request.url).origin;
+  if (!configuredOrigin) {
+    return null;
   }
 
-  return `${protocol}://${host}`;
+  return new URL(configuredOrigin).origin;
+}
+
+function getExpectedOrigins(request: Request) {
+  const requestUrl = new URL(request.url);
+  const host = request.headers.get("host")?.trim();
+  const origins = new Set<string>([requestUrl.origin]);
+  const configuredOrigin = getConfiguredAdminOrigin();
+
+  if (host) {
+    origins.add(`${requestUrl.protocol}//${host}`);
+  }
+
+  if (configuredOrigin) {
+    origins.add(configuredOrigin);
+  }
+
+  return origins;
 }
 
 export function rejectCrossOriginAdminRequest(request: Request) {
@@ -26,7 +39,7 @@ export function rejectCrossOriginAdminRequest(request: Request) {
   }
 
   try {
-    if (new URL(origin).origin === getExpectedOrigin(request)) {
+    if (getExpectedOrigins(request).has(new URL(origin).origin)) {
       return null;
     }
   } catch {

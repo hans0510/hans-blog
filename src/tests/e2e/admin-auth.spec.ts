@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
 
 const genericLoginError = "登录失败。请确认管理员邮箱和密码后重试。";
@@ -198,30 +198,32 @@ test.describe("custom single-admin auth boundary", () => {
     test.skip(testInfo.project.name !== "desktop");
 
     await clearAdminLoginAttempts();
-    const env = getRequiredSuccessfulLoginEnv();
+    try {
+      const env = getRequiredSuccessfulLoginEnv();
 
-    await page.goto("/admin/login");
+      await page.goto("/admin/login");
 
-    for (let attempt = 0; attempt < 6; attempt += 1) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+        await page.getByLabel("Password").fill(`wrong-password-${attempt}`);
+        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await expect(
+          page.getByRole("alert").filter({ hasText: genericLoginError }),
+        ).toBeVisible();
+      }
+
+      await page.goto("/admin/login");
       await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-      await page.getByLabel("Password").fill(`wrong-password-${attempt}`);
+      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
       await page.getByRole("button", { name: "Sign in to Admin" }).click();
+
       await expect(
         page.getByRole("alert").filter({ hasText: genericLoginError }),
       ).toBeVisible();
+      await expect(page).toHaveURL(/\/admin\/login$/);
+    } finally {
+      await clearAdminLoginAttempts();
     }
-
-    await page.goto("/admin/login");
-    await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-    await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-    await page.getByRole("button", { name: "Sign in to Admin" }).click();
-
-    await expect(
-      page.getByRole("alert").filter({ hasText: genericLoginError }),
-    ).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/login$/);
-
-    await clearAdminLoginAttempts();
   });
 
   test("uses one admin login rate bucket when forwarding headers rotate", async ({
@@ -230,35 +232,37 @@ test.describe("custom single-admin auth boundary", () => {
     test.skip(testInfo.project.name !== "desktop");
 
     await clearAdminLoginAttempts();
-    const env = getRequiredSuccessfulLoginEnv();
+    try {
+      const env = getRequiredSuccessfulLoginEnv();
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        await page.context().setExtraHTTPHeaders({
+          "x-forwarded-for": `198.51.100.${attempt + 10}`,
+        });
+        await page.goto("/admin/login");
+        await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+        await page.getByLabel("Password").fill(`rotated-header-${attempt}`);
+        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await expect(
+          page.getByRole("alert").filter({ hasText: genericLoginError }),
+        ).toBeVisible();
+      }
+
       await page.context().setExtraHTTPHeaders({
-        "x-forwarded-for": `198.51.100.${attempt + 10}`,
+        "x-forwarded-for": "203.0.113.25",
       });
       await page.goto("/admin/login");
       await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-      await page.getByLabel("Password").fill(`rotated-header-${attempt}`);
+      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
       await page.getByRole("button", { name: "Sign in to Admin" }).click();
+
       await expect(
         page.getByRole("alert").filter({ hasText: genericLoginError }),
       ).toBeVisible();
+      await expect(page).toHaveURL(/\/admin\/login$/);
+    } finally {
+      await clearAdminLoginAttempts();
     }
-
-    await page.context().setExtraHTTPHeaders({
-      "x-forwarded-for": "203.0.113.25",
-    });
-    await page.goto("/admin/login");
-    await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-    await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-    await page.getByRole("button", { name: "Sign in to Admin" }).click();
-
-    await expect(
-      page.getByRole("alert").filter({ hasText: genericLoginError }),
-    ).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/login$/);
-
-    await clearAdminLoginAttempts();
   });
 
   test("counts concurrent admin login failures atomically", async ({
@@ -267,53 +271,57 @@ test.describe("custom single-admin auth boundary", () => {
     test.skip(testInfo.project.name !== "desktop");
 
     await clearAdminLoginAttempts();
-    const env = getRequiredSuccessfulLoginEnv();
-    const context = await browser.newContext({
-      extraHTTPHeaders: {
-        "x-forwarded-for": "198.51.100.40",
-      },
-    });
-    const pages = await Promise.all(
-      Array.from({ length: 5 }, () => context.newPage()),
-    );
+    let context: BrowserContext | null = null;
 
-    await Promise.all(
-      pages.map(async (attemptPage, attempt) => {
-        await attemptPage.goto("/admin/login");
-        await attemptPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
-        await attemptPage
-          .getByLabel("Password")
-          .fill(`concurrent-wrong-${attempt}`);
-        await attemptPage
-          .getByRole("button", { name: "Sign in to Admin" })
-          .click();
-        await expect(
-          attemptPage
-            .getByRole("alert")
-            .filter({ hasText: genericLoginError }),
-        ).toBeVisible();
-      }),
-    );
+    try {
+      const env = getRequiredSuccessfulLoginEnv();
+      context = await browser.newContext({
+        extraHTTPHeaders: {
+          "x-forwarded-for": "198.51.100.40",
+        },
+      });
+      const pages = await Promise.all(
+        Array.from({ length: 5 }, () => context!.newPage()),
+      );
 
-    const verificationPage = await context.newPage();
-    await verificationPage.goto("/admin/login");
-    await verificationPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
-    await verificationPage
-      .getByLabel("Password")
-      .fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-    await verificationPage
-      .getByRole("button", { name: "Sign in to Admin" })
-      .click();
+      await Promise.all(
+        pages.map(async (attemptPage, attempt) => {
+          await attemptPage.goto("/admin/login");
+          await attemptPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
+          await attemptPage
+            .getByLabel("Password")
+            .fill(`concurrent-wrong-${attempt}`);
+          await attemptPage
+            .getByRole("button", { name: "Sign in to Admin" })
+            .click();
+          await expect(
+            attemptPage
+              .getByRole("alert")
+              .filter({ hasText: genericLoginError }),
+          ).toBeVisible();
+        }),
+      );
 
-    await expect(
-      verificationPage
-        .getByRole("alert")
-        .filter({ hasText: genericLoginError }),
-    ).toBeVisible();
-    await expect(verificationPage).toHaveURL(/\/admin\/login$/);
+      const verificationPage = await context.newPage();
+      await verificationPage.goto("/admin/login");
+      await verificationPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
+      await verificationPage
+        .getByLabel("Password")
+        .fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+      await verificationPage
+        .getByRole("button", { name: "Sign in to Admin" })
+        .click();
 
-    await context.close();
-    await clearAdminLoginAttempts();
+      await expect(
+        verificationPage
+          .getByRole("alert")
+          .filter({ hasText: genericLoginError }),
+      ).toBeVisible();
+      await expect(verificationPage).toHaveURL(/\/admin\/login$/);
+    } finally {
+      await context?.close();
+      await clearAdminLoginAttempts();
+    }
   });
 
   test("logs in the seeded admin, renders protected status, and signs out", async ({
