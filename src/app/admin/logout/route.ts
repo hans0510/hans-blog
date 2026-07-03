@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";
 import { destroyAdminSession } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -11,12 +12,16 @@ function redirectToLogin(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  await destroyAdminSession();
-
   return redirectToLogin(request);
 }
 
 export async function POST(request: NextRequest) {
+  const csrfFailure = rejectCrossOriginAdminRequest(request);
+
+  if (csrfFailure) {
+    return csrfFailure;
+  }
+
   await destroyAdminSession();
 
   return redirectToLogin(request);

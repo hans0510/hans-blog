@@ -1,9 +1,15 @@
 import { hashAdminPassword } from "../src/lib/auth/password";
 
-const password = process.argv[2];
+const chunks: Buffer[] = [];
+
+for await (const chunk of process.stdin) {
+  chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+}
+
+const password = Buffer.concat(chunks).toString("utf8").replace(/\r?\n$/, "");
 
 if (!password) {
-  console.error("Usage: npm run admin:hash-password -- <password>");
+  console.error("Usage: printf '%s' '<password>' | npm run admin:hash-password");
   process.exit(1);
 }
 

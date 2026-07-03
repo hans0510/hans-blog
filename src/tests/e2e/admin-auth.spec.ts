@@ -107,6 +107,8 @@ async function signInAdmin(page: Page) {
 }
 
 test.describe("custom single-admin auth boundary", () => {
+  test.describe.configure({ mode: "serial" });
+
   test.beforeAll(async () => {
     const env = getRequiredSuccessfulLoginEnv();
     const { prisma } = await import("../../lib/db/prisma");

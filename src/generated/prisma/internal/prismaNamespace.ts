@@ -385,6 +385,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   AdminUser: 'AdminUser',
+  AdminLoginAttempt: 'AdminLoginAttempt',
   AdminSession: 'AdminSession',
   Post: 'Post',
   Tag: 'Tag',
@@ -406,7 +407,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "adminUser" | "adminSession" | "post" | "tag" | "category" | "series" | "postTag"
+    modelProps: "adminUser" | "adminLoginAttempt" | "adminSession" | "post" | "tag" | "category" | "series" | "postTag"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -481,6 +482,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AdminUserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AdminUserCountAggregateOutputType> | number
+        }
+      }
+    }
+    AdminLoginAttempt: {
+      payload: Prisma.$AdminLoginAttemptPayload<ExtArgs>
+      fields: Prisma.AdminLoginAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AdminLoginAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AdminLoginAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.AdminLoginAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AdminLoginAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.AdminLoginAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.AdminLoginAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.AdminLoginAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AdminLoginAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.AdminLoginAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        update: {
+          args: Prisma.AdminLoginAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.AdminLoginAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AdminLoginAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AdminLoginAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.AdminLoginAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdminLoginAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.AdminLoginAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAdminLoginAttempt>
+        }
+        groupBy: {
+          args: Prisma.AdminLoginAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AdminLoginAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AdminLoginAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AdminLoginAttemptCountAggregateOutputType> | number
         }
       }
     }
@@ -977,6 +1052,19 @@ export const AdminUserScalarFieldEnum = {
 export type AdminUserScalarFieldEnum = (typeof AdminUserScalarFieldEnum)[keyof typeof AdminUserScalarFieldEnum]
 
 
+export const AdminLoginAttemptScalarFieldEnum = {
+  id: 'id',
+  identifier: 'identifier',
+  email: 'email',
+  attempts: 'attempts',
+  lockedUntil: 'lockedUntil',
+  firstAttemptAt: 'firstAttemptAt',
+  lastAttemptAt: 'lastAttemptAt'
+} as const
+
+export type AdminLoginAttemptScalarFieldEnum = (typeof AdminLoginAttemptScalarFieldEnum)[keyof typeof AdminLoginAttemptScalarFieldEnum]
+
+
 export const AdminSessionScalarFieldEnum = {
   id: 'id',
   tokenHash: 'tokenHash',
@@ -1112,20 +1200,6 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
- * Reference to a field of type 'PublicationStatus'
- */
-export type EnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublicationStatus'>
-    
-
-
-/**
- * Reference to a field of type 'PublicationStatus[]'
- */
-export type ListEnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublicationStatus[]'>
-    
-
-
-/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1136,6 +1210,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PublicationStatus'
+ */
+export type EnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublicationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PublicationStatus[]'
+ */
+export type ListEnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublicationStatus[]'>
     
 
 
@@ -1263,6 +1351,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   adminUser?: Prisma.AdminUserOmit
+  adminLoginAttempt?: Prisma.AdminLoginAttemptOmit
   adminSession?: Prisma.AdminSessionOmit
   post?: Prisma.PostOmit
   tag?: Prisma.TagOmit

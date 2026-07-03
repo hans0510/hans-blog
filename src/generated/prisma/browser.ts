@@ -23,6 +23,11 @@ export * from './enums';
  */
 export type AdminUser = Prisma.AdminUserModel
 /**
+ * Model AdminLoginAttempt
+ * 
+ */
+export type AdminLoginAttempt = Prisma.AdminLoginAttemptModel
+/**
  * Model AdminSession
  * 
  */

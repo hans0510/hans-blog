@@ -123,14 +123,12 @@ export async function getAdminSession() {
   const now = new Date();
   if (session.expiresAt <= now) {
     await prisma.adminSession.deleteMany({ where: { tokenHash } });
-    await clearAdminSessionCookie();
     return null;
   }
 
   const { ADMIN_EMAIL } = getAuthEnv();
   if (session.adminUser.email !== ADMIN_EMAIL) {
     await prisma.adminSession.deleteMany({ where: { tokenHash } });
-    await clearAdminSessionCookie();
     return null;
   }
 

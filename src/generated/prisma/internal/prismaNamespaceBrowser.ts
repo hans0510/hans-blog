@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   AdminUser: 'AdminUser',
+  AdminLoginAttempt: 'AdminLoginAttempt',
   AdminSession: 'AdminSession',
   Post: 'Post',
   Tag: 'Tag',
@@ -84,6 +85,19 @@ export const AdminUserScalarFieldEnum = {
 } as const
 
 export type AdminUserScalarFieldEnum = (typeof AdminUserScalarFieldEnum)[keyof typeof AdminUserScalarFieldEnum]
+
+
+export const AdminLoginAttemptScalarFieldEnum = {
+  id: 'id',
+  identifier: 'identifier',
+  email: 'email',
+  attempts: 'attempts',
+  lockedUntil: 'lockedUntil',
+  firstAttemptAt: 'firstAttemptAt',
+  lastAttemptAt: 'lastAttemptAt'
+} as const
+
+export type AdminLoginAttemptScalarFieldEnum = (typeof AdminLoginAttemptScalarFieldEnum)[keyof typeof AdminLoginAttemptScalarFieldEnum]
 
 
 export const AdminSessionScalarFieldEnum = {

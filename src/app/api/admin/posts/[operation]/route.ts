@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { UnauthorizedAdminError } from "@/lib/auth/admin";
+import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";
 import {
   adminPostOperations,
   runGuardedPostMutation,
@@ -30,9 +31,15 @@ function notFoundResponse() {
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: AdminPostMutationRouteContext,
 ) {
+  const csrfFailure = rejectCrossOriginAdminRequest(request);
+
+  if (csrfFailure) {
+    return csrfFailure;
+  }
+
   const { operation } = await params;
 
   if (!isAdminPostOperation(operation)) {

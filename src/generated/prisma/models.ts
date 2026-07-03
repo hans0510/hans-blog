@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/AdminUser'
+export type * from './models/AdminLoginAttempt'
 export type * from './models/AdminSession'
 export type * from './models/Post'
 export type * from './models/Tag'

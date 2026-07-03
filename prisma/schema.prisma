@@ -21,6 +21,20 @@ model AdminUser {
   sessions  AdminSession[]
 }
 
+model AdminLoginAttempt {
+  id             String    @id @default(cuid())
+  identifier     String
+  email          String
+  attempts       Int       @default(0)
+  lockedUntil    DateTime?
+  firstAttemptAt DateTime  @default(now())
+  lastAttemptAt  DateTime  @updatedAt
+
+  @@unique([identifier, email])
+  @@index([email])
+  @@index([lockedUntil])
+}
+
 model AdminSession {
   id          String    @id @default(cuid())
   tokenHash   String    @unique

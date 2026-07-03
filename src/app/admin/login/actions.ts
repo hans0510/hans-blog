@@ -1,9 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { z } from "zod";
 
 import { getAuthEnv } from "@/lib/auth/env";
+import {
+  clearAdminLoginFailures,
+  getAdminLoginAttemptIdentifier,
+  isAdminLoginAttemptAllowed,
+  recordAdminLoginFailure,
+} from "@/lib/auth/login-attempts";
 import { verifyAdminPassword } from "@/lib/auth/password";
 import { createAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
@@ -37,12 +44,25 @@ export async function loginAdmin(
   }
 
   const { ADMIN_EMAIL, ADMIN_PASSWORD_HASH } = getAuthEnv();
-  const passwordMatches = await verifyAdminPassword(
-    ADMIN_PASSWORD_HASH,
-    parsed.data.password,
-  );
+  const requestHeaders = await headers();
+  const attemptIdentifier = getAdminLoginAttemptIdentifier(requestHeaders);
 
-  if (parsed.data.email !== ADMIN_EMAIL || !passwordMatches) {
+  if (
+    !(await isAdminLoginAttemptAllowed(
+      attemptIdentifier,
+      parsed.data.email,
+    ))
+  ) {
+    return loginFailure();
+  }
+
+  const emailMatches = parsed.data.email === ADMIN_EMAIL;
+  const passwordMatches = emailMatches
+    ? await verifyAdminPassword(ADMIN_PASSWORD_HASH, parsed.data.password)
+    : false;
+
+  if (!emailMatches || !passwordMatches) {
+    await recordAdminLoginFailure(attemptIdentifier, parsed.data.email);
     return loginFailure();
   }
 
@@ -51,9 +71,11 @@ export async function loginAdmin(
   });
 
   if (!adminUser) {
+    await recordAdminLoginFailure(attemptIdentifier, parsed.data.email);
     return loginFailure();
   }
 
+  await clearAdminLoginFailures(parsed.data.email);
   await createAdminSession(adminUser.id);
   redirect("/admin");
 }
