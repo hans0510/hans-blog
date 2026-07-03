@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { z } from "zod";
 
 import { getAuthEnv } from "@/lib/auth/env";
@@ -44,8 +43,7 @@ export async function loginAdmin(
   }
 
   const { ADMIN_EMAIL, ADMIN_PASSWORD_HASH } = getAuthEnv();
-  const requestHeaders = await headers();
-  const attemptIdentifier = getAdminLoginAttemptIdentifier(requestHeaders);
+  const attemptIdentifier = getAdminLoginAttemptIdentifier();
 
   if (
     !(await isAdminLoginAttemptAllowed(

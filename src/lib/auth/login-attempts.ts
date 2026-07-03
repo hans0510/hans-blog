@@ -6,10 +6,6 @@ const MAX_FAILED_ADMIN_LOGIN_ATTEMPTS = 5;
 const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const ADMIN_LOGIN_ATTEMPT_IDENTIFIER = "admin-login";
 
-type HeaderReader = {
-  get(name: string): string | null;
-};
-
 function normalizeAttemptEmail(email: string) {
   return email.trim().toLowerCase();
 }
@@ -18,7 +14,7 @@ function loginWindowStart(now: Date) {
   return new Date(now.getTime() - ADMIN_LOGIN_WINDOW_MS);
 }
 
-export function getAdminLoginAttemptIdentifier(_headers: HeaderReader) {
+export function getAdminLoginAttemptIdentifier() {
   return ADMIN_LOGIN_ATTEMPT_IDENTIFIER;
 }
 
