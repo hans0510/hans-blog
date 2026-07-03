@@ -53,8 +53,6 @@ async function clearAdminLoginAttempts() {
 
   try {
     await prisma.$executeRawUnsafe('DELETE FROM "AdminLoginAttempt"');
-  } catch {
-    // The table does not exist before the rate-limit implementation is added.
   } finally {
     await prisma.$disconnect();
   }
