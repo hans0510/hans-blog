@@ -6,8 +6,19 @@ export const invalidSlugMessage =
   "Use lowercase letters, numbers, and hyphens only.";
 export const duplicateSlugMessage =
   "This slug is already used by another note.";
+export const duplicateCategoryMessage =
+  "Category already exists. Select it instead.";
+export const duplicateTagMessage = "Tag already exists. Select it instead.";
+export const duplicateSeriesMessage =
+  "Series already exists. Select it instead.";
+export const duplicateSeriesOrderMessage =
+  "Series order is already used in this series.";
+export const missingCategoryMessage = "Selected category was not found.";
+export const missingTagMessage = "Selected tag was not found.";
+export const missingSeriesMessage = "Selected series was not found.";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const invalidSeriesOrderMessage = "Series order must be a positive number.";
 
 const trimmedRequiredString = (message: string) =>
   z.string().trim().min(1, { message });
@@ -17,6 +28,52 @@ const optionalTrimmedString = z
   .trim()
   .optional()
   .default("");
+
+const optionalTaxonomyIdSchema = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((value) => (typeof value === "string" ? value.trim() : ""));
+
+export const taxonomyNameInputSchema = z
+  .string()
+  .trim()
+  .min(1, { message: "Enter a name." })
+  .max(80, { message: "Use 80 characters or fewer." });
+
+const taxonomyNamesSchema = z
+  .array(taxonomyNameInputSchema)
+  .optional()
+  .default([])
+  .transform((names) => Array.from(new Set(names)));
+
+const taxonomyIdsSchema = z
+  .array(z.string().trim().min(1))
+  .optional()
+  .default([])
+  .transform((ids) => Array.from(new Set(ids)));
+
+const seriesOrderSchema = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((value, context) => {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    if (typeof value === "string" && value.trim() === "") {
+      return null;
+    }
+
+    const numericValue = typeof value === "number" ? value : Number(value);
+
+    if (!Number.isInteger(numericValue) || numericValue < 1) {
+      context.addIssue({
+        code: "custom",
+        message: invalidSeriesOrderMessage,
+      });
+      return z.NEVER;
+    }
+
+    return numericValue;
+  });
 
 const coverImageSchema = z
   .union([
@@ -51,6 +108,25 @@ const baseDraftInputSchema = z.object({
   excerpt: optionalTrimmedString,
   bodyMarkdown: trimmedRequiredString("Markdown body is required."),
   coverImage: coverImageSchema,
+  categoryId: optionalTaxonomyIdSchema,
+  newCategoryName: optionalTrimmedString,
+  tagIds: taxonomyIdsSchema,
+  newTagNames: taxonomyNamesSchema,
+  seriesId: optionalTaxonomyIdSchema,
+  newSeriesName: optionalTrimmedString,
+  seriesOrder: seriesOrderSchema,
+}).superRefine((input, context) => {
+  if (
+    input.seriesOrder !== null &&
+    !input.seriesId &&
+    !input.newSeriesName.trim()
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["seriesOrder"],
+      message: "Select a series before setting order.",
+    });
+  }
 });
 
 export const createPostInputSchema = baseDraftInputSchema;
@@ -94,6 +170,10 @@ export function slugifyPostTitle(title: string) {
 
 export function normalizeEditableSlug(slug: string) {
   return slug.trim().toLowerCase();
+}
+
+export function normalizeTaxonomySlug(name: string) {
+  return slugifyPostTitle(name);
 }
 
 export function validationErrorFromZod(error: z.ZodError) {

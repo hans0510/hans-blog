@@ -3,7 +3,15 @@ import "server-only";
 import { PublicationStatus } from "@/generated/prisma/enums";
 import {
   AdminPostValidationError,
+  duplicateCategoryMessage,
+  duplicateSeriesMessage,
+  duplicateSeriesOrderMessage,
   duplicateSlugMessage,
+  duplicateTagMessage,
+  missingCategoryMessage,
+  missingSeriesMessage,
+  missingTagMessage,
+  normalizeTaxonomySlug,
   parseCreatePostInput,
   parseDeletePostInput,
   parseEditPostInput,
@@ -41,6 +49,10 @@ type AdminPostSavedResult = {
     slug: string;
     status: string;
     updatedAt: string;
+    categoryId: string | null;
+    seriesId: string | null;
+    seriesOrder: number | null;
+    tagIds: string[];
   };
 };
 
@@ -84,6 +96,10 @@ function savedResponse(
     slug: string;
     status: string;
     updatedAt: Date;
+    categoryId: string | null;
+    seriesId: string | null;
+    seriesOrder: number | null;
+    tagIds: string[];
   },
 ): AdminPostSavedResult {
   return {
@@ -97,6 +113,10 @@ function savedResponse(
       slug: post.slug,
       status: post.status,
       updatedAt: post.updatedAt.toISOString(),
+      categoryId: post.categoryId,
+      seriesId: post.seriesId,
+      seriesOrder: post.seriesOrder,
+      tagIds: post.tagIds,
     },
   };
 }
@@ -140,6 +160,203 @@ function draftWriteData(input: CreatePostInput | EditPostInput) {
   };
 }
 
+type TaxonomyWriteClient = Pick<
+  typeof prisma,
+  "category" | "tag" | "series" | "post" | "postTag"
+>;
+
+async function resolveCategoryInput(
+  tx: TaxonomyWriteClient,
+  input: CreatePostInput | EditPostInput,
+) {
+  if (input.newCategoryName.trim()) {
+    const slug = normalizeTaxonomySlug(input.newCategoryName);
+    const existingCategory = await tx.category.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+
+    if (existingCategory) {
+      throw new AdminPostValidationError({
+        newCategoryName: duplicateCategoryMessage,
+      });
+    }
+
+    const category = await tx.category.create({
+      data: {
+        name: input.newCategoryName,
+        slug,
+      },
+      select: { id: true },
+    });
+
+    return category.id;
+  }
+
+  if (!input.categoryId) {
+    return null;
+  }
+
+  const category = await tx.category.findUnique({
+    where: { id: input.categoryId },
+    select: { id: true },
+  });
+
+  if (!category) {
+    throw new AdminPostValidationError({
+      categoryId: missingCategoryMessage,
+    });
+  }
+
+  return category.id;
+}
+
+async function resolveTagInputs(
+  tx: TaxonomyWriteClient,
+  input: CreatePostInput | EditPostInput,
+) {
+  const tagIds = [...input.tagIds];
+
+  if (tagIds.length > 0) {
+    const existingTags = await tx.tag.findMany({
+      where: {
+        id: {
+          in: tagIds,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (existingTags.length !== tagIds.length) {
+      throw new AdminPostValidationError({
+        tagIds: missingTagMessage,
+      });
+    }
+  }
+
+  for (const tagName of input.newTagNames) {
+    const slug = normalizeTaxonomySlug(tagName);
+    const existingTag = await tx.tag.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+
+    if (existingTag) {
+      throw new AdminPostValidationError({
+        newTagNames: duplicateTagMessage,
+      });
+    }
+
+    const tag = await tx.tag.create({
+      data: {
+        name: tagName,
+        slug,
+      },
+      select: { id: true },
+    });
+    tagIds.push(tag.id);
+  }
+
+  return Array.from(new Set(tagIds));
+}
+
+async function resolveSeriesInput(
+  tx: TaxonomyWriteClient,
+  input: CreatePostInput | EditPostInput,
+) {
+  if (input.newSeriesName.trim()) {
+    const slug = normalizeTaxonomySlug(input.newSeriesName);
+    const existingSeries = await tx.series.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+
+    if (existingSeries) {
+      throw new AdminPostValidationError({
+        newSeriesName: duplicateSeriesMessage,
+      });
+    }
+
+    const series = await tx.series.create({
+      data: {
+        title: input.newSeriesName,
+        slug,
+      },
+      select: { id: true },
+    });
+
+    return series.id;
+  }
+
+  if (!input.seriesId) {
+    return null;
+  }
+
+  const series = await tx.series.findUnique({
+    where: { id: input.seriesId },
+    select: { id: true },
+  });
+
+  if (!series) {
+    throw new AdminPostValidationError({
+      seriesId: missingSeriesMessage,
+    });
+  }
+
+  return series.id;
+}
+
+async function validateSeriesOrderAvailable(
+  tx: TaxonomyWriteClient,
+  seriesId: string | null,
+  seriesOrder: number | null,
+  currentPostId?: string,
+) {
+  if (!seriesId || seriesOrder === null) {
+    return;
+  }
+
+  const existingPost = await tx.post.findFirst({
+    where: {
+      seriesId,
+      seriesOrder,
+      id: currentPostId
+        ? {
+            not: currentPostId,
+          }
+        : undefined,
+    },
+    select: { id: true },
+  });
+
+  if (existingPost) {
+    throw new AdminPostValidationError({
+      seriesOrder: duplicateSeriesOrderMessage,
+    });
+  }
+}
+
+async function replacePostTags(
+  tx: TaxonomyWriteClient,
+  postId: string,
+  tagIds: string[],
+) {
+  await tx.postTag.deleteMany({
+    where: { postId },
+  });
+
+  await Promise.all(
+    tagIds.map((tagId) =>
+      tx.postTag.create({
+        data: {
+          postId,
+          tagId,
+        },
+      }),
+    ),
+  );
+}
+
 function isRecordWithCode(error: unknown): error is { code: string } {
   return (
     typeof error === "object" &&
@@ -164,15 +381,39 @@ async function createDraftPost(input: unknown, adminEmail: string) {
   await assertSlugAvailable(parsedInput.slug);
 
   try {
-    const post = await prisma.post.create({
-      data: draftWriteData(parsedInput),
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
-        updatedAt: true,
-      },
+    const post = await prisma.$transaction(async (tx) => {
+      const categoryId = await resolveCategoryInput(tx, parsedInput);
+      const tagIds = await resolveTagInputs(tx, parsedInput);
+      const seriesId = await resolveSeriesInput(tx, parsedInput);
+      const seriesOrder = seriesId ? parsedInput.seriesOrder : null;
+
+      await validateSeriesOrderAvailable(tx, seriesId, seriesOrder);
+
+      const createdPost = await tx.post.create({
+        data: {
+          ...draftWriteData(parsedInput),
+          categoryId,
+          seriesId,
+          seriesOrder,
+        },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          status: true,
+          updatedAt: true,
+          categoryId: true,
+          seriesId: true,
+          seriesOrder: true,
+        },
+      });
+
+      await replacePostTags(tx, createdPost.id, tagIds);
+
+      return {
+        ...createdPost,
+        tagIds,
+      };
     });
 
     return savedResponse("create", adminEmail, post);
@@ -186,18 +427,47 @@ async function editDraftPost(input: unknown, adminEmail: string) {
   await assertSlugAvailable(parsedInput.slug, parsedInput.id);
 
   try {
-    const post = await prisma.post.update({
-      where: {
-        id: parsedInput.id,
-      },
-      data: draftWriteData(parsedInput),
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        status: true,
-        updatedAt: true,
-      },
+    const post = await prisma.$transaction(async (tx) => {
+      const categoryId = await resolveCategoryInput(tx, parsedInput);
+      const tagIds = await resolveTagInputs(tx, parsedInput);
+      const seriesId = await resolveSeriesInput(tx, parsedInput);
+      const seriesOrder = seriesId ? parsedInput.seriesOrder : null;
+
+      await validateSeriesOrderAvailable(
+        tx,
+        seriesId,
+        seriesOrder,
+        parsedInput.id,
+      );
+
+      const updatedPost = await tx.post.update({
+        where: {
+          id: parsedInput.id,
+        },
+        data: {
+          ...draftWriteData(parsedInput),
+          categoryId,
+          seriesId,
+          seriesOrder,
+        },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          status: true,
+          updatedAt: true,
+          categoryId: true,
+          seriesId: true,
+          seriesOrder: true,
+        },
+      });
+
+      await replacePostTags(tx, updatedPost.id, tagIds);
+
+      return {
+        ...updatedPost,
+        tagIds,
+      };
     });
 
     return savedResponse("edit", adminEmail, post);

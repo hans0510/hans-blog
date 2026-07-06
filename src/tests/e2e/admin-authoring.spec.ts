@@ -643,19 +643,19 @@ test.describe("admin authoring workflow", () => {
     ]);
 
     await page.goto(`/admin/posts/${createdPost?.id}`);
-    await expect(page.getByLabel("Category")).toHaveValue(
+    await expect(page.getByLabel("Category", { exact: true })).toHaveValue(
       createdPost?.categoryId ?? "",
     );
     await expect(page.getByText("Phase 3 Next.js")).toBeVisible();
     await expect(page.getByText("Phase 3 Prisma")).toBeVisible();
-    await expect(page.getByLabel("Series")).toHaveValue(
+    await expect(page.getByLabel("Series", { exact: true })).toHaveValue(
       createdPost?.seriesId ?? "",
     );
     await expect(page.getByLabel("Series order")).toHaveValue("1");
 
     await page.goto("/admin");
     await expect(
-      page.getByRole("link", { name: "Phase 3 Taxonomy Draft" }),
+      page.getByRole("link", { name: "Phase 3 Taxonomy Draft" }).first(),
     ).toBeVisible();
     await expect(page.getByText("Phase 3 Architecture").first()).toBeVisible();
     await expect(page.getByText("2 tags").first()).toBeVisible();
@@ -663,9 +663,9 @@ test.describe("admin authoring workflow", () => {
 
     await page.goto("/admin/posts");
     const row = page.getByTestId(`post-row-${createdPost?.id}`);
-    await expect(row.getByText("Phase 3 Architecture")).toBeVisible();
-    await expect(row.getByText("2 tags")).toBeVisible();
-    await expect(row.getByText("Phase 3 Build Log #1")).toBeVisible();
+    await expect(row.getByText("Phase 3 Architecture").first()).toBeVisible();
+    await expect(row.getByText("2 tags").first()).toBeVisible();
+    await expect(row.getByText("Phase 3 Build Log #1").first()).toBeVisible();
   });
 
   test("shows duplicate taxonomy and series order errors without erasing the body", async ({
@@ -697,7 +697,9 @@ test.describe("admin authoring workflow", () => {
     );
 
     await page.getByLabel("New category").fill("");
-    await page.getByLabel("Series").selectOption(orderedSeries.id);
+    await page
+      .getByLabel("Series", { exact: true })
+      .selectOption(orderedSeries.id);
     await expect(page.getByLabel("Series order")).toBeVisible();
     await page.getByLabel("Series order").fill("1");
     await page.getByRole("button", { name: "Save draft" }).click();

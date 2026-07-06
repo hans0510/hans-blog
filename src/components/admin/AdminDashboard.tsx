@@ -34,6 +34,16 @@ function formatDate(value: string) {
   return dateFormatter.format(new Date(value));
 }
 
+function seriesLabel(post: AdminPostSummary) {
+  if (!post.series) {
+    return "No series";
+  }
+
+  return post.seriesOrder
+    ? `${post.series.title} #${post.seriesOrder}`
+    : post.series.title;
+}
+
 function PostRow({ post }: { post: AdminPostSummary }) {
   return (
     <li className="flex min-h-[96px] flex-col gap-3 border-b border-[var(--lab-border-hairline)] py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
@@ -50,6 +60,23 @@ function PostRow({ post }: { post: AdminPostSummary }) {
         <p className="mt-2 line-clamp-2 text-[14px] leading-[1.4] text-lab-text-muted">
           {post.excerpt || "No excerpt yet."}
         </p>
+        <div className="mt-3 flex flex-wrap gap-2 text-[13px] leading-[1.4] text-lab-text-muted">
+          <span className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
+            <Folder aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{post.category?.name ?? "No category"}</span>
+          </span>
+          <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
+            <Tag aria-hidden="true" className="h-3.5 w-3.5" />
+            {post.tags.length} tags
+          </span>
+          <span className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
+            <ListOrdered
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0"
+            />
+            <span className="truncate">{seriesLabel(post)}</span>
+          </span>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <span className="font-mono text-[13px] leading-[1.4] text-lab-muted">

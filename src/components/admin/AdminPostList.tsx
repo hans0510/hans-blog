@@ -25,11 +25,21 @@ function formatDate(value: string) {
   return dateFormatter.format(new Date(value));
 }
 
+function seriesLabel(post: AdminPostSummary) {
+  if (!post.series) {
+    return "No series";
+  }
+
+  return post.seriesOrder
+    ? `${post.series.title} #${post.seriesOrder}`
+    : post.series.title;
+}
+
 function metadataLabel(post: AdminPostSummary) {
   const parts = [
     post.category ? post.category.name : "No category",
     `${post.tags.length} tags`,
-    post.series ? post.series.title : "No series",
+    seriesLabel(post),
   ];
 
   return parts.join(" · ");
@@ -102,7 +112,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                         aria-hidden="true"
                         className="h-3.5 w-3.5"
                       />
-                      {post.series?.title ?? "No series"}
+                      {seriesLabel(post)}
                     </span>
                   </div>
                   <p className="sr-only">{metadataLabel(post)}</p>

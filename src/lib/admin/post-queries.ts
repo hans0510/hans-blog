@@ -13,6 +13,7 @@ export type AdminPostSummary = {
   updatedAt: string;
   createdAt: string;
   publishedAt: string | null;
+  seriesOrder: number | null;
   category: {
     id: string;
     name: string;
@@ -32,7 +33,18 @@ export type AdminPostSummary = {
 
 export type AdminPostEditorPost = AdminPostSummary & {
   bodyMarkdown: string;
-  seriesOrder: number | null;
+};
+
+export type AdminTaxonomyOption = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type AdminSeriesOption = {
+  id: string;
+  title: string;
+  slug: string;
 };
 
 export type AdminDashboardData = {
@@ -85,6 +97,7 @@ function mapPostSummary(post: {
   updatedAt: Date;
   createdAt: Date;
   publishedAt: Date | null;
+  seriesOrder: number | null;
   category: AdminPostSummary["category"];
   series: AdminPostSummary["series"];
   tags: { tag: AdminPostSummary["tags"][number] }[];
@@ -99,9 +112,12 @@ function mapPostSummary(post: {
     updatedAt: post.updatedAt.toISOString(),
     createdAt: post.createdAt.toISOString(),
     publishedAt: post.publishedAt?.toISOString() ?? null,
+    seriesOrder: post.seriesOrder,
     category: post.category,
     series: post.series,
-    tags: post.tags.map(({ tag }) => tag),
+    tags: post.tags
+      .map(({ tag }) => tag)
+      .sort((left, right) => left.name.localeCompare(right.name)),
   };
 }
 
@@ -165,18 +181,45 @@ export async function getAdminPostList() {
 }
 
 export async function getAdminPostEditorData(postId?: string) {
-  if (!postId) {
-    return { post: null };
-  }
-
-  const post = await prisma.post.findUnique({
-    where: {
-      id: postId,
-    },
-    include: adminPostInclude,
-  });
+  const [post, categories, tags, series] = await Promise.all([
+    postId
+      ? prisma.post.findUnique({
+          where: {
+            id: postId,
+          },
+          include: adminPostInclude,
+        })
+      : Promise.resolve(null),
+    prisma.category.findMany({
+      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+    }),
+    prisma.tag.findMany({
+      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+    }),
+    prisma.series.findMany({
+      orderBy: [{ title: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+      },
+    }),
+  ]);
 
   return {
     post: post ? mapEditorPost(post) : null,
+    categories,
+    tags,
+    series,
   };
 }

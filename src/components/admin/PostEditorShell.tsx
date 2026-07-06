@@ -6,12 +6,24 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Save, SquarePen } from "lucide-react";
 
 import { MarkdownEditorClient } from "@/components/admin/MarkdownEditorClient";
+import { SeriesOrderInput } from "@/components/admin/SeriesOrderInput";
+import {
+  TaxonomyPicker,
+  type TaxonomyPickerOption,
+} from "@/components/admin/TaxonomyPicker";
 import { MarkdownPreview } from "@/components/markdown/MarkdownPreview";
-import type { AdminPostEditorPost } from "@/lib/admin/post-queries";
+import type {
+  AdminPostEditorPost,
+  AdminSeriesOption,
+  AdminTaxonomyOption,
+} from "@/lib/admin/post-queries";
 
 type PostEditorShellProps = {
   mode: "create" | "edit";
   post?: AdminPostEditorPost | null;
+  categories: AdminTaxonomyOption[];
+  tags: AdminTaxonomyOption[];
+  series: AdminSeriesOption[];
 };
 
 type DraftFormState = {
@@ -20,6 +32,13 @@ type DraftFormState = {
   excerpt: string;
   coverImage: string;
   bodyMarkdown: string;
+  categoryId: string;
+  newCategoryName: string;
+  tagIds: string[];
+  newTagNames: string;
+  seriesId: string;
+  newSeriesName: string;
+  seriesOrder: string;
 };
 
 type DraftFieldErrors = Partial<Record<keyof DraftFormState | "form", string>>;
@@ -45,12 +64,20 @@ function createInitialState(post?: AdminPostEditorPost | null): DraftFormState {
     excerpt: post?.excerpt ?? "",
     coverImage: post?.coverImage ?? "",
     bodyMarkdown: post?.bodyMarkdown ?? "",
+    categoryId: post?.category?.id ?? "",
+    newCategoryName: "",
+    tagIds: post?.tags.map((tag) => tag.id) ?? [],
+    newTagNames: "",
+    seriesId: post?.series?.id ?? "",
+    newSeriesName: "",
+    seriesOrder: post?.seriesOrder ? String(post.seriesOrder) : "",
   };
 }
 
 function validateDraft(form: DraftFormState): DraftFieldErrors {
   const errors: DraftFieldErrors = {};
   const slug = form.slug.trim().toLowerCase();
+  const hasSeries = Boolean(form.seriesId || form.newSeriesName.trim());
 
   if (!form.title.trim()) {
     errors.title = "Title is required.";
@@ -64,7 +91,46 @@ function validateDraft(form: DraftFormState): DraftFieldErrors {
     errors.slug = invalidSlugMessage;
   }
 
+  if (form.seriesOrder.trim()) {
+    const numericSeriesOrder = Number(form.seriesOrder);
+
+    if (!hasSeries) {
+      errors.seriesOrder = "Select a series before setting order.";
+    } else if (!Number.isInteger(numericSeriesOrder) || numericSeriesOrder < 1) {
+      errors.seriesOrder = "Series order must be a positive number.";
+    }
+  }
+
   return errors;
+}
+
+function splitTaxonomyNames(value: string) {
+  return Array.from(
+    new Set(
+      value
+        .split(/[,\n]/)
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
+function taxonomyOptions(
+  options: AdminTaxonomyOption[],
+): TaxonomyPickerOption[] {
+  return options.map((option) => ({
+    id: option.id,
+    label: option.name,
+    slug: option.slug,
+  }));
+}
+
+function seriesOptions(options: AdminSeriesOption[]): TaxonomyPickerOption[] {
+  return options.map((option) => ({
+    id: option.id,
+    label: option.title,
+    slug: option.slug,
+  }));
 }
 
 function FieldError({ message }: { message?: string }) {
@@ -117,7 +183,13 @@ function TextInput({
   );
 }
 
-export function PostEditorShell({ mode, post }: PostEditorShellProps) {
+export function PostEditorShell({
+  mode,
+  post,
+  categories,
+  tags,
+  series,
+}: PostEditorShellProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
@@ -126,6 +198,10 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
   const [errors, setErrors] = useState<DraftFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
+  const hasSeries = Boolean(form.seriesId || form.newSeriesName.trim());
+  const categoryOptions = taxonomyOptions(categories);
+  const tagOptions = taxonomyOptions(tags);
+  const seriesPickerOptions = seriesOptions(series);
 
   function updateForm(patch: Partial<DraftFormState>) {
     setForm((current) => ({
@@ -166,13 +242,25 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
       body: JSON.stringify({
         ...nextForm,
         id: savedPostId || undefined,
+        categoryId: nextForm.categoryId || null,
+        newCategoryName: nextForm.newCategoryName.trim(),
+        tagIds: nextForm.tagIds,
+        newTagNames: splitTaxonomyNames(nextForm.newTagNames),
+        seriesId: nextForm.seriesId || null,
+        newSeriesName: nextForm.newSeriesName.trim(),
       }),
     });
 
     const payload = (await response.json().catch(() => null)) as
       | {
           fieldErrors?: DraftFieldErrors;
-          post?: { id: string };
+          post?: {
+            id: string;
+            categoryId: string | null;
+            seriesId: string | null;
+            seriesOrder: number | null;
+            tagIds: string[];
+          };
         }
       | null;
 
@@ -185,7 +273,19 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
       setSavedPostId(payload.post.id);
     }
 
-    setForm(nextForm);
+    setForm({
+      ...nextForm,
+      categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
+      newCategoryName: "",
+      tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
+      newTagNames: "",
+      seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
+      newSeriesName: "",
+      seriesOrder:
+        payload?.post?.seriesOrder === null
+          ? ""
+          : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
+    });
     setErrors({});
     setStatus("Draft saved");
     startTransition(() => {
@@ -348,9 +448,76 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
             placeholder="https://example.com/cover.png"
             onChange={(value) => updateForm({ coverImage: value })}
           />
-          <div className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-3 text-[14px] leading-[1.5] text-lab-text-muted">
-            Metadata can stay light while the draft is still taking shape.
-          </div>
+          <TaxonomyPicker
+            kind="category"
+            label="Category"
+            newLabel="New category"
+            emptyLabel="No category"
+            options={categoryOptions}
+            value={form.categoryId}
+            newValue={form.newCategoryName}
+            error={errors.newCategoryName ?? errors.categoryId}
+            placeholder="Architecture"
+            onValueChange={(categoryId) =>
+              updateForm({
+                categoryId,
+                newCategoryName: "",
+              })
+            }
+            onNewValueChange={(newCategoryName) =>
+              updateForm({
+                categoryId: newCategoryName.trim() ? "" : form.categoryId,
+                newCategoryName,
+              })
+            }
+          />
+          <TaxonomyPicker
+            kind="tags"
+            label="Tags"
+            newLabel="New tags"
+            options={tagOptions}
+            values={form.tagIds}
+            newValue={form.newTagNames}
+            error={errors.newTagNames ?? errors.tagIds}
+            placeholder="Next.js, Prisma"
+            onValuesChange={(tagIds) => updateForm({ tagIds })}
+            onNewValueChange={(newTagNames) => updateForm({ newTagNames })}
+          />
+          <TaxonomyPicker
+            kind="series"
+            label="Series"
+            newLabel="New series"
+            emptyLabel="No series"
+            options={seriesPickerOptions}
+            value={form.seriesId}
+            newValue={form.newSeriesName}
+            error={errors.newSeriesName ?? errors.seriesId}
+            placeholder="Build Log"
+            onValueChange={(seriesId) =>
+              updateForm({
+                seriesId,
+                newSeriesName: "",
+                seriesOrder: seriesId ? form.seriesOrder : "",
+              })
+            }
+            onNewValueChange={(newSeriesName) =>
+              updateForm({
+                seriesId: newSeriesName.trim() ? "" : form.seriesId,
+                newSeriesName,
+                seriesOrder:
+                  newSeriesName.trim() || form.seriesId
+                    ? form.seriesOrder
+                    : "",
+              })
+            }
+          />
+          {hasSeries ? (
+            <SeriesOrderInput
+              value={form.seriesOrder}
+              error={errors.seriesOrder}
+              onChange={(seriesOrder) => updateForm({ seriesOrder })}
+            />
+          ) : null}
         </aside>
       </div>
     </div>
