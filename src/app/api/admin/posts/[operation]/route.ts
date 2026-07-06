@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server.js";
 
+import { AdminPostValidationError } from "@/lib/admin/post-input";
 import { UnauthorizedAdminError } from "@/lib/auth/admin";
 import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";
 import {
@@ -30,6 +31,16 @@ function notFoundResponse() {
   return new NextResponse(null, { status: 404 });
 }
 
+function validationResponse(error: AdminPostValidationError) {
+  return NextResponse.json(
+    {
+      error: error.message,
+      fieldErrors: error.fieldErrors,
+    },
+    { status: 400 },
+  );
+}
+
 export async function POST(
   request: Request,
   { params }: AdminPostMutationRouteContext,
@@ -47,10 +58,16 @@ export async function POST(
   }
 
   try {
-    return NextResponse.json(await runGuardedPostMutation(operation));
+    return NextResponse.json(
+      await runGuardedPostMutation(operation, () => request.json()),
+    );
   } catch (error) {
     if (error instanceof UnauthorizedAdminError) {
       return unauthorizedResponse(error);
+    }
+
+    if (error instanceof AdminPostValidationError) {
+      return validationResponse(error);
     }
 
     throw error;

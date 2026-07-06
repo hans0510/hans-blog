@@ -217,8 +217,12 @@ test.describe("admin post mutation boundary", () => {
       -1,
     );
     const postBody = route.slice(postStart);
+    const normalizedPostBody = postBody.replace(/\s+/g, " ");
+    const lazyReadCall = "runGuardedPostMutation(operation, () => request.json())";
 
-    expect(postBody).toContain("runGuardedPostMutation");
-    expect(postBody).not.toMatch(/request\.json|formData|prisma\.post/);
+    expect(normalizedPostBody).toContain(lazyReadCall);
+    expect(normalizedPostBody.replace(lazyReadCall, "")).not.toMatch(
+      /request\.json|formData|prisma\.post/,
+    );
   });
 });

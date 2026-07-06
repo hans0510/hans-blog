@@ -1,0 +1,182 @@
+import "server-only";
+
+import { PublicationStatus } from "@/generated/prisma/enums";
+import { prisma } from "@/lib/db/prisma";
+
+export type AdminPostSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  status: string;
+  coverImage: string | null;
+  updatedAt: string;
+  createdAt: string;
+  publishedAt: string | null;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  } | null;
+  series: {
+    id: string;
+    title: string;
+    slug: string;
+  } | null;
+  tags: {
+    id: string;
+    name: string;
+    slug: string;
+  }[];
+};
+
+export type AdminPostEditorPost = AdminPostSummary & {
+  bodyMarkdown: string;
+  seriesOrder: number | null;
+};
+
+export type AdminDashboardData = {
+  metrics: {
+    drafts: number;
+    recentlyEdited: number;
+    categories: number;
+    tags: number;
+    series: number;
+  };
+  recentPosts: AdminPostSummary[];
+  draftQueue: AdminPostSummary[];
+};
+
+const adminPostInclude = {
+  category: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+    },
+  },
+  series: {
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+    },
+  },
+  tags: {
+    select: {
+      tag: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  },
+};
+
+function mapPostSummary(post: {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  status: string;
+  coverImage: string | null;
+  updatedAt: Date;
+  createdAt: Date;
+  publishedAt: Date | null;
+  category: AdminPostSummary["category"];
+  series: AdminPostSummary["series"];
+  tags: { tag: AdminPostSummary["tags"][number] }[];
+}): AdminPostSummary {
+  return {
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    excerpt: post.excerpt,
+    status: post.status,
+    coverImage: post.coverImage,
+    updatedAt: post.updatedAt.toISOString(),
+    createdAt: post.createdAt.toISOString(),
+    publishedAt: post.publishedAt?.toISOString() ?? null,
+    category: post.category,
+    series: post.series,
+    tags: post.tags.map(({ tag }) => tag),
+  };
+}
+
+function mapEditorPost(post: Parameters<typeof mapPostSummary>[0] & {
+  bodyMarkdown: string;
+  seriesOrder: number | null;
+}): AdminPostEditorPost {
+  return {
+    ...mapPostSummary(post),
+    bodyMarkdown: post.bodyMarkdown,
+    seriesOrder: post.seriesOrder,
+  };
+}
+
+export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+  const [recentPosts, draftQueue, drafts, categories, tags, series] =
+    await Promise.all([
+      prisma.post.findMany({
+        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+        take: 5,
+        include: adminPostInclude,
+      }),
+      prisma.post.findMany({
+        where: {
+          status: PublicationStatus.DRAFT,
+        },
+        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+        take: 5,
+        include: adminPostInclude,
+      }),
+      prisma.post.count({
+        where: {
+          status: PublicationStatus.DRAFT,
+        },
+      }),
+      prisma.category.count(),
+      prisma.tag.count(),
+      prisma.series.count(),
+    ]);
+
+  return {
+    metrics: {
+      drafts,
+      recentlyEdited: recentPosts.length,
+      categories,
+      tags,
+      series,
+    },
+    recentPosts: recentPosts.map(mapPostSummary),
+    draftQueue: draftQueue.map(mapPostSummary),
+  };
+}
+
+export async function getAdminPostList() {
+  const posts = await prisma.post.findMany({
+    orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+    include: adminPostInclude,
+  });
+
+  return posts.map(mapPostSummary);
+}
+
+export async function getAdminPostEditorData(postId?: string) {
+  if (!postId) {
+    return { post: null };
+  }
+
+  const post = await prisma.post.findUnique({
+    where: {
+      id: postId,
+    },
+    include: adminPostInclude,
+  });
+
+  return {
+    post: post ? mapEditorPost(post) : null,
+  };
+}
