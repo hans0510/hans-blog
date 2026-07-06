@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system. (completed 2026-07-01)
 - [x] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary. (completed 2026-07-03)
-- [ ] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management.
+- [x] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management. (completed 2026-07-06)
 - [ ] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata.
 - [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
 
@@ -109,20 +109,20 @@ Plans:
   4. Administrator can assign tags, category, optional series, and series order while editing.
   5. Public bundles do not load admin-only editor code, and public Markdown rendering prevents unsafe raw HTML.
 
-**Plans:** 3 plans
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
 
-- [ ] 03-01: Build admin post list and article form with create, edit, delete, and draft save.
+- [x] 03-01: Build admin post list and article form with create, edit, delete, and draft save.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 03-02: Integrate Markdown editor, preview styling, validation, and safe Markdown rendering utilities.
+- [x] 03-02: Integrate Markdown editor, preview styling, validation, and safe Markdown rendering utilities.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 03-03: Add tag/category/series assignment and series ordering in the admin workflow.
+- [x] 03-03: Add tag/category/series assignment and series ordering in the admin workflow.
 
 ### Phase 4: Public Content Library
 
@@ -179,7 +179,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 |-------|----------------|--------|-----------|
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
-| 3. Markdown Authoring Workflow | 0/3 | Not started | - |
+| 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
 | 4. Public Content Library | 0/3 | Not started | - |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 

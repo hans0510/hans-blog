@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 3
-current_phase_name: Markdown Authoring Workflow
-status: executing
-stopped_at: Phase 3 plan 03-02 complete; ready for 03-03 taxonomy and series authoring
-last_updated: "2026-07-06T14:09:00+08:00"
+current_phase: 4
+current_phase_name: Public Content Library
+status: ready_for_discussion
+stopped_at: Phase 3 complete; ready for Phase 4 public content library discussion
+last_updated: "2026-07-06T14:25:00+08:00"
 last_activity: 2026-07-06
-last_activity_desc: Phase 3 plan 03-02 completed and verified
+last_activity_desc: Phase 3 completed and verified
 progress:
   total_phases: 5
-  completed_phases: 2
-  total_plans: 13
-  completed_plans: 12
-  percent: 92
+  completed_phases: 3
+  total_plans: 19
+  completed_plans: 13
+  percent: 68
 ---
 
 # Project State
@@ -24,24 +24,24 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-30)
 
 **Core value:** Publish technical notes through a visually distinctive developer blog that feels memorable on entry and remains useful for reading, searching, and revisiting technical content.
-**Current focus:** Phase 3 — Markdown Authoring Workflow
+**Current focus:** Phase 4 — Public Content Library
 
 ## Current Position
 
-Phase: 3 — Markdown Authoring Workflow
-Plan: 03-03 next
-Status: Executing
-Last activity: 2026-07-06 — Phase 3 plan 03-02 completed and verified
+Phase: 4 — Public Content Library
+Plan: Phase 4 discussion next
+Status: Ready for discussion
+Last activity: 2026-07-06 — Phase 3 completed and verified
 
-Overall progress: [█████████░] 92%
+Overall progress: [███████░░░] 68%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 12
+- Total plans completed: 13
 - Average duration: 13min
-- Total execution time: 2.52 hours
+- Total execution time: 2.77 hours
 
 **By Phase:**
 
@@ -49,12 +49,12 @@ Overall progress: [█████████░] 92%
 |-------|-------|-------|----------|
 | 01 | 7 | - | - |
 | 02 | 3 | - | - |
-| 03 | 2 | 75min | 38min |
+| 03 | 3 | 90min | 30min |
 
 **Recent Trend:**
 
-- Last 5 plans: 02-01, 02-02, 02-03, 03-01, 03-02
-- Trend: 12 plans completed
+- Last 5 plans: 02-02, 02-03, 03-01, 03-02, 03-03
+- Trend: 13 plans completed
 
 *Updated after each plan completion*
 | Phase 01 P01 | 2min | 1 tasks | 4 files |
@@ -69,6 +69,7 @@ Overall progress: [█████████░] 92%
 | Phase 02 P03 | 6min | 2 tasks | 4 files |
 | Phase 03 P01 | 30min | 3 tasks | 15 files |
 | Phase 03 P02 | 45min | 3 tasks | 8 files |
+| Phase 03 P03 | 15min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,9 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-02 installed approved exact Markdown editor/preview direct dependencies and reran with exact pins after npm initially wrote caret ranges.
 - [Phase 03]: Plan 03-02 keeps Markdown preview on the project-owned react-markdown pipeline with skipHtml, rehype-sanitize, no source-level rehype-raw import, and no dangerouslySetInnerHTML.
 - [Phase 03]: Plan 03-02 isolates @uiw/react-md-editor to src/components/admin/MarkdownEditorClient.tsx and disables the default UIW toolbar to avoid accessible-name collisions.
+- [Phase 03]: Plan 03-03 keeps taxonomy management inline inside the article editor and adds no standalone /admin/categories, /admin/tags, or /admin/series routes.
+- [Phase 03]: Plan 03-03 resolves or creates taxonomy records inside guarded post save transactions, replaces PostTag rows on edit, and rejects duplicate series order with field-level errors.
+- [Phase 03]: Phase 3 is complete; publish/unpublish remains authorization-boundary-only and must become real public visibility behavior in Phase 4.
 
 ### Pending Todos
 
@@ -110,6 +114,7 @@ None yet.
 - Phase 1 should decide whether immersive background uses CSS/Canvas/Motion only or adds Three.js.
 - Phase 2 should decide deployment/database/image-storage provider before production wiring.
 - `npm audit --json` currently reports 5 moderate advisories in Next/PostCSS and Prisma/@hono chains; no 03-02 Markdown package advisory was reported, and framework/tooling upgrades remain separate maintenance work.
+- Phase 4 must implement published-only public queries and real publish/unpublish behavior; Phase 3 intentionally left public visibility out of scope.
 
 ## Deferred Items
 
@@ -125,6 +130,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-06T14:09:00+08:00
-Stopped at: Phase 3 plan 03-02 completed and verified
-Resume file: .planning/phases/03-markdown-authoring-workflow/03-02-SUMMARY.md
+Last session: 2026-07-06T14:25:00+08:00
+Stopped at: Phase 3 completed and verified; ready for Phase 4 discussion
+Resume file: .planning/phases/03-markdown-authoring-workflow/03-03-SUMMARY.md
