@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Save, SquarePen } from "lucide-react";
 
+import { MarkdownEditorClient } from "@/components/admin/MarkdownEditorClient";
 import { MarkdownPreview } from "@/components/markdown/MarkdownPreview";
 import type { AdminPostEditorPost } from "@/lib/admin/post-queries";
 
@@ -307,23 +308,13 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
             <div
               className={`min-w-0 ${activeTab === "edit" ? "block" : "hidden lg:block"}`}
             >
-              <label
-                htmlFor="post-body-markdown"
-                className="text-[14px] leading-[1.4] text-lab-text-muted"
-              >
-                Markdown body
-              </label>
-              <textarea
+              <MarkdownEditorClient
                 id="post-body-markdown"
+                label="Markdown body"
                 value={form.bodyMarkdown}
-                rows={18}
-                className="mt-2 block min-h-[360px] w-full resize-y rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 py-3 font-mono text-[15px] leading-[1.55] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)]"
-                placeholder="# Debugging note"
-                onChange={(event) =>
-                  updateForm({ bodyMarkdown: event.target.value })
-                }
+                error={errors.bodyMarkdown}
+                onChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
               />
-              <FieldError message={errors.bodyMarkdown} />
             </div>
 
             <section
