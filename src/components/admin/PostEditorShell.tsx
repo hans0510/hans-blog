@@ -352,7 +352,7 @@ export function PostEditorShell({
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 space-y-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6">
           <TextInput
             label="标题"
@@ -430,7 +430,7 @@ export function PostEditorShell({
 
             <section
               aria-label="正文预览"
-              className={`min-h-[360px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
+              className={`min-h-[520px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
                 activeTab === "preview" ? "block" : "hidden lg:block"
               }`}
             >
@@ -442,7 +442,7 @@ export function PostEditorShell({
           </div>
         </section>
 
-        <aside className="space-y-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6">
+        <aside className="grid gap-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6 xl:grid-cols-2 2xl:block 2xl:space-y-5">
           <div>
             <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
               状态

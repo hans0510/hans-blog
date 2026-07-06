@@ -639,6 +639,26 @@ test.describe("admin authoring workflow", () => {
     await expect(page.getByText("草稿已保存")).toHaveCount(0);
   });
 
+  test("gives the Markdown source and preview comfortable desktop width", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    const editorPane = page.getByTestId("markdown-editor-client");
+    const previewPane = page.getByLabel("正文预览");
+
+    await expect(editorPane).toBeVisible();
+    await expect(previewPane).toBeVisible();
+
+    const editorBox = await editorPane.boundingBox();
+    const previewBox = await previewPane.boundingBox();
+
+    expect(editorBox?.width ?? 0).toBeGreaterThanOrEqual(560);
+    expect(previewBox?.width ?? 0).toBeGreaterThanOrEqual(560);
+  });
+
   test("creates and persists inline taxonomy and series metadata", async ({
     page,
   }) => {

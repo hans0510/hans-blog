@@ -65,7 +65,7 @@ export function AdminShell({ sessionEmail, children }: AdminShellProps) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1120px] px-4 py-12 sm:px-6 sm:py-16">
+      <main className="mx-auto w-full max-w-[1520px] px-4 py-12 sm:px-6 sm:py-16">
         {children}
       </main>
     </div>

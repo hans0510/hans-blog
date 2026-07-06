@@ -6,9 +6,9 @@ current_phase: 4
 current_phase_name: Public Content Library
 status: ready_for_discussion
 stopped_at: Phase 3 complete; ready for Phase 4 public content library discussion
-last_updated: "2026-07-06T14:59:52+08:00"
+last_updated: "2026-07-06T15:20:57+08:00"
 last_activity: 2026-07-06
-last_activity_desc: Converted current public and admin UI copy to Chinese
+last_activity_desc: Widened the admin Markdown editor workspace
 progress:
   total_phases: 5
   completed_phases: 3
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 Phase: 4 — Public Content Library
 Plan: Phase 4 discussion next
 Status: Ready for discussion
-Last activity: 2026-07-06 — Converted current public and admin UI copy to Chinese
+Last activity: 2026-07-06 — Widened the admin Markdown editor workspace
 
 Overall progress: [███████░░░] 68%
 
@@ -76,6 +76,7 @@ Overall progress: [███████░░░] 68%
 | Date | Task | Summary |
 |------|------|---------|
 | 2026-07-06 | chinese-ui-copy | Converted current public/admin UI copy and user-visible errors to Chinese; added Chinese taxonomy slug fallback; verified with lint, build, and full Playwright. |
+| 2026-07-06 | wider-admin-editor | Widened the admin Markdown source/preview workspace, increased editor height, and verified admin flows across desktop/mobile/reduced-motion. |
 
 ## Accumulated Context
 
