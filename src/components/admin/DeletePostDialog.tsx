@@ -1,0 +1,122 @@
+"use client";
+
+import { useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Trash2, X } from "lucide-react";
+
+type DeletePostDialogProps = {
+  postId: string;
+  title: string;
+};
+
+export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
+  const router = useRouter();
+  const titleId = useId();
+  const descriptionId = useId();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  async function deletePost() {
+    setError(null);
+
+    const response = await fetch("/api/admin/posts/delete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "same-origin",
+      body: JSON.stringify({ id: postId }),
+    });
+
+    if (!response.ok) {
+      setError("Delete failed. Try again.");
+      return;
+    }
+
+    setOpen(false);
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[rgba(255,107,107,0.32)] px-3 text-[14px] leading-[1.4] text-[#ff8a8a] hover:bg-[rgba(255,107,107,0.08)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff6b6b]"
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 aria-hidden="true" className="h-4 w-4" />
+        Delete
+      </button>
+
+      {open ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-lab-base/78 px-4 py-8">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={descriptionId}
+            className="w-full max-w-[480px] rounded-lab border border-[rgba(255,107,107,0.38)] bg-lab-surface p-5 shadow-[0_24px_80px_rgba(0,0,0,0.46)]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="inline-flex min-h-9 items-center gap-2 rounded-lab border border-[rgba(255,107,107,0.32)] px-2.5 font-mono text-[13px] leading-[1.4] text-[#ff8a8a]">
+                  <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+                  destructive
+                </p>
+                <h2
+                  id={titleId}
+                  className="mt-4 text-[20px] font-semibold leading-[1.2] text-lab-text"
+                >
+                  Delete article?
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Cancel"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
+                onClick={() => setOpen(false)}
+              >
+                <X aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p
+              id={descriptionId}
+              className="mt-4 text-[16px] leading-[1.5] text-lab-text-muted"
+            >
+              This permanently deletes &quot;{title}&quot;. This cannot be
+              undone.
+            </p>
+            {error ? (
+              <p role="alert" className="mt-4 text-[14px] text-[#ff8a8a]">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] px-4 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[#ff6b6b] bg-[#ff6b6b] px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-[#ff8a8a] disabled:cursor-not-allowed disabled:opacity-70"
+                disabled={isPending}
+                onClick={deletePost}
+              >
+                <Trash2 aria-hidden="true" className="h-4 w-4" />
+                Delete article
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

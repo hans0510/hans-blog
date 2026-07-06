@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
 
 const genericLoginError = "登录失败。请确认管理员邮箱和密码后重试。";
-const protectedShellCopy = "内容工作流尚未连接";
+const protectedShellCopy = "Writing Console";
 const forbiddenAccountEntryCopy =
   /sign up|signup|register|registration|invite|invitation|reset|forgot|oauth|provider|github|google|magic link|rss|projects/i;
 
@@ -421,9 +421,9 @@ test.describe("custom single-admin auth boundary", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
     await expect(page.getByText(protectedShellCopy)).toBeVisible();
-    await expect(page.getByText("Data model")).toBeVisible();
-    await expect(page.getByText("Admin session")).toBeVisible();
-    await expect(page.getByText("Mutation guards")).toBeVisible();
+    await expect(page.getByRole("link", { name: "New article" })).toBeVisible();
+    await expect(page.getByText("Drafts")).toBeVisible();
+    await expect(page.getByText("Recently edited")).toBeVisible();
 
     const adminCookie = (await page.context().cookies()).find(
       (cookie) => cookie.name === "admin_session",

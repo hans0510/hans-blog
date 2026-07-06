@@ -1,10 +1,8 @@
-import { AdminEmptyState, AdminStatusPanel } from "@/components/admin/AdminShell";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { getAdminDashboardData } from "@/lib/admin/post-queries";
 
-export default function AdminPage() {
-  return (
-    <>
-      <AdminEmptyState />
-      <AdminStatusPanel />
-    </>
-  );
+export default async function AdminPage() {
+  const data = await getAdminDashboardData();
+
+  return <AdminDashboard data={data} />;
 }
