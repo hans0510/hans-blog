@@ -475,17 +475,19 @@ This must remain behind `requireAdmin()` in `runGuardedPostMutation`, which is c
 
 All claims in this research were verified against project files, local commands, npm registry/package-legitimacy checks, or official documentation. No `[ASSUMED]` claims are intentionally used. [VERIFIED: codebase][VERIFIED: npm registry][CITED: https://nextjs.org/docs]
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should the planner accept `shiki` after the package checkpoint?**  
    - What we know: Shiki is the locked technical direction for server-side code highlighting, official docs cover Next Server Components, and npm shows high downloads/no postinstall script. [CITED: .planning/phases/04-public-content-library/04-CONTEXT.md][CITED: https://shiki.style/packages/next][VERIFIED: npm view metadata]  
    - What's unclear: The package-legitimacy seam flags `shiki` as `SUS` because the latest publish is very recent. [VERIFIED: package-legitimacy seam]  
    - Recommendation: Plan a `checkpoint:human-verify` before installing, then install exact `shiki@4.3.0` if approved. [VERIFIED: npm view metadata][VERIFIED: package-legitimacy seam]
+   - Selected resolution: Shiki: use the blocking human verification checkpoint before installing exact `shiki@4.3.0`.
 
 2. **Should Phase 4 tests seed temporary public posts?**  
    - What we know: D-20 forbids fake or seed public articles for the real app, while existing Playwright authoring tests create and clean up phase-prefixed database fixtures. [CITED: .planning/phases/04-public-content-library/04-CONTEXT.md][VERIFIED: codebase]  
    - What's unclear: Whether the planner should use browser-created admin posts only, direct Prisma fixtures only, or both for Phase 4 verification. [VERIFIED: codebase]  
    - Recommendation: Use isolated phase-prefixed test fixtures with cleanup, never committed seed content, and verify no fake content remains after tests. [VERIFIED: codebase]
+   - Selected resolution: Test fixtures: use isolated `phase-4-` fixture slugs/taxonomy names with cleanup; use direct Prisma fixtures for public-surface leakage checks and admin flows where mutation behavior itself is under test.
 
 ## Environment Availability
 

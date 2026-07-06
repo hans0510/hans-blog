@@ -139,21 +139,35 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 3 plans
+**Plans:** 8 plans
 
 Plans:
 
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — Build public article list/detail renderer with Markdown, code highlighting, TOC, reading time, and metadata.
+- [ ] 04-01-PLAN.md — Verify Shiki package legitimacy before any syntax-highlighting install.
+- [ ] 04-06-PLAN.md — Add the featured schema field, migration, Prisma schema push, and generated client updates.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 04-02-PLAN.md — Build tag, category, archive, and series routes with published-only filtering.
+- [ ] 04-02-PLAN.md — Install approved rendering dependencies and create the public query, Markdown, metadata, and fixture foundation.
 
-**Wave 3** *(blocked on Wave 2 completion)*
+**Wave 3** *(blocked on 04-02 completion)*
 
-- [ ] 04-03-PLAN.md — Add public search, related articles, publish/unpublish visibility, and revalidation coverage.
+- [ ] 04-03-PLAN.md — Build the public notes list/detail routes with Markdown, code highlighting, TOC, reading time, and metadata.
+
+**Wave 4** *(blocked on 04-03 completion)*
+
+- [ ] 04-04-PLAN.md — Build tag, category, archive, and series routes with published-only filtering.
+
+**Wave 5** *(blocked on 04-04 and 04-06 completion)*
+
+- [ ] 04-05-PLAN.md — Wire previous/next series navigation into article detail pages.
+- [ ] 04-07-PLAN.md — Implement protected publish/unpublish/featured controls and public revalidation.
+
+**Wave 6** *(blocked on 04-05 and 04-07 completion)*
+
+- [ ] 04-08-PLAN.md — Add public search, related articles, homepage featured modules, and final visibility verification.
 
 ### Phase 5: Interaction Polish and Verification
 
@@ -188,7 +202,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 0/3 | Not started | - |
+| 4. Public Content Library | 0/8 | Not started | - |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage
