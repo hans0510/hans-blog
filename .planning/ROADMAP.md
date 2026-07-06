@@ -143,9 +143,17 @@ Plans:
 
 Plans:
 
-- [ ] 04-01: Build public article list/detail renderer with Markdown, code highlighting, TOC, reading time, and metadata.
-- [ ] 04-02: Build tag, category, archive, and series routes with published-only filtering.
-- [ ] 04-03: Add public search, related articles, publish/unpublish visibility, and revalidation coverage.
+**Wave 1**
+
+- [ ] 04-01-PLAN.md — Build public article list/detail renderer with Markdown, code highlighting, TOC, reading time, and metadata.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 04-02-PLAN.md — Build tag, category, archive, and series routes with published-only filtering.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 04-03-PLAN.md — Add public search, related articles, publish/unpublish visibility, and revalidation coverage.
 
 ### Phase 5: Interaction Polish and Verification
 
