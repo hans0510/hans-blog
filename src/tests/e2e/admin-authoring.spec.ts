@@ -55,9 +55,9 @@ async function signInAdmin(page: Page) {
   const env = getRequiredAuthoringEnv();
 
   await page.goto("/admin/login");
-  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "登录管理后台" }).click();
   await page.waitForURL("**/admin");
 
   return env;
@@ -258,28 +258,28 @@ async function fillDraftEditor(
     bodyMarkdown: string;
   },
 ) {
-  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("标题").fill(title);
 
   if (slug) {
-    await page.getByLabel("Slug").fill(slug);
+    await page.getByLabel("URL 路径").fill(slug);
   }
 
   if (excerpt !== undefined) {
-    await page.getByLabel("Excerpt").fill(excerpt);
+    await page.getByLabel("摘要").fill(excerpt);
   }
 
   if (coverImage !== undefined) {
-    await page.getByLabel("Cover image URL").fill(coverImage);
+    await page.getByLabel("封面图 URL").fill(coverImage);
   }
 
-  await page.getByLabel("Markdown body").fill(bodyMarkdown);
+  await page.getByLabel("正文").fill(bodyMarkdown);
 }
 
 async function showPreviewPane(page: Page) {
   const viewport = page.viewportSize();
 
   if (viewport && viewport.width < 1024) {
-    await page.getByRole("button", { name: "Preview" }).click();
+    await page.getByRole("button", { name: "预览" }).click();
   }
 }
 
@@ -373,45 +373,47 @@ test.describe("admin authoring workflow", () => {
     await signInAdmin(page);
 
     await expect(
-      page.getByRole("heading", { name: "Writing Console" }),
+      page.getByRole("heading", { name: "写作控制台" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "New article" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "新建文章" })).toBeVisible();
     await expect(page.getByText("最近编辑的草稿和技术笔记都在这里。")).toBeVisible();
-    await expect(page.getByText("Recent edits")).toBeVisible();
-    await expect(page.getByText("Draft queue")).toBeVisible();
-    await expect(page.getByText("Drafts")).toBeVisible();
-    await expect(page.getByText("Categories")).toBeVisible();
-    await expect(page.getByText("Tags")).toBeVisible();
-    await expect(page.getByText("Series")).toBeVisible();
+    await expect(page.getByText("最近编辑")).toBeVisible();
+    await expect(page.getByText("草稿队列")).toBeVisible();
+    await expect(page.getByText("草稿")).toBeVisible();
+    await expect(page.getByText("分类")).toBeVisible();
+    await expect(page.getByText("标签")).toBeVisible();
+    await expect(page.getByText("系列")).toBeVisible();
     await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
   });
 
   test("creates, edits, lists, and hard-deletes a draft", async ({ page }) => {
     await seedPhase3Post({
-      title: "Phase 3 Older Draft",
+      title: "第三阶段较早草稿",
       slug: "phase-3-older-draft",
-      excerpt: "Older draft for sort proof.",
+      excerpt: "用于排序验证的较早草稿。",
       updatedAt: new Date(Date.now() - 86_400_000),
     });
     await signInAdmin(page);
 
-    await page.getByRole("link", { name: "New article" }).click();
+    await page.getByRole("link", { name: "新建文章" }).click();
     await expect(page).toHaveURL(/\/admin\/posts\/new$/);
     await fillDraftEditor(page, {
-      title: "Phase 3 Draft Smoke",
-      excerpt: "A small draft created by the Phase 3 authoring test.",
+      title: "第三阶段草稿冒烟",
+      excerpt: "由第三阶段写作测试创建的小草稿。",
       coverImage: "https://example.com/phase-3-cover.png",
-      bodyMarkdown: "# Draft Smoke\n\nAuthoring body.",
+      bodyMarkdown: "# 草稿冒烟\n\n写作正文。",
     });
-    await expect(page.getByLabel("Slug")).toHaveValue("phase-3-draft-smoke");
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "phase-3-draft-smoke",
+    );
     await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("Draft saved")).toBeVisible();
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
 
     const createdPost = await findPhase3PostBySlug("phase-3-draft-smoke");
     expect(createdPost).toMatchObject({
-      title: "Phase 3 Draft Smoke",
+      title: "第三阶段草稿冒烟",
       status: "DRAFT",
     });
     expect(createdPost?.coverImage).toBe(
@@ -422,50 +424,50 @@ test.describe("admin authoring workflow", () => {
     const listedTitles = await page
       .getByTestId("admin-post-title")
       .allTextContents();
-    expect(listedTitles.indexOf("Phase 3 Draft Smoke")).toBeGreaterThanOrEqual(
+    expect(listedTitles.indexOf("第三阶段草稿冒烟")).toBeGreaterThanOrEqual(
       0,
     );
-    expect(listedTitles.indexOf("Phase 3 Older Draft")).toBeGreaterThanOrEqual(
+    expect(listedTitles.indexOf("第三阶段较早草稿")).toBeGreaterThanOrEqual(
       0,
     );
-    expect(listedTitles.indexOf("Phase 3 Draft Smoke")).toBeLessThan(
-      listedTitles.indexOf("Phase 3 Older Draft"),
+    expect(listedTitles.indexOf("第三阶段草稿冒烟")).toBeLessThan(
+      listedTitles.indexOf("第三阶段较早草稿"),
     );
 
     await page
       .getByTestId(`post-row-${createdPost?.id}`)
-      .getByRole("link", { name: "Edit" })
+      .getByRole("link", { name: "编辑" })
       .click();
     await fillDraftEditor(page, {
-      title: "Phase 3 Draft Smoke Edited",
+      title: "第三阶段草稿冒烟已编辑",
       slug: "phase-3-draft-smoke-edited",
-      excerpt: "Edited draft excerpt.",
-      bodyMarkdown: "# Draft Smoke Edited\n\nEdited authoring body.",
+      excerpt: "已编辑的草稿摘要。",
+      bodyMarkdown: "# 草稿冒烟已编辑\n\n已编辑的写作正文。",
     });
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("Draft saved")).toBeVisible();
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
 
     const editedPost = await findPhase3PostBySlug(
       "phase-3-draft-smoke-edited",
     );
     expect(editedPost).toMatchObject({
-      title: "Phase 3 Draft Smoke Edited",
-      bodyMarkdown: "# Draft Smoke Edited\n\nEdited authoring body.",
+      title: "第三阶段草稿冒烟已编辑",
+      bodyMarkdown: "# 草稿冒烟已编辑\n\n已编辑的写作正文。",
       status: "DRAFT",
     });
 
     await page.goto("/admin/posts");
     await page
       .getByTestId(`post-row-${editedPost?.id}`)
-      .getByRole("button", { name: "Delete" })
+      .getByRole("button", { name: "删除" })
       .click();
-    const dialog = page.getByRole("dialog", { name: "Delete article?" });
+    const dialog = page.getByRole("dialog", { name: "删除文章？" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(
-      'This permanently deletes "Phase 3 Draft Smoke Edited". This cannot be undone.',
+      '这会永久删除「第三阶段草稿冒烟已编辑」，且无法撤销。',
     );
-    await dialog.getByRole("button", { name: "Delete article" }).click();
-    await expect(page.getByText("Phase 3 Draft Smoke Edited")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "确认删除" }).click();
+    await expect(page.getByText("第三阶段草稿冒烟已编辑")).toHaveCount(0);
     await expect(
       page.request.post("/api/admin/posts/publish", {
         headers: sameOriginHeaders,
@@ -478,30 +480,30 @@ test.describe("admin authoring workflow", () => {
 
   test("shows validation and duplicate slug errors", async ({ page }) => {
     await seedPhase3Post({
-      title: "Phase 3 Duplicate Existing",
+      title: "第三阶段重复草稿",
       slug: "phase-3-duplicate",
     });
     await signInAdmin(page);
     await page.goto("/admin/posts/new");
 
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("Title is required.")).toBeVisible();
-    await expect(page.getByText("Markdown body is required.")).toBeVisible();
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("标题不能为空。")).toBeVisible();
+    await expect(page.getByText("正文不能为空。")).toBeVisible();
 
     await fillDraftEditor(page, {
-      title: "Phase 3 Invalid Slug",
+      title: "第三阶段无效路径",
       slug: "Invalid Slug!",
-      bodyMarkdown: "# Invalid slug body",
+      bodyMarkdown: "# 无效路径正文",
     });
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await page.getByRole("button", { name: "保存草稿" }).click();
     await expect(
-      page.getByText("Use lowercase letters, numbers, and hyphens only."),
+      page.getByText("URL 路径只能使用小写字母、数字和连字符。"),
     ).toBeVisible();
 
-    await page.getByLabel("Slug").fill("phase-3-duplicate");
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await page.getByLabel("URL 路径").fill("phase-3-duplicate");
+    await page.getByRole("button", { name: "保存草稿" }).click();
     await expect(
-      page.getByText("This slug is already used by another note."),
+      page.getByText("这个 URL 路径已被其他笔记使用。"),
     ).toBeVisible();
   });
 
@@ -511,9 +513,9 @@ test.describe("admin authoring workflow", () => {
     await signInAdmin(page);
     await page.goto("/admin/posts/new");
     await fillDraftEditor(page, {
-      title: "Phase 3 Preview Fixture",
+      title: "第三阶段预览样例",
       bodyMarkdown: [
-        "# Phase 3 Preview Fixture",
+        "# 第三阶段预览样例",
         "",
         "[safe link](https://example.com/docs)",
         "",
@@ -538,9 +540,9 @@ test.describe("admin authoring workflow", () => {
     });
     await showPreviewPane(page);
 
-    const preview = page.getByLabel("Markdown preview");
+    const preview = page.getByLabel("正文预览");
     await expect(
-      preview.getByRole("heading", { name: "Phase 3 Preview Fixture" }),
+      preview.getByRole("heading", { name: "第三阶段预览样例" }),
     ).toBeVisible();
     await expect(
       preview.getByRole("link", { name: "safe link" }),
@@ -597,18 +599,18 @@ test.describe("admin authoring workflow", () => {
     await page.goto("/admin/posts/new");
 
     await expect(page.getByTestId("markdown-editor-client")).toBeVisible();
-    await page.getByLabel("Title").fill("Phase 3 Live Editor");
+    await page.getByLabel("标题").fill("第三阶段实时编辑器");
     await page
-      .getByLabel("Markdown body")
-      .fill("# Live Preview Check\n\nUpdated before save.");
+      .getByLabel("正文")
+      .fill("# 实时预览检查\n\n保存前已经更新。");
     await showPreviewPane(page);
 
-    const preview = page.getByLabel("Markdown preview");
+    const preview = page.getByLabel("正文预览");
     await expect(
-      preview.getByRole("heading", { name: "Live Preview Check" }),
+      preview.getByRole("heading", { name: "实时预览检查" }),
     ).toBeVisible();
-    await expect(preview.getByText("Updated before save.")).toBeVisible();
-    await expect(page.getByText("Draft saved")).toHaveCount(0);
+    await expect(preview.getByText("保存前已经更新。")).toBeVisible();
+    await expect(page.getByText("草稿已保存")).toHaveCount(0);
   });
 
   test("creates and persists inline taxonomy and series metadata", async ({
@@ -618,65 +620,65 @@ test.describe("admin authoring workflow", () => {
     await page.goto("/admin/posts/new");
 
     await fillDraftEditor(page, {
-      title: "Phase 3 Taxonomy Draft",
-      excerpt: "Draft with inline organization metadata.",
-      bodyMarkdown: "# Taxonomy Draft\n\nOrganized before publishing.",
+      title: "第三阶段分类草稿",
+      excerpt: "带有内联组织信息的草稿。",
+      bodyMarkdown: "# 分类草稿\n\n发布前完成组织。",
     });
-    await expect(page.getByLabel("Series order")).toHaveCount(0);
-    await page.getByLabel("New category").fill("Phase 3 Architecture");
-    await page.getByLabel("New tags").fill("Phase 3 Next.js, Phase 3 Prisma");
-    await page.getByLabel("New series").fill("Phase 3 Build Log");
-    await expect(page.getByLabel("Series order")).toBeVisible();
-    await page.getByLabel("Series order").fill("1");
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText("Draft saved")).toBeVisible();
+    await expect(page.getByLabel("系列排序")).toHaveCount(0);
+    await page.getByLabel("新建分类").fill("第三阶段架构");
+    await page.getByLabel("新建标签").fill("第三阶段 Next.js, 第三阶段 Prisma");
+    await page.getByLabel("新建系列").fill("第三阶段构建日志");
+    await expect(page.getByLabel("系列排序")).toBeVisible();
+    await page.getByLabel("系列排序").fill("1");
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
 
     const createdPost = await findPhase3PostWithTaxonomyBySlug(
       "phase-3-taxonomy-draft",
     );
-    expect(createdPost?.category?.name).toBe("Phase 3 Architecture");
-    expect(createdPost?.series?.title).toBe("Phase 3 Build Log");
+    expect(createdPost?.category?.name).toBe("第三阶段架构");
+    expect(createdPost?.series?.title).toBe("第三阶段构建日志");
     expect(createdPost?.seriesOrder).toBe(1);
     expect(createdPost?.tags.map(({ tag }) => tag.name).sort()).toEqual([
-      "Phase 3 Next.js",
-      "Phase 3 Prisma",
+      "第三阶段 Next.js",
+      "第三阶段 Prisma",
     ]);
 
     await page.goto(`/admin/posts/${createdPost?.id}`);
-    await expect(page.getByLabel("Category", { exact: true })).toHaveValue(
+    await expect(page.getByLabel("分类", { exact: true })).toHaveValue(
       createdPost?.categoryId ?? "",
     );
-    await expect(page.getByText("Phase 3 Next.js")).toBeVisible();
-    await expect(page.getByText("Phase 3 Prisma")).toBeVisible();
-    await expect(page.getByLabel("Series", { exact: true })).toHaveValue(
+    await expect(page.getByText("第三阶段 Next.js")).toBeVisible();
+    await expect(page.getByText("第三阶段 Prisma")).toBeVisible();
+    await expect(page.getByLabel("系列", { exact: true })).toHaveValue(
       createdPost?.seriesId ?? "",
     );
-    await expect(page.getByLabel("Series order")).toHaveValue("1");
+    await expect(page.getByLabel("系列排序")).toHaveValue("1");
 
     await page.goto("/admin");
     await expect(
-      page.getByRole("link", { name: "Phase 3 Taxonomy Draft" }).first(),
+      page.getByRole("link", { name: "第三阶段分类草稿" }).first(),
     ).toBeVisible();
-    await expect(page.getByText("Phase 3 Architecture").first()).toBeVisible();
-    await expect(page.getByText("2 tags").first()).toBeVisible();
-    await expect(page.getByText("Phase 3 Build Log #1").first()).toBeVisible();
+    await expect(page.getByText("第三阶段架构").first()).toBeVisible();
+    await expect(page.getByText("2 个标签").first()).toBeVisible();
+    await expect(page.getByText("第三阶段构建日志 #1").first()).toBeVisible();
 
     await page.goto("/admin/posts");
     const row = page.getByTestId(`post-row-${createdPost?.id}`);
-    await expect(row.getByText("Phase 3 Architecture").first()).toBeVisible();
-    await expect(row.getByText("2 tags").first()).toBeVisible();
-    await expect(row.getByText("Phase 3 Build Log #1").first()).toBeVisible();
+    await expect(row.getByText("第三阶段架构").first()).toBeVisible();
+    await expect(row.getByText("2 个标签").first()).toBeVisible();
+    await expect(row.getByText("第三阶段构建日志 #1").first()).toBeVisible();
   });
 
   test("shows duplicate taxonomy and series order errors without erasing the body", async ({
     page,
   }) => {
-    await seedPhase3Category("Phase 3 Duplicate Category");
-    const orderedSeries = await seedPhase3Series("Phase 3 Ordered Series");
+    await seedPhase3Category("第三阶段重复分类");
+    const orderedSeries = await seedPhase3Series("第三阶段有序系列");
     await seedPhase3Post({
-      title: "Phase 3 Ordered Slot",
+      title: "第三阶段排序占位",
       slug: "phase-3-ordered-slot",
-      bodyMarkdown: "# Existing ordered draft",
+      bodyMarkdown: "# 已有排序草稿",
       seriesId: orderedSeries.id,
       seriesOrder: 1,
     });
@@ -684,30 +686,30 @@ test.describe("admin authoring workflow", () => {
     await page.goto("/admin/posts/new");
 
     await fillDraftEditor(page, {
-      title: "Phase 3 Conflict Draft",
-      bodyMarkdown: "# Conflict Body\n\nThis body must stay in the editor.",
+      title: "第三阶段冲突草稿",
+      bodyMarkdown: "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     });
-    await page.getByLabel("New category").fill("Phase 3 Duplicate Category");
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await page.getByLabel("新建分类").fill("第三阶段重复分类");
+    await page.getByRole("button", { name: "保存草稿" }).click();
     await expect(
-      page.getByText("Category already exists. Select it instead."),
+      page.getByText("这个分类已存在，请直接选择。"),
     ).toBeVisible();
-    await expect(page.getByLabel("Markdown body")).toHaveValue(
-      "# Conflict Body\n\nThis body must stay in the editor.",
+    await expect(page.getByLabel("正文")).toHaveValue(
+      "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     );
 
-    await page.getByLabel("New category").fill("");
+    await page.getByLabel("新建分类").fill("");
     await page
-      .getByLabel("Series", { exact: true })
+      .getByLabel("系列", { exact: true })
       .selectOption(orderedSeries.id);
-    await expect(page.getByLabel("Series order")).toBeVisible();
-    await page.getByLabel("Series order").fill("1");
-    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByLabel("系列排序")).toBeVisible();
+    await page.getByLabel("系列排序").fill("1");
+    await page.getByRole("button", { name: "保存草稿" }).click();
     await expect(
-      page.getByText("Series order is already used in this series."),
+      page.getByText("这个系列排序已被使用。"),
     ).toBeVisible();
-    await expect(page.getByLabel("Markdown body")).toHaveValue(
-      "# Conflict Body\n\nThis body must stay in the editor.",
+    await expect(page.getByLabel("正文")).toHaveValue(
+      "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     );
   });
 

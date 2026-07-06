@@ -47,9 +47,9 @@ async function signInAdmin(page: Page) {
   const env = getRequiredMutationEnv();
 
   await page.goto("/admin/login");
-  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "登录管理后台" }).click();
   await page.waitForURL("**/admin");
 
   return env;

@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-const routeLabels = ["Notes", "Series", "Archive", "Search"] as const;
+const routeLabels = ["笔记", "系列", "归档", "搜索"] as const;
 const contentRoutes = [
-  { path: "/notes", label: "Notes", heading: /笔记尚未发布/ },
-  { path: "/series", label: "Series", heading: /系列尚未整理/ },
-  { path: "/archive", label: "Archive", heading: /归档暂时为空/ },
-  { path: "/search", label: "Search", heading: /搜索索引尚未连接/ },
+  { path: "/notes", label: "笔记", heading: /笔记尚未发布/ },
+  { path: "/series", label: "系列", heading: /系列尚未整理/ },
+  { path: "/archive", label: "归档", heading: /归档暂时为空/ },
+  { path: "/search", label: "搜索", heading: /搜索索引尚未连接/ },
 ] as const;
 
 test.describe("public shell and navigation @shell-nav", () => {
@@ -17,30 +17,30 @@ test.describe("public shell and navigation @shell-nav", () => {
 
     await expect(page.locator("header")).toBeVisible();
     await expect(
-      page.getByRole("navigation", { name: /Primary navigation/i }),
+      page.getByRole("navigation", { name: "主导航" }),
     ).toBeVisible();
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
 
     await expect(
-      page.getByRole("heading", { level: 1, name: /Hans' Tech Lab/i }),
+      page.getByRole("heading", { level: 1, name: "Hans 的技术实验室" }),
     ).toBeVisible();
     await expect(page.getByText("Hans 的技术实验室").first()).toBeVisible();
   });
 
-  test("keeps desktop route order Notes / Series / Archive / Search @shell-nav", async ({
+  test("keeps desktop route order 笔记 / 系列 / 归档 / 搜索 @shell-nav", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
     const primaryLinks = page
-      .getByRole("navigation", { name: /Primary navigation/i })
+      .getByRole("navigation", { name: "主导航" })
       .getByRole("link");
     await expect(primaryLinks).toHaveText(routeLabels);
 
     const footerLinks = page
-      .getByRole("navigation", { name: /Footer navigation/i })
+      .getByRole("navigation", { name: "页脚导航" })
       .getByRole("link");
     await expect(footerLinks).toHaveText(routeLabels);
   });
@@ -50,7 +50,7 @@ test.describe("public shell and navigation @shell-nav", () => {
   }) => {
     await page.goto("/");
 
-    await expect(page.getByRole("link", { name: /email/i })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /邮箱/i })).toHaveAttribute(
       "href",
       "mailto:zhdydkdh@163.com",
     );
@@ -63,19 +63,19 @@ test.describe("public shell and navigation @shell-nav", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const trigger = page.getByRole("button", { name: /Open navigation/i });
+    const trigger = page.getByRole("button", { name: "打开导航" });
     await expect(trigger).toBeVisible();
     await trigger.focus();
     await trigger.press("Enter");
 
-    const dialog = page.getByRole("dialog", { name: /Mobile navigation/i });
+    const dialog = page.getByRole("dialog", { name: "移动导航" });
     await expect(dialog).toBeVisible();
 
-    const close = page.getByRole("button", { name: /Close navigation/i });
+    const close = page.getByRole("button", { name: "关闭导航" });
     await expect(close).toBeFocused();
 
     const mobileLinks = dialog
-      .getByRole("navigation", { name: /Mobile navigation/i })
+      .getByRole("navigation", { name: "移动导航" })
       .getByRole("link");
     await expect(mobileLinks).toHaveText(routeLabels);
 
@@ -100,10 +100,10 @@ test.describe("public shell and navigation @shell-nav", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const trigger = page.getByRole("button", { name: /Open navigation/i });
+    const trigger = page.getByRole("button", { name: "打开导航" });
     await trigger.click();
 
-    const dialog = page.getByRole("dialog", { name: /Mobile navigation/i });
+    const dialog = page.getByRole("dialog", { name: "移动导航" });
     const header = page.locator("header");
     await expect(dialog).toBeVisible();
     await expect(header).toHaveAttribute("inert", "");
@@ -144,7 +144,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
 
     const homepageH1 = page.getByRole("heading", {
       level: 1,
-      name: "Hans' Tech Lab",
+      name: "Hans 的技术实验室",
     });
     await expect(homepageH1).toHaveCount(1);
     await expect(page.getByText("Hans 的技术实验室").first()).toBeVisible();
@@ -153,7 +153,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       "zh-Hans",
     );
     await expect(
-      page.getByText(/digital lab for code notes, system sketches/i),
+      page.getByText(/记录技术笔记、系统草图和软件构建实验/),
     ).toBeVisible();
     await expect(page.getByText(/技术笔记|系统草图|软件构建/)).toHaveAttribute(
       "lang",
@@ -165,10 +165,10 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
 
     const mainContent = page.locator("main");
     await expect(
-      mainContent.getByRole("link", { name: /^Explore Notes$/ }),
+      mainContent.getByRole("link", { name: /^查看笔记$/ }),
     ).toHaveAttribute("href", "/notes");
     await expect(
-      mainContent.getByRole("link", { name: /^Open Lab Index$/ }),
+      mainContent.getByRole("link", { name: /^打开实验室索引$/ }),
     ).toHaveAttribute("href", "#lab-index");
 
     const emailContact = page.locator('a[href="mailto:zhdydkdh@163.com"]');
@@ -185,17 +185,17 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     const labIndex = page.locator("#lab-index");
     await expect(labIndex).toBeVisible();
     await expect(
-      labIndex.getByRole("heading", { name: /Lab Index/i }),
+      labIndex.getByRole("heading", { name: "实验室索引" }),
     ).toBeVisible();
     await expect(labIndex.getByRole("link")).toHaveText(routeLabels);
 
     const modules = page
-      .getByRole("region", { name: /Editorial content modules/i })
+      .getByRole("region", { name: "内容模块" })
       .getByRole("article");
     await expect(modules).toHaveCount(3);
-    await expect(modules.nth(0)).toContainText(/Notes/);
-    await expect(modules.nth(1)).toContainText(/Series/);
-    await expect(modules.nth(2)).toContainText(/Archive/);
+    await expect(modules.nth(0)).toContainText(/笔记/);
+    await expect(modules.nth(1)).toContainText(/系列/);
+    await expect(modules.nth(2)).toContainText(/归档/);
     await expect(page.getByText(/fake article|published on|by hans/i)).toHaveCount(
       0,
     );
@@ -228,15 +228,15 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     await page.goto("/");
 
     const preview = page.getByRole("region", {
-      name: /Generic reading preview/i,
+      name: "阅读预览",
     });
     await expect(preview).toBeVisible();
     await expect(
-      preview.getByRole("heading", { name: /Reading Surface Preview/i }),
+      preview.getByRole("heading", { name: "阅读版式预览" }),
     ).toBeVisible();
-    await expect(preview).toContainText("inline code");
+    await expect(preview).toContainText("行内代码");
     await expect(preview.locator("pre code")).toContainText("draft.status");
-    await expect(preview).toContainText(/generic technical-note typography/i);
+    await expect(preview).toContainText(/技术笔记版式/);
     await expect(preview).not.toContainText(/published|author|by hans/i);
   });
 
@@ -251,7 +251,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       await page.goto("/");
 
       await expect(
-        page.getByRole("heading", { level: 1, name: "Hans' Tech Lab" }),
+        page.getByRole("heading", { level: 1, name: "Hans 的技术实验室" }),
       ).toBeVisible();
 
       const hasHorizontalOverflow = await page.evaluate(

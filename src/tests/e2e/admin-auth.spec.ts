@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
 
 const genericLoginError = "登录失败。请确认管理员邮箱和密码后重试。";
-const protectedShellCopy = "Writing Console";
+const protectedShellCopy = "写作控制台";
 const forbiddenAccountEntryCopy =
   /sign up|signup|register|registration|invite|invitation|reset|forgot|oauth|provider|github|google|magic link|rss|projects/i;
 
@@ -97,9 +97,9 @@ async function signInAdmin(page: Page) {
   const env = getRequiredSuccessfulLoginEnv();
 
   await page.goto("/admin/login");
-  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "登录管理后台" }).click();
   await page.waitForURL("**/admin");
 
   return env;
@@ -161,15 +161,15 @@ test.describe("custom single-admin auth boundary", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Admin Access" }),
+      page.getByRole("heading", { level: 1, name: "管理员登录" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByLabel("邮箱")).toBeVisible();
+    await expect(page.getByLabel("密码")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Sign in to Admin" }),
+      page.getByRole("button", { name: "登录管理后台" }),
     ).toBeVisible();
     await expect(page.getByText(forbiddenAccountEntryCopy)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /back|lab/i })).toHaveCount(
+    await expect(page.getByRole("link", { name: "返回实验室首页" })).toHaveCount(
       1,
     );
   });
@@ -179,9 +179,9 @@ test.describe("custom single-admin auth boundary", () => {
   }) => {
     await page.goto("/admin/login");
 
-    await page.getByLabel("Email").fill("not-the-admin@example.com");
-    await page.getByLabel("Password").fill("definitely-wrong");
-    await page.getByRole("button", { name: "Sign in to Admin" }).click();
+    await page.getByLabel("邮箱").fill("not-the-admin@example.com");
+    await page.getByLabel("密码").fill("definitely-wrong");
+    await page.getByRole("button", { name: "登录管理后台" }).click();
 
     await expect(
       page.getByRole("alert").filter({ hasText: genericLoginError }),
@@ -203,18 +203,18 @@ test.describe("custom single-admin auth boundary", () => {
       await page.goto("/admin/login");
 
       for (let attempt = 0; attempt < 6; attempt += 1) {
-        await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-        await page.getByLabel("Password").fill(`wrong-password-${attempt}`);
-        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+        await page.getByLabel("密码").fill(`wrong-password-${attempt}`);
+        await page.getByRole("button", { name: "登录管理后台" }).click();
         await expect(
           page.getByRole("alert").filter({ hasText: genericLoginError }),
         ).toBeVisible();
       }
 
       await page.goto("/admin/login");
-      await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-      await page.getByRole("button", { name: "Sign in to Admin" }).click();
+      await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+      await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+      await page.getByRole("button", { name: "登录管理后台" }).click();
 
       await expect(
         page.getByRole("alert").filter({ hasText: genericLoginError }),
@@ -239,9 +239,9 @@ test.describe("custom single-admin auth boundary", () => {
           "x-forwarded-for": `198.51.100.${attempt + 10}`,
         });
         await page.goto("/admin/login");
-        await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-        await page.getByLabel("Password").fill(`rotated-header-${attempt}`);
-        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+        await page.getByLabel("密码").fill(`rotated-header-${attempt}`);
+        await page.getByRole("button", { name: "登录管理后台" }).click();
         await expect(
           page.getByRole("alert").filter({ hasText: genericLoginError }),
         ).toBeVisible();
@@ -251,9 +251,9 @@ test.describe("custom single-admin auth boundary", () => {
         "x-forwarded-for": "203.0.113.25",
       });
       await page.goto("/admin/login");
-      await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-      await page.getByRole("button", { name: "Sign in to Admin" }).click();
+      await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+      await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+      await page.getByRole("button", { name: "登录管理后台" }).click();
 
       await expect(
         page.getByRole("alert").filter({ hasText: genericLoginError }),
@@ -286,12 +286,12 @@ test.describe("custom single-admin auth boundary", () => {
       await Promise.all(
         pages.map(async (attemptPage, attempt) => {
           await attemptPage.goto("/admin/login");
-          await attemptPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
+          await attemptPage.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
           await attemptPage
-            .getByLabel("Password")
+            .getByLabel("密码")
             .fill(`concurrent-wrong-${attempt}`);
           await attemptPage
-            .getByRole("button", { name: "Sign in to Admin" })
+            .getByRole("button", { name: "登录管理后台" })
             .click();
           await expect(
             attemptPage
@@ -303,12 +303,12 @@ test.describe("custom single-admin auth boundary", () => {
 
       const verificationPage = await context.newPage();
       await verificationPage.goto("/admin/login");
-      await verificationPage.getByLabel("Email").fill(env.ADMIN_EMAIL);
+      await verificationPage.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
       await verificationPage
-        .getByLabel("Password")
+        .getByLabel("密码")
         .fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
       await verificationPage
-        .getByRole("button", { name: "Sign in to Admin" })
+        .getByRole("button", { name: "登录管理后台" })
         .click();
 
       await expect(
@@ -335,19 +335,19 @@ test.describe("custom single-admin auth boundary", () => {
       for (let attempt = 0; attempt < 5; attempt += 1) {
         await page.goto("/admin/login");
         await page
-          .getByLabel("Email")
+          .getByLabel("邮箱")
           .fill(`not-admin-${attempt}@example.com`);
-        await page.getByLabel("Password").fill(`rotated-email-${attempt}`);
-        await page.getByRole("button", { name: "Sign in to Admin" }).click();
+        await page.getByLabel("密码").fill(`rotated-email-${attempt}`);
+        await page.getByRole("button", { name: "登录管理后台" }).click();
         await expect(
           page.getByRole("alert").filter({ hasText: genericLoginError }),
         ).toBeVisible();
       }
 
       await page.goto("/admin/login");
-      await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-      await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-      await page.getByRole("button", { name: "Sign in to Admin" }).click();
+      await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+      await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+      await page.getByRole("button", { name: "登录管理后台" }).click();
 
       await expect(
         page.getByRole("alert").filter({ hasText: genericLoginError }),
@@ -413,17 +413,17 @@ test.describe("custom single-admin auth boundary", () => {
     const env = getRequiredSuccessfulLoginEnv();
 
     await page.goto("/admin/login");
-    await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
-    await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
-    await page.getByRole("button", { name: "Sign in to Admin" }).click();
+    await page.getByLabel("邮箱").fill(env.ADMIN_EMAIL);
+    await page.getByLabel("密码").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "登录管理后台" }).click();
 
     await page.waitForURL("**/admin");
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
     await expect(page.getByText(protectedShellCopy)).toBeVisible();
-    await expect(page.getByRole("link", { name: "New article" })).toBeVisible();
-    await expect(page.getByText("Drafts")).toBeVisible();
-    await expect(page.getByText("Recently edited")).toBeVisible();
+    await expect(page.getByRole("link", { name: "新建文章" })).toBeVisible();
+    await expect(page.getByText("草稿")).toBeVisible();
+    await expect(page.getByText("最近编辑")).toBeVisible();
 
     const adminCookie = (await page.context().cookies()).find(
       (cookie) => cookie.name === "admin_session",
@@ -431,7 +431,7 @@ test.describe("custom single-admin auth boundary", () => {
     expect(adminCookie?.httpOnly).toBe(true);
     expect(adminCookie?.sameSite).toBe("Lax");
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "退出登录" }).click();
     await page.waitForURL("**/admin/login");
     await expect(page).toHaveURL(/\/admin\/login$/);
     await expect(page.getByText(protectedShellCopy)).toHaveCount(0);
