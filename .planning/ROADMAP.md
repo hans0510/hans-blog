@@ -112,9 +112,16 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
+**Wave 1**
 
 - [ ] 03-01: Build admin post list and article form with create, edit, delete, and draft save.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 03-02: Integrate Markdown editor, preview styling, validation, and safe Markdown rendering utilities.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 03-03: Add tag/category/series assignment and series ordering in the admin workflow.
 
 ### Phase 4: Public Content Library

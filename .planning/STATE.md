@@ -4,11 +4,11 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 3
 current_phase_name: Markdown Authoring Workflow
-status: not_started
-stopped_at: Phase 3 UI-SPEC approved
-last_updated: "2026-07-06T01:48:05.560Z"
-last_activity: 2026-07-03
-last_activity_desc: Phase 02 complete, transitioned to Phase 3
+status: executing
+stopped_at: Phase 3 planned
+last_updated: "2026-07-06T10:16:19+08:00"
+last_activity: 2026-07-06
+last_activity_desc: Phase 3 planned; ready to execute
 progress:
   total_phases: 5
   completed_phases: 2
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 3 — Markdown Authoring Workflow
-Plan: Not started
-Status: Not started — ready for planning
-Last activity: 2026-07-03 — Phase 02 complete, transitioned to Phase 3
+Plan: 3 plans ready
+Status: Ready to execute
+Last activity: 2026-07-06 — Phase 3 planned; ready to execute
 
 Overall progress: [████░░░░░░] 40%
 
