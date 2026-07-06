@@ -434,8 +434,8 @@ test.describe("admin authoring workflow", () => {
     await expect(
       preview.getByRole("link", { name: "safe link" }),
     ).toHaveAttribute("href", "https://example.com/docs");
-    await expect(preview.getByText("unordered item")).toBeVisible();
-    await expect(preview.getByText("ordered item")).toBeVisible();
+    await expect(preview.getByText("unordered item", { exact: true })).toBeVisible();
+    await expect(preview.getByText("ordered item", { exact: true })).toBeVisible();
     await expect(preview.locator("table")).toBeVisible();
     await expect(preview.locator("code").filter({ hasText: "inlineCode" })).toBeVisible();
     await expect(

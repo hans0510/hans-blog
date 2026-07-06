@@ -1,0 +1,31 @@
+export const markdownPreviewAllowedElements = [
+  "a",
+  "blockquote",
+  "code",
+  "em",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "li",
+  "ol",
+  "p",
+  "pre",
+  "strong",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "ul",
+] as const;
+
+export const markdownPreviewDisallowedRawHtmlPolicy = {
+  skipHtml: true,
+  rehypeRaw: false,
+  rawHtmlInjection: false,
+} as const;

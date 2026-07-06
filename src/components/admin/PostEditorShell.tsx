@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Save, SquarePen } from "lucide-react";
 
+import { MarkdownPreview } from "@/components/markdown/MarkdownPreview";
 import type { AdminPostEditorPost } from "@/lib/admin/post-queries";
 
 type PostEditorShellProps = {
@@ -124,11 +125,6 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
   const [errors, setErrors] = useState<DraftFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
-
-  const previewLines = useMemo(
-    () => form.bodyMarkdown.split("\n").filter((line) => line.trim()),
-    [form.bodyMarkdown],
-  );
 
   function updateForm(patch: Partial<DraftFormState>) {
     setForm((current) => ({
@@ -339,19 +335,7 @@ export function PostEditorShell({ mode, post }: PostEditorShellProps) {
               <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
                 preview
               </p>
-              {previewLines.length > 0 ? (
-                <div className="mt-4 space-y-3 text-[16px] leading-[1.65] text-lab-text-muted">
-                  {previewLines.map((line, index) => (
-                    <p key={`${line}-${index}`} className="break-words">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-4 text-[16px] leading-[1.5] text-lab-muted">
-                  Preview appears as you write.
-                </p>
-              )}
+              <MarkdownPreview markdown={form.bodyMarkdown} />
             </section>
           </div>
         </section>
