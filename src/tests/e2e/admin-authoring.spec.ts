@@ -1,0 +1,378 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test, type Page } from "@playwright/test";
+import nextEnv from "@next/env";
+
+const sameOriginHeaders = {
+  Origin: "http://127.0.0.1:3000",
+};
+
+const requiredAuthoringEnv = [
+  "ADMIN_EMAIL",
+  "PLAYWRIGHT_ADMIN_PASSWORD",
+  "DATABASE_URL",
+] as const;
+
+type RequiredAuthoringEnv = (typeof requiredAuthoringEnv)[number];
+
+type SeedPostInput = {
+  title: string;
+  slug: string;
+  excerpt?: string;
+  bodyMarkdown?: string;
+  updatedAt?: Date;
+};
+
+function loadLocalEnvFile() {
+  nextEnv.loadEnvConfig(process.cwd());
+}
+
+function getRequiredAuthoringEnv() {
+  loadLocalEnvFile();
+
+  return Object.fromEntries(
+    requiredAuthoringEnv.map((key) => {
+      const value = process.env[key];
+      expect(
+        value,
+        `${key} must be set in ignored .env.local before admin authoring tests run`,
+      ).toBeTruthy();
+
+      return [key, value as string];
+    }),
+  ) as Record<RequiredAuthoringEnv, string>;
+}
+
+async function signInAdmin(page: Page) {
+  const env = getRequiredAuthoringEnv();
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(env.ADMIN_EMAIL);
+  await page.getByLabel("Password").fill(env.PLAYWRIGHT_ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Sign in to Admin" }).click();
+  await page.waitForURL("**/admin");
+
+  return env;
+}
+
+async function cleanupPhase3Posts() {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.post.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-3-",
+        },
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function seedPhase3Post({
+  title,
+  slug,
+  excerpt = "",
+  bodyMarkdown = "# Seeded draft",
+  updatedAt,
+}: SeedPostInput) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.create({
+      data: {
+        title,
+        slug,
+        excerpt,
+        bodyMarkdown,
+        status: "DRAFT",
+        updatedAt,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findPhase3PostBySlug(slug: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { slug },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findPhase3PostById(id: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { id },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+function extractFunctionBody(source: string, functionName: string) {
+  const start = source.indexOf(functionName);
+  expect(start, `${functionName} should be defined`).toBeGreaterThanOrEqual(0);
+
+  const open = source.indexOf("{", start);
+  expect(open, `${functionName} should have a function body`).toBeGreaterThan(
+    -1,
+  );
+
+  let depth = 0;
+  for (let index = open; index < source.length; index += 1) {
+    const character = source[index];
+
+    if (character === "{") {
+      depth += 1;
+    }
+
+    if (character === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return source.slice(open + 1, index);
+      }
+    }
+  }
+
+  throw new Error(`${functionName} should have a balanced function body`);
+}
+
+async function fillDraftEditor(
+  page: Page,
+  {
+    title,
+    slug,
+    excerpt,
+    coverImage,
+    bodyMarkdown,
+  }: {
+    title: string;
+    slug?: string;
+    excerpt?: string;
+    coverImage?: string;
+    bodyMarkdown: string;
+  },
+) {
+  await page.getByLabel("Title").fill(title);
+
+  if (slug) {
+    await page.getByLabel("Slug").fill(slug);
+  }
+
+  if (excerpt !== undefined) {
+    await page.getByLabel("Excerpt").fill(excerpt);
+  }
+
+  if (coverImage !== undefined) {
+    await page.getByLabel("Cover image URL").fill(coverImage);
+  }
+
+  await page.getByLabel("Markdown body").fill(bodyMarkdown);
+}
+
+test.describe("admin authoring workflow", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test.beforeAll(async () => {
+    getRequiredAuthoringEnv();
+    await cleanupPhase3Posts();
+  });
+
+  test.afterAll(async () => {
+    await cleanupPhase3Posts();
+  });
+
+  test("keeps draft mutation input lazy and guard-first", () => {
+    const dispatcher = readFileSync(
+      "src/lib/admin/post-mutations.ts",
+      "utf8",
+    );
+    const dispatcherBody = extractFunctionBody(
+      dispatcher,
+      "runGuardedPostMutation",
+    )
+      .replace(/\/\/.*$/gm, "")
+      .trim();
+    const firstExecutableStatement =
+      dispatcherBody
+        .split("\n")
+        .map((line) => line.trim())
+        .find(Boolean) ?? "";
+
+    expect(firstExecutableStatement).toMatch(
+      /^(await\s+requireAdmin\(\)|(?:const|let)\s+\w+\s*=\s*await\s+requireAdmin\(\))/,
+    );
+
+    const guardOffset = dispatcherBody.indexOf("requireAdmin");
+    expect(guardOffset).toBeGreaterThanOrEqual(0);
+    const beforeGuard = dispatcherBody.slice(0, guardOffset);
+    expect(beforeGuard).not.toMatch(
+      /request\.|\.json\(|formData\(|z\.|prisma\.post/,
+    );
+
+    const route = readFileSync(
+      "src/app/api/admin/posts/[operation]/route.ts",
+      "utf8",
+    );
+    const postStart = route.indexOf("POST");
+    expect(postStart, "POST route handler should be defined").toBeGreaterThan(
+      -1,
+    );
+    const postBody = route.slice(postStart).replace(/\s+/g, " ");
+    const lazyReadCall = "runGuardedPostMutation(operation, () => request.json())";
+
+    expect(postBody).toContain(lazyReadCall);
+    expect(postBody.replace(lazyReadCall, "")).not.toMatch(
+      /request\.json|formData|prisma\.post/,
+    );
+  });
+
+  test("renders the writing dashboard for an authenticated admin", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+
+    await expect(
+      page.getByRole("heading", { name: "Writing Console" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "New article" })).toBeVisible();
+    await expect(page.getByText("最近编辑的草稿和技术笔记都在这里。")).toBeVisible();
+    await expect(page.getByText("Recent edits")).toBeVisible();
+    await expect(page.getByText("Draft queue")).toBeVisible();
+    await expect(page.getByText("Drafts")).toBeVisible();
+    await expect(page.getByText("Categories")).toBeVisible();
+    await expect(page.getByText("Tags")).toBeVisible();
+    await expect(page.getByText("Series")).toBeVisible();
+    await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
+  });
+
+  test("creates, edits, lists, and hard-deletes a draft", async ({ page }) => {
+    await seedPhase3Post({
+      title: "Phase 3 Older Draft",
+      slug: "phase-3-older-draft",
+      excerpt: "Older draft for sort proof.",
+      updatedAt: new Date(Date.now() - 86_400_000),
+    });
+    await signInAdmin(page);
+
+    await page.getByRole("link", { name: "New article" }).click();
+    await expect(page).toHaveURL(/\/admin\/posts\/new$/);
+    await fillDraftEditor(page, {
+      title: "Phase 3 Draft Smoke",
+      excerpt: "A small draft created by the Phase 3 authoring test.",
+      coverImage: "https://example.com/phase-3-cover.png",
+      bodyMarkdown: "# Draft Smoke\n\nAuthoring body.",
+    });
+    await expect(page.getByLabel("Slug")).toHaveValue("phase-3-draft-smoke");
+    await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved")).toBeVisible();
+
+    const createdPost = await findPhase3PostBySlug("phase-3-draft-smoke");
+    expect(createdPost).toMatchObject({
+      title: "Phase 3 Draft Smoke",
+      status: "DRAFT",
+    });
+    expect(createdPost?.coverImage).toBe(
+      "https://example.com/phase-3-cover.png",
+    );
+
+    await page.goto("/admin/posts");
+    const listedTitles = await page
+      .getByTestId("admin-post-title")
+      .allTextContents();
+    expect(listedTitles.indexOf("Phase 3 Draft Smoke")).toBeGreaterThanOrEqual(
+      0,
+    );
+    expect(listedTitles.indexOf("Phase 3 Older Draft")).toBeGreaterThanOrEqual(
+      0,
+    );
+    expect(listedTitles.indexOf("Phase 3 Draft Smoke")).toBeLessThan(
+      listedTitles.indexOf("Phase 3 Older Draft"),
+    );
+
+    await page
+      .getByTestId(`post-row-${createdPost?.id}`)
+      .getByRole("link", { name: "Edit" })
+      .click();
+    await fillDraftEditor(page, {
+      title: "Phase 3 Draft Smoke Edited",
+      slug: "phase-3-draft-smoke-edited",
+      excerpt: "Edited draft excerpt.",
+      bodyMarkdown: "# Draft Smoke Edited\n\nEdited authoring body.",
+    });
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved")).toBeVisible();
+
+    const editedPost = await findPhase3PostBySlug(
+      "phase-3-draft-smoke-edited",
+    );
+    expect(editedPost).toMatchObject({
+      title: "Phase 3 Draft Smoke Edited",
+      bodyMarkdown: "# Draft Smoke Edited\n\nEdited authoring body.",
+      status: "DRAFT",
+    });
+
+    await page.goto("/admin/posts");
+    await page
+      .getByTestId(`post-row-${editedPost?.id}`)
+      .getByRole("button", { name: "Delete" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Delete article?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(
+      'This permanently deletes "Phase 3 Draft Smoke Edited". This cannot be undone.',
+    );
+    await dialog.getByRole("button", { name: "Delete article" }).click();
+    await expect(page.getByText("Phase 3 Draft Smoke Edited")).toHaveCount(0);
+    await expect(
+      page.request.post("/api/admin/posts/publish", {
+        headers: sameOriginHeaders,
+        data: { id: "phase-3-noop" },
+      }),
+    ).resolves.toBeOK();
+
+    expect(await findPhase3PostById(editedPost?.id ?? "")).toBeNull();
+  });
+
+  test("shows validation and duplicate slug errors", async ({ page }) => {
+    await seedPhase3Post({
+      title: "Phase 3 Duplicate Existing",
+      slug: "phase-3-duplicate",
+    });
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Title is required.")).toBeVisible();
+    await expect(page.getByText("Markdown body is required.")).toBeVisible();
+
+    await fillDraftEditor(page, {
+      title: "Phase 3 Invalid Slug",
+      slug: "Invalid Slug!",
+      bodyMarkdown: "# Invalid slug body",
+    });
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(
+      page.getByText("Use lowercase letters, numbers, and hyphens only."),
+    ).toBeVisible();
+
+    await page.getByLabel("Slug").fill("phase-3-duplicate");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(
+      page.getByText("This slug is already used by another note."),
+    ).toBeVisible();
+  });
+});
