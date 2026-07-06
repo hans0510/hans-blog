@@ -181,6 +181,24 @@ async function fillDraftEditor(
   await page.getByLabel("Markdown body").fill(bodyMarkdown);
 }
 
+async function showPreviewPane(page: Page) {
+  const viewport = page.viewportSize();
+
+  if (viewport && viewport.width < 1024) {
+    await page.getByRole("button", { name: "Preview" }).click();
+  }
+}
+
+async function assertNoHorizontalOverflow(page: Page) {
+  const hasHorizontalOverflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+
+  expect(hasHorizontalOverflow).toBe(false);
+}
+
 test.describe("admin authoring workflow", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -374,5 +392,62 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByText("This slug is already used by another note."),
     ).toBeVisible();
+  });
+
+  test("renders safe Markdown preview without raw HTML execution or page overflow", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    await fillDraftEditor(page, {
+      title: "Phase 3 Preview Fixture",
+      bodyMarkdown: [
+        "# Phase 3 Preview Fixture",
+        "",
+        "[safe link](https://example.com/docs)",
+        "",
+        "- unordered item",
+        "- another unordered item",
+        "",
+        "1. ordered item",
+        "2. another ordered item",
+        "",
+        "| Key | Value |",
+        "| --- | --- |",
+        "| phase | 03-02-preview-overflow-proof-with-a-long-table-cell |",
+        "",
+        "`inlineCode`",
+        "",
+        "```ts",
+        'const veryLongPhase3Identifier = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz";',
+        "```",
+        "",
+        '<script>window.__phase3_xss = true</script><strong>raw-html-fixture</strong>',
+      ].join("\n"),
+    });
+    await showPreviewPane(page);
+
+    const preview = page.getByLabel("Markdown preview");
+    await expect(
+      preview.getByRole("heading", { name: "Phase 3 Preview Fixture" }),
+    ).toBeVisible();
+    await expect(
+      preview.getByRole("link", { name: "safe link" }),
+    ).toHaveAttribute("href", "https://example.com/docs");
+    await expect(preview.getByText("unordered item")).toBeVisible();
+    await expect(preview.getByText("ordered item")).toBeVisible();
+    await expect(preview.locator("table")).toBeVisible();
+    await expect(preview.locator("code").filter({ hasText: "inlineCode" })).toBeVisible();
+    await expect(
+      preview.locator("pre code").filter({
+        hasText: "veryLongPhase3Identifier",
+      }),
+    ).toBeVisible();
+    await expect(preview.locator("script")).toHaveCount(0);
+    await expect(preview.locator("strong").filter({ hasText: "raw-html-fixture" })).toHaveCount(0);
+    await expect(
+      page.evaluate(() => Reflect.get(window, "__phase3_xss")),
+    ).resolves.toBeUndefined();
+    await assertNoHorizontalOverflow(page);
   });
 });
