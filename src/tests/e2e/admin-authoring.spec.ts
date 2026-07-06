@@ -26,6 +26,8 @@ type SeedPostInput = {
   slug: string;
   excerpt?: string;
   bodyMarkdown?: string;
+  seriesId?: string;
+  seriesOrder?: number;
   updatedAt?: Date;
 };
 
@@ -72,6 +74,27 @@ async function cleanupPhase3Posts() {
         },
       },
     });
+    await prisma.category.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-3-",
+        },
+      },
+    });
+    await prisma.tag.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-3-",
+        },
+      },
+    });
+    await prisma.series.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-3-",
+        },
+      },
+    });
   } finally {
     await prisma.$disconnect();
   }
@@ -82,6 +105,8 @@ async function seedPhase3Post({
   slug,
   excerpt = "",
   bodyMarkdown = "# Seeded draft",
+  seriesId,
+  seriesOrder,
   updatedAt,
 }: SeedPostInput) {
   const { prisma } = await import("../../lib/db/prisma");
@@ -94,7 +119,49 @@ async function seedPhase3Post({
         excerpt,
         bodyMarkdown,
         status: "DRAFT",
+        seriesId,
+        seriesOrder,
         updatedAt,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function seedPhase3Category(name: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  try {
+    return await prisma.category.create({
+      data: {
+        name,
+        slug,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function seedPhase3Series(title: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+  const slug = title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  try {
+    return await prisma.series.create({
+      data: {
+        title,
+        slug,
       },
     });
   } finally {
@@ -108,6 +175,27 @@ async function findPhase3PostBySlug(slug: string) {
   try {
     return await prisma.post.findUnique({
       where: { slug },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findPhase3PostWithTaxonomyBySlug(slug: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        series: true,
+        tags: {
+          include: {
+            tag: true,
+          },
+        },
+      },
     });
   } finally {
     await prisma.$disconnect();
@@ -521,5 +609,130 @@ test.describe("admin authoring workflow", () => {
     ).toBeVisible();
     await expect(preview.getByText("Updated before save.")).toBeVisible();
     await expect(page.getByText("Draft saved")).toHaveCount(0);
+  });
+
+  test("creates and persists inline taxonomy and series metadata", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await fillDraftEditor(page, {
+      title: "Phase 3 Taxonomy Draft",
+      excerpt: "Draft with inline organization metadata.",
+      bodyMarkdown: "# Taxonomy Draft\n\nOrganized before publishing.",
+    });
+    await expect(page.getByLabel("Series order")).toHaveCount(0);
+    await page.getByLabel("New category").fill("Phase 3 Architecture");
+    await page.getByLabel("New tags").fill("Phase 3 Next.js, Phase 3 Prisma");
+    await page.getByLabel("New series").fill("Phase 3 Build Log");
+    await expect(page.getByLabel("Series order")).toBeVisible();
+    await page.getByLabel("Series order").fill("1");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved")).toBeVisible();
+
+    const createdPost = await findPhase3PostWithTaxonomyBySlug(
+      "phase-3-taxonomy-draft",
+    );
+    expect(createdPost?.category?.name).toBe("Phase 3 Architecture");
+    expect(createdPost?.series?.title).toBe("Phase 3 Build Log");
+    expect(createdPost?.seriesOrder).toBe(1);
+    expect(createdPost?.tags.map(({ tag }) => tag.name).sort()).toEqual([
+      "Phase 3 Next.js",
+      "Phase 3 Prisma",
+    ]);
+
+    await page.goto(`/admin/posts/${createdPost?.id}`);
+    await expect(page.getByLabel("Category")).toHaveValue(
+      createdPost?.categoryId ?? "",
+    );
+    await expect(page.getByText("Phase 3 Next.js")).toBeVisible();
+    await expect(page.getByText("Phase 3 Prisma")).toBeVisible();
+    await expect(page.getByLabel("Series")).toHaveValue(
+      createdPost?.seriesId ?? "",
+    );
+    await expect(page.getByLabel("Series order")).toHaveValue("1");
+
+    await page.goto("/admin");
+    await expect(
+      page.getByRole("link", { name: "Phase 3 Taxonomy Draft" }),
+    ).toBeVisible();
+    await expect(page.getByText("Phase 3 Architecture").first()).toBeVisible();
+    await expect(page.getByText("2 tags").first()).toBeVisible();
+    await expect(page.getByText("Phase 3 Build Log #1").first()).toBeVisible();
+
+    await page.goto("/admin/posts");
+    const row = page.getByTestId(`post-row-${createdPost?.id}`);
+    await expect(row.getByText("Phase 3 Architecture")).toBeVisible();
+    await expect(row.getByText("2 tags")).toBeVisible();
+    await expect(row.getByText("Phase 3 Build Log #1")).toBeVisible();
+  });
+
+  test("shows duplicate taxonomy and series order errors without erasing the body", async ({
+    page,
+  }) => {
+    await seedPhase3Category("Phase 3 Duplicate Category");
+    const orderedSeries = await seedPhase3Series("Phase 3 Ordered Series");
+    await seedPhase3Post({
+      title: "Phase 3 Ordered Slot",
+      slug: "phase-3-ordered-slot",
+      bodyMarkdown: "# Existing ordered draft",
+      seriesId: orderedSeries.id,
+      seriesOrder: 1,
+    });
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await fillDraftEditor(page, {
+      title: "Phase 3 Conflict Draft",
+      bodyMarkdown: "# Conflict Body\n\nThis body must stay in the editor.",
+    });
+    await page.getByLabel("New category").fill("Phase 3 Duplicate Category");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(
+      page.getByText("Category already exists. Select it instead."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Markdown body")).toHaveValue(
+      "# Conflict Body\n\nThis body must stay in the editor.",
+    );
+
+    await page.getByLabel("New category").fill("");
+    await page.getByLabel("Series").selectOption(orderedSeries.id);
+    await expect(page.getByLabel("Series order")).toBeVisible();
+    await page.getByLabel("Series order").fill("1");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(
+      page.getByText("Series order is already used in this series."),
+    ).toBeVisible();
+    await expect(page.getByLabel("Markdown body")).toHaveValue(
+      "# Conflict Body\n\nThis body must stay in the editor.",
+    );
+  });
+
+  test("does not add standalone taxonomy management routes", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+
+    for (const route of ["/admin/categories", "/admin/tags", "/admin/series"]) {
+      const response = await page.goto(route);
+      expect(response?.status(), `${route} should stay out of Phase 3`).toBe(
+        404,
+      );
+    }
+
+    const sourceFiles = [
+      ...collectSourceFiles("src/app"),
+      ...collectSourceFiles("src/components"),
+    ];
+    const standaloneTaxonomyFiles = sourceFiles
+      .filter((file) =>
+        /\/admin\/(categories|tags|series)|admin\/categories|admin\/tags|admin\/series/.test(
+          readFileSync(file, "utf8"),
+        ),
+      )
+      .map((file) => file.replaceAll("\\", "/"));
+
+    expect(standaloneTaxonomyFiles).toEqual([]);
   });
 });
