@@ -1,4 +1,10 @@
-import { readFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
+import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 import nextEnv from "@next/env";
@@ -197,6 +203,23 @@ async function assertNoHorizontalOverflow(page: Page) {
   );
 
   expect(hasHorizontalOverflow).toBe(false);
+}
+
+function collectSourceFiles(directory: string): string[] {
+  if (!existsSync(directory)) {
+    return [];
+  }
+
+  return readdirSync(directory).flatMap((entry) => {
+    const pathname = join(directory, entry);
+    const stats = statSync(pathname);
+
+    if (stats.isDirectory()) {
+      return collectSourceFiles(pathname);
+    }
+
+    return /\.(ts|tsx|css)$/.test(pathname) ? [pathname] : [];
+  });
 }
 
 test.describe("admin authoring workflow", () => {
@@ -449,5 +472,54 @@ test.describe("admin authoring workflow", () => {
       page.evaluate(() => Reflect.get(window, "__phase3_xss")),
     ).resolves.toBeUndefined();
     await assertNoHorizontalOverflow(page);
+  });
+
+  test("keeps the UIW Markdown editor import isolated to the admin editor client", () => {
+    const sourceFiles = collectSourceFiles("src").filter(
+      (file) => !file.replaceAll("\\", "/").startsWith("src/tests/"),
+    );
+    const editorImportFiles = sourceFiles
+      .filter((file) =>
+        readFileSync(file, "utf8").includes("@uiw/react-md-editor"),
+      )
+      .map((file) => file.replaceAll("\\", "/"));
+
+    expect(editorImportFiles).toEqual([
+      "src/components/admin/MarkdownEditorClient.tsx",
+    ]);
+
+    const publicReachableFiles = [
+      ...collectSourceFiles("src/app/(public)"),
+      ...collectSourceFiles("src/components/public"),
+      ...collectSourceFiles("src/components/markdown"),
+    ];
+
+    for (const file of publicReachableFiles) {
+      const source = readFileSync(file, "utf8");
+      expect(source, `${file} must not import admin editor code`).not.toMatch(
+        /@uiw\/react-md-editor|@uiw\/react-md-editor\/.*\.css/,
+      );
+    }
+  });
+
+  test("uses the admin Markdown editor and updates preview before saving", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await expect(page.getByTestId("markdown-editor-client")).toBeVisible();
+    await page.getByLabel("Title").fill("Phase 3 Live Editor");
+    await page
+      .getByLabel("Markdown body")
+      .fill("# Live Preview Check\n\nUpdated before save.");
+    await showPreviewPane(page);
+
+    const preview = page.getByLabel("Markdown preview");
+    await expect(
+      preview.getByRole("heading", { name: "Live Preview Check" }),
+    ).toBeVisible();
+    await expect(preview.getByText("Updated before save.")).toBeVisible();
+    await expect(page.getByText("Draft saved")).toHaveCount(0);
   });
 });
