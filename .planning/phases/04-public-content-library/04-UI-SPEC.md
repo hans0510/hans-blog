@@ -1,10 +1,11 @@
 ---
 phase: 04
 slug: public-content-library
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-07-06
+reviewed_at: 2026-07-06T16:41:42+08:00
 ---
 
 # Phase 04 - UI Design Contract
@@ -199,6 +200,7 @@ Tone rules:
 ### `/notes`
 
 - Use an information-dense list, not a decorative card wall.
+- Primary visual anchor on `/notes` is the page H1 followed by the first dense published-note row; visual blocks support scanning and must not compete with article titles.
 - Each item shows title, excerpt, tags, category, publish date, reading time, and cover/technical-lab visual treatment.
 - If no cover image exists, render a stable CSS technical-lab visual block with grid/trace treatment and `8px` radius.
 - Desktop may use a two-column rhythm only if excerpts and metadata remain scannable; default recommendation is a single-column dense list with optional thumbnail/visual block.
@@ -346,11 +348,11 @@ Verification targets: `320px`, `390px`, `768px`, `1024px`, and `1440px`. No publ
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved

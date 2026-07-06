@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 4
 current_phase_name: Public Content Library
 status: ready_for_planning
-stopped_at: Phase 4 context gathered; ready for Phase 4 planning
-last_updated: "2026-07-06T16:29:13+08:00"
+stopped_at: Phase 4 UI-SPEC approved; ready for Phase 4 planning
+last_updated: "2026-07-06T16:41:42+08:00"
 last_activity: 2026-07-06
-last_activity_desc: Captured Phase 4 public content library context
+last_activity_desc: Captured Phase 4 UI design contract
 progress:
   total_phases: 5
   completed_phases: 3
@@ -137,6 +137,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-06T16:29:13+08:00
-Stopped at: Phase 4 context gathered; ready for Phase 4 planning
-Resume file: .planning/phases/04-public-content-library/04-CONTEXT.md
+Last session: 2026-07-06T16:41:42+08:00
+Stopped at: Phase 4 UI-SPEC approved; ready for Phase 4 planning
+Resume file: .planning/phases/04-public-content-library/04-UI-SPEC.md
