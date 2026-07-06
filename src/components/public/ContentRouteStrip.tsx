@@ -25,13 +25,13 @@ export function ContentRouteStrip() {
       <div className="mx-auto grid w-full max-w-[1120px] gap-6 lg:grid-cols-[280px_1fr]">
         <div>
           <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
-            content routes
+            内容入口
           </p>
           <h2
             id="lab-index-heading"
             className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text"
           >
-            Lab Index
+            实验室索引
           </h2>
           <p
             className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"

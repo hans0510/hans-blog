@@ -143,7 +143,7 @@ test.describe("homepage visual foundation @visual-effects", () => {
 
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Hans' Tech Lab" }),
+      page.getByRole("heading", { level: 1, name: "Hans 的技术实验室" }),
     ).toBeVisible();
     await expect(page.locator("[data-lab-background='homepage']")).toBeVisible();
     await expect(page.locator("[data-lab-static='true']")).toBeVisible();

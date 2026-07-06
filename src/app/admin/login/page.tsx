@@ -36,7 +36,7 @@ export default async function AdminLoginPage({
           <div>
             <p className="flex items-center gap-2 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-              <span>Hans&apos; Tech Lab</span>
+              <span lang="zh-Hans">Hans 的技术实验室</span>
             </p>
             <p
               className="mt-2 text-[14px] font-normal leading-[1.4] text-lab-text-muted"
@@ -49,7 +49,7 @@ export default async function AdminLoginPage({
         </div>
 
         <h1 className="mt-8 text-[28px] font-semibold leading-[1.2] text-lab-text">
-          Admin Access
+          管理员登录
         </h1>
         <p
           className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
@@ -72,7 +72,7 @@ export default async function AdminLoginPage({
           href="/"
           className="mt-6 inline-flex min-h-11 items-center rounded-lab border border-transparent text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
         >
-          Back to Lab Index
+          返回实验室首页
         </Link>
       </section>
     </main>

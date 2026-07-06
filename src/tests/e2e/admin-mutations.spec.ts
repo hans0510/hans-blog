@@ -3,7 +3,7 @@ import nextEnv from "@next/env";
 import { readFileSync } from "node:fs";
 
 const unauthorizedMutationError =
-  "Unauthorized admin request. Sign in and try again.";
+  "未登录管理员，请先登录后重试。";
 const sameOriginHeaders = {
   Origin: "http://127.0.0.1:3000",
 };

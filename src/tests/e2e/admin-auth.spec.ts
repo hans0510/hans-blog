@@ -136,9 +136,9 @@ test.describe("custom single-admin auth boundary", () => {
 
     await expect(page).toHaveURL(/\/admin\/login$/);
     await expect(page.getByText(protectedShellCopy)).toHaveCount(0);
-    await expect(page.getByText("Data model")).toHaveCount(0);
-    await expect(page.getByText("Admin session")).toHaveCount(0);
-    await expect(page.getByText("Mutation guards")).toHaveCount(0);
+    await expect(page.getByText("数据模型")).toHaveCount(0);
+    await expect(page.getByText("管理员会话")).toHaveCount(0);
+    await expect(page.getByText("写入保护")).toHaveCount(0);
   });
 
   test("redirects expired admin sessions without a server render failure", async ({
@@ -422,8 +422,13 @@ test.describe("custom single-admin auth boundary", () => {
     await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
     await expect(page.getByText(protectedShellCopy)).toBeVisible();
     await expect(page.getByRole("link", { name: "新建文章" })).toBeVisible();
-    await expect(page.getByText("草稿")).toBeVisible();
-    await expect(page.getByText("最近编辑")).toBeVisible();
+    const metrics = page.getByRole("region", { name: "管理内容指标" });
+    await expect(
+      metrics.getByRole("heading", { name: "草稿", exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByRole("heading", { name: "最近编辑", exact: true }),
+    ).toBeVisible();
 
     const adminCookie = (await page.context().cookies()).find(
       (cookie) => cookie.name === "admin_session",

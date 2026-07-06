@@ -13,13 +13,13 @@ function formatResult(result: ProbeResult | null, fallback: string) {
     return fallback;
   }
 
-  return `status=${result.status} count=${result.count} updatedAt=${result.updatedAt}`;
+  return `状态=${result.status} 次数=${result.count} 更新时间=${result.updatedAt}`;
 }
 
 export function SkeletonProbeClient() {
   const [result, setResult] = useState<ProbeResult | null>(null);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("Reading probe...");
+  const [message, setMessage] = useState("正在读取探针...");
 
   useEffect(() => {
     let active = true;
@@ -38,11 +38,11 @@ export function SkeletonProbeClient() {
         const data = (await response.json()) as ProbeResult;
         if (active) {
           setResult(data);
-          setMessage("Probe ready");
+          setMessage("探针已就绪");
         }
       } catch {
         if (active) {
-          setMessage("Probe read failed");
+          setMessage("探针读取失败");
         }
       }
     }
@@ -56,7 +56,7 @@ export function SkeletonProbeClient() {
 
   async function writeProbe() {
     setPending(true);
-    setMessage("Writing probe...");
+    setMessage("正在写入探针...");
 
     try {
       const response = await fetch("/api/skeleton-probe", {
@@ -70,9 +70,9 @@ export function SkeletonProbeClient() {
 
       const data = (await response.json()) as ProbeResult;
       setResult(data);
-      setMessage("Probe write persisted");
+      setMessage("探针写入已保存");
     } catch {
-      setMessage("Probe write failed");
+      setMessage("探针写入失败");
     } finally {
       setPending(false);
     }
@@ -86,7 +86,7 @@ export function SkeletonProbeClient() {
         disabled={pending}
         className="min-h-11 self-start rounded-lab border border-[var(--lab-border-active)] px-4 py-2 text-[16px] leading-[1.5] text-lab-text transition-colors hover:bg-lab-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent disabled:cursor-not-allowed disabled:border-[var(--lab-border-hairline)] disabled:text-lab-muted"
       >
-        Write probe
+        写入探针
       </button>
       <p
         data-testid="skeleton-probe-result"

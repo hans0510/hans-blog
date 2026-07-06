@@ -76,28 +76,50 @@ async function cleanupPhase3Posts() {
     });
     await prisma.category.deleteMany({
       where: {
-        slug: {
-          startsWith: "phase-3-",
-        },
+        OR: [
+          { slug: { startsWith: "phase-3-" } },
+          { name: { startsWith: "第三阶段" } },
+        ],
       },
     });
     await prisma.tag.deleteMany({
       where: {
-        slug: {
-          startsWith: "phase-3-",
-        },
+        OR: [
+          { slug: { startsWith: "phase-3-" } },
+          { name: { startsWith: "第三阶段" } },
+        ],
       },
     });
     await prisma.series.deleteMany({
       where: {
-        slug: {
-          startsWith: "phase-3-",
-        },
+        OR: [
+          { slug: { startsWith: "phase-3-" } },
+          { title: { startsWith: "第三阶段" } },
+        ],
       },
     });
   } finally {
     await prisma.$disconnect();
   }
+}
+
+function slugifyFixtureName(value: string) {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (normalized) {
+    return normalized;
+  }
+
+  const fallback = Array.from(value.trim())
+    .map((character) => character.codePointAt(0)?.toString(36))
+    .filter(Boolean)
+    .join("-");
+
+  return fallback ? `u-${fallback}` : "";
 }
 
 async function seedPhase3Post({
@@ -131,11 +153,7 @@ async function seedPhase3Post({
 
 async function seedPhase3Category(name: string) {
   const { prisma } = await import("../../lib/db/prisma");
-  const slug = name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const slug = slugifyFixtureName(name);
 
   try {
     return await prisma.category.create({
@@ -151,11 +169,7 @@ async function seedPhase3Category(name: string) {
 
 async function seedPhase3Series(title: string) {
   const { prisma } = await import("../../lib/db/prisma");
-  const slug = title
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const slug = slugifyFixtureName(title);
 
   try {
     return await prisma.series.create({
@@ -272,7 +286,7 @@ async function fillDraftEditor(
     await page.getByLabel("封面图 URL").fill(coverImage);
   }
 
-  await page.getByLabel("正文").fill(bodyMarkdown);
+  await page.getByRole("textbox", { name: "正文" }).fill(bodyMarkdown);
 }
 
 async function showPreviewPane(page: Page) {
@@ -377,12 +391,23 @@ test.describe("admin authoring workflow", () => {
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "新建文章" })).toBeVisible();
     await expect(page.getByText("最近编辑的草稿和技术笔记都在这里。")).toBeVisible();
-    await expect(page.getByText("最近编辑")).toBeVisible();
-    await expect(page.getByText("草稿队列")).toBeVisible();
-    await expect(page.getByText("草稿")).toBeVisible();
-    await expect(page.getByText("分类")).toBeVisible();
-    await expect(page.getByText("标签")).toBeVisible();
-    await expect(page.getByText("系列")).toBeVisible();
+    const metrics = page.getByRole("region", { name: "管理内容指标" });
+    await expect(
+      metrics.getByRole("heading", { name: "最近编辑", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "草稿队列" })).toBeVisible();
+    await expect(
+      metrics.getByRole("heading", { name: "草稿", exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByRole("heading", { name: "分类", exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByRole("heading", { name: "标签", exact: true }),
+    ).toBeVisible();
+    await expect(
+      metrics.getByRole("heading", { name: "系列", exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
   });
 
@@ -399,6 +424,7 @@ test.describe("admin authoring workflow", () => {
     await expect(page).toHaveURL(/\/admin\/posts\/new$/);
     await fillDraftEditor(page, {
       title: "第三阶段草稿冒烟",
+      slug: "phase-3-draft-smoke",
       excerpt: "由第三阶段写作测试创建的小草稿。",
       coverImage: "https://example.com/phase-3-cover.png",
       bodyMarkdown: "# 草稿冒烟\n\n写作正文。",
@@ -601,7 +627,7 @@ test.describe("admin authoring workflow", () => {
     await expect(page.getByTestId("markdown-editor-client")).toBeVisible();
     await page.getByLabel("标题").fill("第三阶段实时编辑器");
     await page
-      .getByLabel("正文")
+      .getByRole("textbox", { name: "正文" })
       .fill("# 实时预览检查\n\n保存前已经更新。");
     await showPreviewPane(page);
 
@@ -621,6 +647,7 @@ test.describe("admin authoring workflow", () => {
 
     await fillDraftEditor(page, {
       title: "第三阶段分类草稿",
+      slug: "phase-3-taxonomy-draft",
       excerpt: "带有内联组织信息的草稿。",
       bodyMarkdown: "# 分类草稿\n\n发布前完成组织。",
     });
@@ -687,6 +714,7 @@ test.describe("admin authoring workflow", () => {
 
     await fillDraftEditor(page, {
       title: "第三阶段冲突草稿",
+      slug: "phase-3-conflict-draft",
       bodyMarkdown: "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     });
     await page.getByLabel("新建分类").fill("第三阶段重复分类");
@@ -694,7 +722,7 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByText("这个分类已存在，请直接选择。"),
     ).toBeVisible();
-    await expect(page.getByLabel("正文")).toHaveValue(
+    await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
       "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     );
 
@@ -708,7 +736,7 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByText("这个系列排序已被使用。"),
     ).toBeVisible();
-    await expect(page.getByLabel("正文")).toHaveValue(
+    await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
       "# 冲突正文\n\n这段正文必须保留在编辑器中。",
     );
   });

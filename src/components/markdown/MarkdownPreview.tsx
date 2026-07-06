@@ -38,7 +38,7 @@ export function MarkdownPreview({ markdown }: MarkdownPreviewProps) {
   if (!markdown.trim()) {
     return (
       <div className="lab-markdown-preview">
-        <p className="text-lab-muted">Preview appears as you write.</p>
+        <p className="text-lab-muted">预览会随着输入实时更新。</p>
       </div>
     );
   }

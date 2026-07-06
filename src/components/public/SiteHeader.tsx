@@ -25,13 +25,16 @@ export function SiteHeader() {
         <Link
           href="/"
           className="group flex min-w-0 items-center gap-3 rounded-lab focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-          aria-label={`${siteConfig.brand.en} home`}
+          aria-label="返回首页"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lab border border-[var(--lab-border-active)] bg-lab-surface text-lab-accent shadow-[0_0_28px_rgba(46,242,181,0.12)]">
             <Terminal size={20} aria-hidden="true" strokeWidth={1.8} />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[16px] font-semibold leading-[1.5] text-lab-text">
+            <span
+              className="block truncate text-[16px] font-semibold leading-[1.5] text-lab-text"
+              lang="zh-Hans"
+            >
               {siteConfig.brand.en}
             </span>
             <span
@@ -44,7 +47,7 @@ export function SiteHeader() {
         </Link>
 
         <div className="hidden items-center gap-3 md:flex">
-          <nav aria-label="Primary navigation">
+          <nav aria-label="主导航">
             <ul className="flex items-center gap-1">
               {contentRoutes.map((route) => {
                 const Icon = routeIcons[route.key];

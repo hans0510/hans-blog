@@ -155,10 +155,9 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     await expect(
       page.getByText(/记录技术笔记、系统草图和软件构建实验/),
     ).toBeVisible();
-    await expect(page.getByText(/技术笔记|系统草图|软件构建/)).toHaveAttribute(
-      "lang",
-      "zh-Hans",
-    );
+    await expect(
+      page.getByText("这里记录技术笔记、系统草图和软件构建实验。"),
+    ).toHaveAttribute("lang", "zh-Hans");
     await expect(
       page.getByText(/首页先呈现内容系统的真实入口/),
     ).toHaveAttribute("lang", "zh-Hans");

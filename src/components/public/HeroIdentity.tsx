@@ -15,11 +15,17 @@ export function HeroIdentity() {
             <span lang="zh-Hans">{siteConfig.hero.eyebrow}</span>
           </p>
 
-          <h1 className="mt-6 text-[40px] font-semibold leading-[1.1] text-lab-text">
+          <h1
+            className="mt-6 text-[40px] font-semibold leading-[1.1] text-lab-text"
+            lang="zh-Hans"
+          >
             {siteConfig.hero.title}
           </h1>
 
-          <p className="mt-6 max-w-[68ch] text-[16px] font-normal leading-[1.5] text-lab-text-muted">
+          <p
+            className="mt-6 max-w-[68ch] text-[16px] font-normal leading-[1.5] text-lab-text-muted"
+            lang="zh-Hans"
+          >
             {siteConfig.hero.description}
           </p>
           <p
@@ -50,7 +56,7 @@ export function HeroIdentity() {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab px-1 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent sm:px-3"
             >
               <Mail size={16} aria-hidden="true" strokeWidth={1.8} />
-              <span>Email {siteConfig.email}</span>
+              <span>邮箱 {siteConfig.email}</span>
             </a>
           </div>
         </div>

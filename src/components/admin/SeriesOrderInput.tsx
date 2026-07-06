@@ -20,7 +20,7 @@ export function SeriesOrderInput({
         className="flex items-center gap-2 text-[14px] leading-[1.4] text-lab-text-muted"
       >
         <ListOrdered aria-hidden="true" className="h-4 w-4 text-lab-accent" />
-        Series order
+        系列排序
       </label>
       <input
         id="post-series-order"

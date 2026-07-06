@@ -7,27 +7,24 @@ import { LabBackground } from "@/components/visual/LabBackground";
 
 const editorialModules = [
   {
-    title: "Notes",
-    label: "content module",
-    description:
-      "Technical writeups and implementation logs will collect focused notes from the lab workflow once publishing is connected.",
-    state: "content system pending",
+    title: "笔记",
+    label: "内容模块",
+    description: "发布能力接入后，这里会聚合技术写作、实现记录和踩坑复盘。",
+    state: "内容系统待接入",
     icon: BookOpenText,
   },
   {
-    title: "Series",
-    label: "content module",
-    description:
-      "Ordered deep dives will group related technical threads without inventing entries before the article model exists.",
-    state: "series model pending",
+    title: "系列",
+    label: "内容模块",
+    description: "同一主题下的技术线程会按顺序整理成专题，方便连续阅读。",
+    state: "系列模型待接入",
     icon: Layers,
   },
   {
-    title: "Archive",
-    label: "content module",
-    description:
-      "Chronological history will expose published notes by time after the backend supplies real publication records.",
-    state: "archive data pending",
+    title: "归档",
+    label: "内容模块",
+    description: "后端提供真实发布记录后，这里会按时间展示技术笔记历史。",
+    state: "归档数据待接入",
     icon: Archive,
   },
 ];
@@ -42,15 +39,15 @@ export default function Home() {
 
       <section
         className="px-4 py-16 sm:px-6 lg:px-8"
-        aria-label="Editorial content modules"
+        aria-label="内容模块"
       >
         <div className="mx-auto w-full max-w-[1120px]">
           <div className="max-w-[720px]">
             <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
-              editorial modules
+              内容模块
             </p>
             <h2 className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text">
-              Content Areas
+              内容区域
             </h2>
             <p
               className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"

@@ -42,7 +42,7 @@ type AdminPostSavedResult = {
   operation: "create" | "edit";
   status: "saved";
   adminEmail: string;
-  message: "Draft saved";
+  message: "草稿已保存";
   post: {
     id: string;
     title: string;
@@ -60,7 +60,7 @@ type AdminPostDeletedResult = {
   operation: "delete";
   status: "deleted";
   adminEmail: string;
-  message: "Draft deleted";
+  message: "草稿已删除";
   id: string;
 };
 
@@ -106,7 +106,7 @@ function savedResponse(
     operation,
     status: "saved",
     adminEmail,
-    message: "Draft saved",
+    message: "草稿已保存",
     post: {
       id: post.id,
       title: post.title,
@@ -126,7 +126,7 @@ async function readAdminPostInput(readInput: LazyInputReader) {
     return await readInput();
   } catch {
     throw new AdminPostValidationError({
-      form: "Invalid request body.",
+      form: "请求内容无效。",
     });
   }
 }
@@ -474,7 +474,7 @@ async function editDraftPost(input: unknown, adminEmail: string) {
   } catch (error) {
     if (isRecordWithCode(error) && error.code === "P2025") {
       throw new AdminPostValidationError({
-        id: "Post not found.",
+        id: "文章不存在。",
       });
     }
 
@@ -494,7 +494,7 @@ async function deleteDraftPost(input: unknown, adminEmail: string) {
   } catch (error) {
     if (isRecordWithCode(error) && error.code === "P2025") {
       throw new AdminPostValidationError({
-        id: "Post not found.",
+        id: "文章不存在。",
       });
     }
 
@@ -505,7 +505,7 @@ async function deleteDraftPost(input: unknown, adminEmail: string) {
     operation: "delete",
     status: "deleted",
     adminEmail,
-    message: "Draft deleted",
+    message: "草稿已删除",
     id: parsedInput.id,
   } satisfies AdminPostDeletedResult;
 }

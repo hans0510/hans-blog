@@ -30,7 +30,7 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
     });
 
     if (!response.ok) {
-      setError("Delete failed. Try again.");
+      setError("删除失败，请重试。");
       return;
     }
 
@@ -48,7 +48,7 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
         onClick={() => setOpen(true)}
       >
         <Trash2 aria-hidden="true" className="h-4 w-4" />
-        Delete
+        删除
       </button>
 
       {open ? (
@@ -64,18 +64,18 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
               <div className="min-w-0">
                 <p className="inline-flex min-h-9 items-center gap-2 rounded-lab border border-[rgba(255,107,107,0.32)] px-2.5 font-mono text-[13px] leading-[1.4] text-[#ff8a8a]">
                   <AlertTriangle aria-hidden="true" className="h-4 w-4" />
-                  destructive
+                  危险操作
                 </p>
                 <h2
                   id={titleId}
                   className="mt-4 text-[20px] font-semibold leading-[1.2] text-lab-text"
                 >
-                  Delete article?
+                  删除文章？
                 </h2>
               </div>
               <button
                 type="button"
-                aria-label="Cancel"
+                aria-label="取消"
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
                 onClick={() => setOpen(false)}
               >
@@ -87,8 +87,7 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
               id={descriptionId}
               className="mt-4 text-[16px] leading-[1.5] text-lab-text-muted"
             >
-              This permanently deletes &quot;{title}&quot;. This cannot be
-              undone.
+              这会永久删除「{title}」，且无法撤销。
             </p>
             {error ? (
               <p role="alert" className="mt-4 text-[14px] text-[#ff8a8a]">
@@ -102,7 +101,7 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
                 className="inline-flex min-h-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] px-4 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
                 onClick={() => setOpen(false)}
               >
-                Cancel
+                取消
               </button>
               <button
                 type="button"
@@ -111,7 +110,7 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
                 onClick={deletePost}
               >
                 <Trash2 aria-hidden="true" className="h-4 w-4" />
-                Delete article
+                确认删除
               </button>
             </div>
           </div>

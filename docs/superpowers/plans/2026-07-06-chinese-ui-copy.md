@@ -17,8 +17,8 @@
 - Modify: `src/tests/e2e/admin-auth.spec.ts`
 - Modify: `src/tests/e2e/admin-authoring.spec.ts`
 
-- [ ] Replace English text expectations with Chinese equivalents for public shell, admin login, admin dashboard, editor, taxonomy, delete, and validation flows.
-- [ ] Run focused Playwright tests and confirm failures come from still-English production UI copy.
+- [x] Replace English text expectations with Chinese equivalents for public shell, admin login, admin dashboard, editor, taxonomy, delete, and validation flows.
+- [x] Run focused Playwright tests and confirm failures come from still-English production UI copy.
 
 ### Task 2: Translate public UI copy
 
@@ -29,8 +29,8 @@
 - Modify: `src/components/markdown/MarkdownPreview.tsx`
 - Modify: `src/components/skeleton/SkeletonProbeClient.tsx` and `src/app/__skeleton/page.tsx` only for visible internal probe copy
 
-- [ ] Translate navigation labels, hero, content modules, empty pages, footer, mobile nav labels, preview placeholders, and visible skeleton probe text.
-- [ ] Preserve route paths such as `/notes`, `/series`, `/archive`, `/search`.
+- [x] Translate navigation labels, hero, content modules, empty pages, footer, mobile nav labels, preview placeholders, and visible skeleton probe text.
+- [x] Preserve route paths such as `/notes`, `/series`, `/archive`, `/search`.
 
 ### Task 3: Translate admin UI copy
 
@@ -41,12 +41,12 @@
 - Modify: `src/lib/admin/post-mutations.ts`
 - Modify: `src/lib/auth/admin.ts` and `src/lib/auth/csrf.ts` only for user-visible HTTP/error text
 
-- [ ] Translate login labels, admin shell, dashboard, post list, editor labels/placeholders, taxonomy controls, status messages, validation errors, and delete dialog.
-- [ ] Keep operation names and JSON status values unchanged.
+- [x] Translate login labels, admin shell, dashboard, post list, editor labels/placeholders, taxonomy controls, status messages, validation errors, and delete dialog.
+- [x] Keep operation names and JSON status values unchanged.
 
 ### Task 4: Verify and commit
 
-- [ ] Run `npm run lint`.
-- [ ] Run `npm run build`.
-- [ ] Run the affected Playwright suites across desktop/mobile/min-mobile/reduced-motion.
-- [ ] Update quick summary/state if needed and commit atomically.
+- [x] Run `npm run lint`.
+- [x] Run `npm run build`.
+- [x] Run the affected Playwright suites across desktop/mobile/min-mobile/reduced-motion.
+- [x] Update quick summary/state if needed and commit atomically.

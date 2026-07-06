@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server.js";
 
-const FORBIDDEN_ORIGIN_MESSAGE = "Forbidden admin request origin.";
+const FORBIDDEN_ORIGIN_MESSAGE = "管理员请求来源不被允许。";
 
 function getConfiguredAdminOrigin() {
   const configuredOrigin = process.env.ADMIN_SITE_ORIGIN?.trim();

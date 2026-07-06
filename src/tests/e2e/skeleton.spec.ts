@@ -94,10 +94,10 @@ test.describe("walking skeleton probe", () => {
     await page.goto("/__skeleton");
 
     await expect(
-      page.getByRole("heading", { name: /Skeleton Probe/i }),
+      page.getByRole("heading", { name: "骨架探针" }),
     ).toBeVisible();
 
-    const writeButton = page.getByRole("button", { name: /Write probe/i });
+    const writeButton = page.getByRole("button", { name: "写入探针" });
     await expect(writeButton).toBeVisible();
 
     const result = page.getByTestId("skeleton-probe-result");

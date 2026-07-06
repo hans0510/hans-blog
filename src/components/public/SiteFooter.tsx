@@ -7,7 +7,10 @@ export function SiteFooter() {
     <footer className="relative z-10 border-t border-[var(--lab-border-hairline)] bg-lab-base/92">
       <div className="mx-auto grid w-full max-w-[1120px] gap-6 px-4 py-8 sm:px-6 md:grid-cols-[1fr_auto] lg:px-8">
         <div className="max-w-[68ch]">
-          <p className="text-[16px] font-semibold leading-[1.5] text-lab-text">
+          <p
+            className="text-[16px] font-semibold leading-[1.5] text-lab-text"
+            lang="zh-Hans"
+          >
             {siteConfig.brand.en}
           </p>
           <p
@@ -21,7 +24,7 @@ export function SiteFooter() {
           </p>
         </div>
 
-        <nav aria-label="Footer navigation">
+        <nav aria-label="页脚导航">
           <ul className="grid gap-2 sm:grid-cols-4 md:grid-cols-1">
             {contentRoutes.map((route) => (
               <li key={route.key}>

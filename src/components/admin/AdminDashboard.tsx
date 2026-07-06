@@ -23,7 +23,7 @@ type Metric = {
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 };
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   month: "short",
   day: "2-digit",
   hour: "2-digit",
@@ -36,7 +36,7 @@ function formatDate(value: string) {
 
 function seriesLabel(post: AdminPostSummary) {
   if (!post.series) {
-    return "No series";
+    return "无系列";
   }
 
   return post.seriesOrder
@@ -58,16 +58,16 @@ function PostRow({ post }: { post: AdminPostSummary }) {
           /{post.slug}
         </p>
         <p className="mt-2 line-clamp-2 text-[14px] leading-[1.4] text-lab-text-muted">
-          {post.excerpt || "No excerpt yet."}
+          {post.excerpt || "暂无摘要。"}
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-[13px] leading-[1.4] text-lab-text-muted">
           <span className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
             <Folder aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{post.category?.name ?? "No category"}</span>
+            <span className="truncate">{post.category?.name ?? "未分类"}</span>
           </span>
           <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
             <Tag aria-hidden="true" className="h-3.5 w-3.5" />
-            {post.tags.length} tags
+            {post.tags.length} 个标签
           </span>
           <span className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
             <ListOrdered
@@ -87,7 +87,7 @@ function PostRow({ post }: { post: AdminPostSummary }) {
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
         >
           <SquarePen aria-hidden="true" className="h-4 w-4" />
-          Edit
+          编辑
         </Link>
         <DeletePostDialog postId={post.id} title={post.title} />
       </div>
@@ -129,15 +129,15 @@ function PostPanel({
 
 export function AdminDashboard({ data }: AdminDashboardProps) {
   const metrics: Metric[] = [
-    { label: "Drafts", value: data.metrics.drafts, icon: FileText },
+    { label: "草稿", value: data.metrics.drafts, icon: FileText },
     {
-      label: "Recently edited",
+      label: "最近编辑",
       value: data.metrics.recentlyEdited,
       icon: Clock3,
     },
-    { label: "Categories", value: data.metrics.categories, icon: Folder },
-    { label: "Tags", value: data.metrics.tags, icon: Tag },
-    { label: "Series", value: data.metrics.series, icon: ListOrdered },
+    { label: "分类", value: data.metrics.categories, icon: Folder },
+    { label: "标签", value: data.metrics.tags, icon: Tag },
+    { label: "系列", value: data.metrics.series, icon: ListOrdered },
   ];
   const hasPosts = data.recentPosts.length > 0;
 
@@ -146,10 +146,10 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
-            Admin
+            管理后台
           </p>
           <h1 className="mt-3 text-[28px] font-semibold leading-[1.2] text-lab-text max-[360px]:text-[20px]">
-            Writing Console
+            写作控制台
           </h1>
           <p
             className="mt-3 text-[16px] leading-[1.5] text-lab-text-muted"
@@ -163,12 +163,12 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
         >
           <FilePlus aria-hidden="true" className="h-4 w-4" />
-          New article
+          新建文章
         </Link>
       </header>
 
       <section
-        aria-label="Admin content metrics"
+        aria-label="管理内容指标"
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
         {metrics.map((metric) => {
@@ -212,14 +212,14 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <PostPanel
-          title="Recent edits"
+          title="最近编辑"
           posts={data.recentPosts}
-          emptyCopy="No edits yet."
+          emptyCopy="还没有编辑记录。"
         />
         <PostPanel
-          title="Draft queue"
+          title="草稿队列"
           posts={data.draftQueue}
-          emptyCopy="Queue is clear."
+          emptyCopy="草稿队列为空。"
         />
       </div>
 
@@ -228,7 +228,7 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
           href="/admin/posts"
           className="inline-flex min-h-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
         >
-          All articles
+          全部文章
         </Link>
       </div>
     </div>

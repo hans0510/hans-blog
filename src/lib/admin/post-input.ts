@@ -3,22 +3,19 @@ import "server-only";
 import { z } from "zod";
 
 export const invalidSlugMessage =
-  "Use lowercase letters, numbers, and hyphens only.";
-export const duplicateSlugMessage =
-  "This slug is already used by another note.";
+  "URL 路径只能使用小写字母、数字和连字符。";
+export const duplicateSlugMessage = "这个 URL 路径已被其他笔记使用。";
 export const duplicateCategoryMessage =
-  "Category already exists. Select it instead.";
-export const duplicateTagMessage = "Tag already exists. Select it instead.";
-export const duplicateSeriesMessage =
-  "Series already exists. Select it instead.";
-export const duplicateSeriesOrderMessage =
-  "Series order is already used in this series.";
-export const missingCategoryMessage = "Selected category was not found.";
-export const missingTagMessage = "Selected tag was not found.";
-export const missingSeriesMessage = "Selected series was not found.";
+  "这个分类已存在，请直接选择。";
+export const duplicateTagMessage = "这个标签已存在，请直接选择。";
+export const duplicateSeriesMessage = "这个系列已存在，请直接选择。";
+export const duplicateSeriesOrderMessage = "这个系列排序已被使用。";
+export const missingCategoryMessage = "选择的分类不存在。";
+export const missingTagMessage = "选择的标签不存在。";
+export const missingSeriesMessage = "选择的系列不存在。";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const invalidSeriesOrderMessage = "Series order must be a positive number.";
+const invalidSeriesOrderMessage = "系列排序必须是正整数。";
 
 const trimmedRequiredString = (message: string) =>
   z.string().trim().min(1, { message });
@@ -36,8 +33,8 @@ const optionalTaxonomyIdSchema = z
 export const taxonomyNameInputSchema = z
   .string()
   .trim()
-  .min(1, { message: "Enter a name." })
-  .max(80, { message: "Use 80 characters or fewer." });
+  .min(1, { message: "请输入名称。" })
+  .max(80, { message: "名称不能超过 80 个字符。" });
 
 const taxonomyNamesSchema = z
   .array(taxonomyNameInputSchema)
@@ -77,7 +74,7 @@ const seriesOrderSchema = z
 
 const coverImageSchema = z
   .union([
-    z.string().trim().url({ message: "Enter a valid cover image URL." }),
+    z.string().trim().url({ message: "请输入有效的封面图 URL。" }),
     z.literal(""),
     z.null(),
     z.undefined(),
@@ -103,10 +100,10 @@ const slugSchema = z
   );
 
 const baseDraftInputSchema = z.object({
-  title: trimmedRequiredString("Title is required."),
+  title: trimmedRequiredString("标题不能为空。"),
   slug: slugSchema,
   excerpt: optionalTrimmedString,
-  bodyMarkdown: trimmedRequiredString("Markdown body is required."),
+  bodyMarkdown: trimmedRequiredString("正文不能为空。"),
   coverImage: coverImageSchema,
   categoryId: optionalTaxonomyIdSchema,
   newCategoryName: optionalTrimmedString,
@@ -124,7 +121,7 @@ const baseDraftInputSchema = z.object({
     context.addIssue({
       code: "custom",
       path: ["seriesOrder"],
-      message: "Select a series before setting order.",
+      message: "设置排序前请先选择系列。",
     });
   }
 });
@@ -132,11 +129,11 @@ const baseDraftInputSchema = z.object({
 export const createPostInputSchema = baseDraftInputSchema;
 
 export const editPostInputSchema = baseDraftInputSchema.extend({
-  id: trimmedRequiredString("Post id is required."),
+  id: trimmedRequiredString("缺少文章 ID。"),
 });
 
 export const deletePostInputSchema = z.object({
-  id: trimmedRequiredString("Post id is required."),
+  id: trimmedRequiredString("缺少文章 ID。"),
 });
 
 export type CreatePostInput = z.infer<typeof createPostInputSchema>;
@@ -158,7 +155,7 @@ export class AdminPostValidationError extends Error {
 }
 
 export function slugifyPostTitle(title: string) {
-  return title
+  const normalized = title
     .trim()
     .toLowerCase()
     .normalize("NFKD")
@@ -166,6 +163,17 @@ export function slugifyPostTitle(title: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-{2,}/g, "-");
+
+  if (normalized) {
+    return normalized;
+  }
+
+  const fallback = Array.from(title.trim())
+    .map((character) => character.codePointAt(0)?.toString(36))
+    .filter(Boolean)
+    .join("-");
+
+  return fallback ? `u-${fallback}` : "";
 }
 
 export function normalizeEditableSlug(slug: string) {

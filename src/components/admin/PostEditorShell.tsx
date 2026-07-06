@@ -43,11 +43,11 @@ type DraftFormState = {
 
 type DraftFieldErrors = Partial<Record<keyof DraftFormState | "form", string>>;
 
-const invalidSlugMessage = "Use lowercase letters, numbers, and hyphens only.";
+const invalidSlugMessage = "URL 路径只能使用小写字母、数字和连字符。";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function slugifyTitle(title: string) {
-  return title
+  const normalized = title
     .trim()
     .toLowerCase()
     .normalize("NFKD")
@@ -55,6 +55,17 @@ function slugifyTitle(title: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-{2,}/g, "-");
+
+  if (normalized) {
+    return normalized;
+  }
+
+  const fallback = Array.from(title.trim())
+    .map((character) => character.codePointAt(0)?.toString(36))
+    .filter(Boolean)
+    .join("-");
+
+  return fallback ? `u-${fallback}` : "";
 }
 
 function createInitialState(post?: AdminPostEditorPost | null): DraftFormState {
@@ -80,11 +91,11 @@ function validateDraft(form: DraftFormState): DraftFieldErrors {
   const hasSeries = Boolean(form.seriesId || form.newSeriesName.trim());
 
   if (!form.title.trim()) {
-    errors.title = "Title is required.";
+    errors.title = "标题不能为空。";
   }
 
   if (!form.bodyMarkdown.trim()) {
-    errors.bodyMarkdown = "Markdown body is required.";
+    errors.bodyMarkdown = "正文不能为空。";
   }
 
   if (!slugPattern.test(slug)) {
@@ -95,9 +106,9 @@ function validateDraft(form: DraftFormState): DraftFieldErrors {
     const numericSeriesOrder = Number(form.seriesOrder);
 
     if (!hasSeries) {
-      errors.seriesOrder = "Select a series before setting order.";
+      errors.seriesOrder = "设置排序前请先选择系列。";
     } else if (!Number.isInteger(numericSeriesOrder) || numericSeriesOrder < 1) {
-      errors.seriesOrder = "Series order must be a positive number.";
+      errors.seriesOrder = "系列排序必须是正整数。";
     }
   }
 
@@ -265,7 +276,7 @@ export function PostEditorShell({
       | null;
 
     if (!response.ok) {
-      setErrors(payload?.fieldErrors ?? { form: "Draft save failed." });
+      setErrors(payload?.fieldErrors ?? { form: "草稿保存失败。" });
       return;
     }
 
@@ -287,7 +298,7 @@ export function PostEditorShell({
           : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
     });
     setErrors({});
-    setStatus("Draft saved");
+    setStatus("草稿已保存");
     startTransition(() => {
       router.refresh();
     });
@@ -302,13 +313,13 @@ export function PostEditorShell({
             className="inline-flex min-h-11 items-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-            Back to dashboard
+            返回仪表盘
           </Link>
           <h1 className="mt-5 text-[28px] font-semibold leading-[1.2] text-lab-text max-[360px]:text-[20px]">
-            {mode === "create" ? "New draft" : "Edit draft"}
+            {mode === "create" ? "新建草稿" : "编辑草稿"}
           </h1>
           <p className="mt-3 text-[16px] leading-[1.5] text-lab-text-muted">
-            Capture technical notes as focused Markdown drafts.
+            将技术笔记先保存为聚焦的 Markdown 草稿。
           </p>
         </div>
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
@@ -327,7 +338,7 @@ export function PostEditorShell({
             onClick={saveDraft}
           >
             <Save aria-hidden="true" className="h-4 w-4" />
-            Save draft
+            保存草稿
           </button>
         </div>
       </header>
@@ -344,14 +355,14 @@ export function PostEditorShell({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 space-y-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6">
           <TextInput
-            label="Title"
+            label="标题"
             value={form.title}
             error={errors.title}
-            placeholder="React Server Components notes"
+            placeholder="React Server Components 笔记"
             onChange={updateTitle}
           />
           <TextInput
-            label="Slug"
+            label="URL 路径"
             value={form.slug}
             error={errors.slug}
             placeholder="react-server-components-notes"
@@ -365,14 +376,14 @@ export function PostEditorShell({
               htmlFor="post-excerpt"
               className="text-[14px] leading-[1.4] text-lab-text-muted"
             >
-              Excerpt
+              摘要
             </label>
             <textarea
               id="post-excerpt"
               value={form.excerpt}
               rows={3}
               className="mt-2 block w-full resize-y rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 py-2 text-[16px] leading-[1.5] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)]"
-              placeholder="Short summary for list and future public cards."
+              placeholder="用于列表和公开卡片的简短摘要。"
               onChange={(event) => updateForm({ excerpt: event.target.value })}
             />
           </div>
@@ -388,7 +399,7 @@ export function PostEditorShell({
               onClick={() => setActiveTab("edit")}
             >
               <SquarePen aria-hidden="true" className="h-4 w-4" />
-              Edit
+              编辑
             </button>
             <button
               type="button"
@@ -400,7 +411,7 @@ export function PostEditorShell({
               onClick={() => setActiveTab("preview")}
             >
               <Eye aria-hidden="true" className="h-4 w-4" />
-              Preview
+              预览
             </button>
           </div>
 
@@ -410,7 +421,7 @@ export function PostEditorShell({
             >
               <MarkdownEditorClient
                 id="post-body-markdown"
-                label="Markdown body"
+                label="正文"
                 value={form.bodyMarkdown}
                 error={errors.bodyMarkdown}
                 onChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
@@ -418,13 +429,13 @@ export function PostEditorShell({
             </div>
 
             <section
-              aria-label="Markdown preview"
+              aria-label="正文预览"
               className={`min-h-[360px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
                 activeTab === "preview" ? "block" : "hidden lg:block"
               }`}
             >
               <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
-                preview
+                预览
               </p>
               <MarkdownPreview markdown={form.bodyMarkdown} />
             </section>
@@ -434,14 +445,14 @@ export function PostEditorShell({
         <aside className="space-y-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6">
           <div>
             <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
-              status
+              状态
             </p>
             <p className="mt-2 inline-flex min-h-9 items-center rounded-lab border border-[var(--lab-border-active)] px-3 font-mono text-[13px] leading-[1.4] text-lab-accent">
-              DRAFT
+              草稿
             </p>
           </div>
           <TextInput
-            label="Cover image URL"
+            label="封面图 URL"
             type="url"
             value={form.coverImage}
             error={errors.coverImage}
@@ -450,14 +461,14 @@ export function PostEditorShell({
           />
           <TaxonomyPicker
             kind="category"
-            label="Category"
-            newLabel="New category"
-            emptyLabel="No category"
+            label="分类"
+            newLabel="新建分类"
+            emptyLabel="未分类"
             options={categoryOptions}
             value={form.categoryId}
             newValue={form.newCategoryName}
             error={errors.newCategoryName ?? errors.categoryId}
-            placeholder="Architecture"
+            placeholder="架构"
             onValueChange={(categoryId) =>
               updateForm({
                 categoryId,
@@ -473,8 +484,8 @@ export function PostEditorShell({
           />
           <TaxonomyPicker
             kind="tags"
-            label="Tags"
-            newLabel="New tags"
+            label="标签"
+            newLabel="新建标签"
             options={tagOptions}
             values={form.tagIds}
             newValue={form.newTagNames}
@@ -485,14 +496,14 @@ export function PostEditorShell({
           />
           <TaxonomyPicker
             kind="series"
-            label="Series"
-            newLabel="New series"
-            emptyLabel="No series"
+            label="系列"
+            newLabel="新建系列"
+            emptyLabel="无系列"
             options={seriesPickerOptions}
             value={form.seriesId}
             newValue={form.newSeriesName}
             error={errors.newSeriesName ?? errors.seriesId}
-            placeholder="Build Log"
+            placeholder="构建日志"
             onValueChange={(seriesId) =>
               updateForm({
                 seriesId,

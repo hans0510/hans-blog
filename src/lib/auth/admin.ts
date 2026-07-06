@@ -9,7 +9,7 @@ import {
 
 export class UnauthorizedAdminError extends Error {
   constructor() {
-    super("Unauthorized admin request. Sign in and try again.");
+    super("未登录管理员，请先登录后重试。");
     this.name = "UnauthorizedAdminError";
   }
 }

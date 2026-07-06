@@ -26,7 +26,7 @@ export function AdminLoginForm() {
           htmlFor="admin-email"
           className="text-[14px] font-normal leading-[1.4] text-lab-text"
         >
-          Email
+          邮箱
         </label>
         <input
           id="admin-email"
@@ -44,7 +44,7 @@ export function AdminLoginForm() {
           htmlFor="admin-password"
           className="text-[14px] font-normal leading-[1.4] text-lab-text"
         >
-          Password
+          密码
         </label>
         <input
           id="admin-password"
@@ -84,7 +84,7 @@ export function AdminLoginForm() {
         ) : (
           <LogIn aria-hidden="true" className="h-4 w-4" />
         )}
-        <span>{isPending ? "Verifying access..." : "Sign in to Admin"}</span>
+        <span>{isPending ? "正在验证..." : "登录管理后台"}</span>
       </button>
     </form>
   );

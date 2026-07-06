@@ -21,18 +21,18 @@ type StatusCard = {
 
 const statusCards: StatusCard[] = [
   {
-    label: "Data model",
-    value: "PostgreSQL + Prisma skeleton ready",
+    label: "数据模型",
+    value: "PostgreSQL + Prisma 骨架已就绪",
     icon: <Database aria-hidden="true" className="h-4 w-4" />,
   },
   {
-    label: "Admin session",
-    value: "Custom Prisma-backed cookie session",
+    label: "管理员会话",
+    value: "基于 Prisma 的 Cookie 会话",
     icon: <KeyRound aria-hidden="true" className="h-4 w-4" />,
   },
   {
-    label: "Mutation guards",
-    value: "Shared server guard boundary ready",
+    label: "写入保护",
+    value: "共享服务端保护边界已就绪",
     icon: <ShieldCheck aria-hidden="true" className="h-4 w-4" />,
   },
 ];
@@ -45,10 +45,10 @@ export function AdminShell({ sessionEmail, children }: AdminShellProps) {
           <div className="min-w-0">
             <p className="flex items-center gap-2 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
               <Terminal aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span>Hans&apos; Tech Lab</span>
+              <span lang="zh-Hans">Hans 的技术实验室</span>
             </p>
             <p className="mt-1 truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
-              Signed in as{" "}
+              当前登录{" "}
               <span className="font-mono text-lab-text">{sessionEmail}</span>
             </p>
           </div>
@@ -59,7 +59,7 @@ export function AdminShell({ sessionEmail, children }: AdminShellProps) {
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
             >
               <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span>Sign out</span>
+              <span>退出登录</span>
             </button>
           </form>
         </div>
@@ -82,7 +82,7 @@ export function AdminStatusPanel() {
         <div className="max-w-[68ch]">
           <p className="inline-flex min-h-11 items-center gap-2 rounded-lab border border-[var(--lab-border-active)] px-3 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
             <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-            Authenticated
+            已认证
           </p>
           <h2
             id="admin-status-heading"
@@ -130,7 +130,7 @@ export function AdminEmptyState() {
   return (
     <div className="mb-8 max-w-[68ch]">
       <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
-        Admin
+        管理后台
       </p>
       <h1
         className="mt-3 text-[28px] font-semibold leading-[1.2] text-lab-text max-[360px]:text-[20px]"

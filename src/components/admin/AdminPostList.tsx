@@ -14,7 +14,7 @@ type AdminPostListProps = {
   posts: AdminPostSummary[];
 };
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   month: "short",
   day: "2-digit",
   hour: "2-digit",
@@ -27,7 +27,7 @@ function formatDate(value: string) {
 
 function seriesLabel(post: AdminPostSummary) {
   if (!post.series) {
-    return "No series";
+    return "无系列";
   }
 
   return post.seriesOrder
@@ -37,8 +37,8 @@ function seriesLabel(post: AdminPostSummary) {
 
 function metadataLabel(post: AdminPostSummary) {
   const parts = [
-    post.category ? post.category.name : "No category",
-    `${post.tags.length} tags`,
+    post.category ? post.category.name : "未分类",
+    `${post.tags.length} 个标签`,
     seriesLabel(post),
   ];
 
@@ -51,13 +51,13 @@ export function AdminPostList({ posts }: AdminPostListProps) {
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
-            Admin / articles
+            管理后台 / 文章
           </p>
           <h1 className="mt-3 text-[28px] font-semibold leading-[1.2] text-lab-text max-[360px]:text-[20px]">
-            Draft Library
+            草稿库
           </h1>
           <p className="mt-3 text-[16px] leading-[1.5] text-lab-text-muted">
-            Manage all technical notes sorted by most recent edits.
+            管理所有技术笔记，按最近编辑时间排序。
           </p>
         </div>
         <Link
@@ -65,7 +65,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text"
         >
           <FilePlus aria-hidden="true" className="h-4 w-4" />
-          New article
+          新建文章
         </Link>
       </header>
 
@@ -90,22 +90,22 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                     /{post.slug}
                   </p>
                   <p className="mt-2 line-clamp-2 text-[14px] leading-[1.4] text-lab-text-muted">
-                    {post.excerpt || "No excerpt yet."}
+                    {post.excerpt || "暂无摘要。"}
                   </p>
                 </div>
 
                 <div className="min-w-0 text-[14px] leading-[1.4] text-lab-text-muted">
                   <p className="font-mono text-[13px] text-lab-muted">
-                    Updated {formatDate(post.updatedAt)}
+                    更新于 {formatDate(post.updatedAt)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
                       <Folder aria-hidden="true" className="h-3.5 w-3.5" />
-                      {post.category?.name ?? "No category"}
+                      {post.category?.name ?? "未分类"}
                     </span>
                     <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
                       <Tag aria-hidden="true" className="h-3.5 w-3.5" />
-                      {post.tags.length} tags
+                      {post.tags.length} 个标签
                     </span>
                     <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
                       <ListOrdered
@@ -124,7 +124,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"
                   >
                     <SquarePen aria-hidden="true" className="h-4 w-4" />
-                    Edit
+                    编辑
                   </Link>
                   <DeletePostDialog postId={post.id} title={post.title} />
                 </div>

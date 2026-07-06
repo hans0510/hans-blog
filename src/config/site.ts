@@ -4,29 +4,27 @@ export const siteConfig = {
     displayName: "Hans",
   },
   brand: {
-    en: "Hans' Tech Lab",
-    zh: "Hans 的技术实验室",
+    en: "Hans 的技术实验室",
+    zh: "程序员的个人技术实验室",
     short: "HTL",
   },
   email: "zhdydkdh@163.com",
   hero: {
     eyebrow: "Hans 的技术实验室",
-    title: "Hans' Tech Lab",
-    description:
-      "A digital lab for code notes, system sketches, and experiments in building software.",
-    descriptionZh: "这里记录技术笔记、系统草图和软件构建实验。",
-    primaryCta: "Explore Notes",
-    secondaryCta: "Open Lab Index",
+    title: "Hans 的技术实验室",
+    description: "这里记录技术笔记、系统草图和软件构建实验。",
+    descriptionZh: "偏向工程实践、架构拆解和日常构建记录。",
+    primaryCta: "查看笔记",
+    secondaryCta: "打开实验室索引",
   },
   navigation: {
-    notes: "Notes",
-    series: "Series",
-    archive: "Archive",
-    search: "Search",
+    notes: "笔记",
+    series: "系列",
+    archive: "归档",
+    search: "搜索",
   },
   footer: {
-    tagline:
-      "Code notes, systems sketches, and experiments in building software.",
+    tagline: "技术笔记、系统草图和软件构建实验。",
   },
 } as const;
 

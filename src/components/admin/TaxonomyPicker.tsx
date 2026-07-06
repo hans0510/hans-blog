@@ -109,7 +109,7 @@ export function TaxonomyPicker(props: TaxonomyPickerProps) {
           </div>
         ) : (
           <p className="text-[14px] leading-[1.4] text-lab-muted">
-            No saved tags yet.
+            还没有保存的标签。
           </p>
         )}
         <div>

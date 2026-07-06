@@ -14,7 +14,7 @@ const MDEditor = dynamic(() => import("@uiw/react-md-editor"), {
   ssr: false,
   loading: () => (
     <div className="min-h-[360px] rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-3 text-[14px] leading-[1.4] text-lab-text-muted">
-      Loading editor...
+      编辑器加载中...
     </div>
   ),
 });

@@ -153,14 +153,17 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
       id="mobile-navigation-panel"
       role="dialog"
       aria-modal="true"
-      aria-label="Mobile navigation"
+      aria-label="移动导航"
       className="fixed inset-0 z-50 bg-lab-base/98 text-lab-text"
       onKeyDown={handlePanelKeyDown}
     >
       <div className="mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-4">
         <div className="flex min-h-14 items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-semibold leading-[1.5]">
+            <p
+              className="truncate text-[16px] font-semibold leading-[1.5]"
+              lang="zh-Hans"
+            >
               {siteConfig.brand.en}
             </p>
             <p
@@ -175,14 +178,14 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
             ref={closeRef}
             type="button"
             className="flex min-h-11 min-w-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface text-lab-text transition-colors duration-150 hover:border-[var(--lab-border-active)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-            aria-label="Close navigation"
+            aria-label="关闭导航"
             onClick={() => closeMenu({ restoreFocus: true })}
           >
             <X size={20} aria-hidden="true" strokeWidth={1.8} />
           </button>
         </div>
 
-        <nav className="mt-8" aria-label="Mobile navigation">
+        <nav className="mt-8" aria-label="移动导航">
           <ul className="grid gap-3">
             {routes.map((route) => {
               const Icon = routeIcons[route.key];
@@ -216,7 +219,7 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
         ref={triggerRef}
         type="button"
         className="flex min-h-11 min-w-11 items-center justify-center rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface text-lab-text transition-colors duration-150 hover:border-[var(--lab-border-active)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-        aria-label="Open navigation"
+        aria-label="打开导航"
         aria-controls="mobile-navigation-panel"
         aria-expanded={open}
         onClick={() => setOpen(true)}
