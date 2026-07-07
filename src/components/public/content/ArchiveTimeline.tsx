@@ -1,20 +1,13 @@
 import { PublicEmptyState } from "@/components/public/content/PublicEmptyState";
 import { PublicNoteList } from "@/components/public/content/PublicNoteList";
-import type { PublicPostSummary } from "@/lib/public/content-queries";
+import type {
+  PublicArchiveYearGroup,
+  PublicPostSummary,
+} from "@/lib/public/content-queries";
 
 type ArchiveTimelineProps = {
-  posts: PublicPostSummary[];
-};
-
-type ArchiveMonthGroup = {
-  key: string;
-  label: string;
-  posts: PublicPostSummary[];
-};
-
-type ArchiveYearGroup = {
-  year: number;
-  months: ArchiveMonthGroup[];
+  archiveGroups?: PublicArchiveYearGroup[];
+  posts?: PublicPostSummary[];
 };
 
 function getUtcMonthLabel(value: string) {
@@ -43,7 +36,7 @@ function groupPostsByArchiveMonth(posts: PublicPostSummary[]) {
 
   return [...years.entries()]
     .sort(([leftYear], [rightYear]) => rightYear - leftYear)
-    .map<ArchiveYearGroup>(([year, months]) => ({
+    .map<PublicArchiveYearGroup>(([year, months]) => ({
       year,
       months: [...months.entries()]
         .sort(([leftMonth], [rightMonth]) => rightMonth - leftMonth)
@@ -55,10 +48,13 @@ function groupPostsByArchiveMonth(posts: PublicPostSummary[]) {
     }));
 }
 
-export function ArchiveTimeline({ posts }: ArchiveTimelineProps) {
-  const archiveGroups = groupPostsByArchiveMonth(posts);
+export function ArchiveTimeline({
+  archiveGroups,
+  posts = [],
+}: ArchiveTimelineProps) {
+  const groups = archiveGroups ?? groupPostsByArchiveMonth(posts);
 
-  if (archiveGroups.length === 0) {
+  if (groups.length === 0) {
     return (
       <PublicEmptyState
         title="暂时没有公开归档"
@@ -69,7 +65,7 @@ export function ArchiveTimeline({ posts }: ArchiveTimelineProps) {
 
   return (
     <section data-testid="archive-timeline" className="space-y-8">
-      {archiveGroups.map((yearGroup) => (
+      {groups.map((yearGroup) => (
         <section key={yearGroup.year} aria-labelledby={`archive-${yearGroup.year}`}>
           <h2
             id={`archive-${yearGroup.year}`}
