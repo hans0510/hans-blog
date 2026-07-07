@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system. (completed 2026-07-01)
 - [x] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary. (completed 2026-07-03)
 - [x] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management. (completed 2026-07-06)
-- [ ] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata.
+- [x] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata. (completed 2026-07-07)
 - [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
 
 ## Phase Details
@@ -139,7 +139,7 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 10/11 plans executed
+**Plans:** 11/11 plans complete
 
 Plans:
 
@@ -179,7 +179,7 @@ Plans:
 
 **Wave 9** *(blocked on 04-08 completion)*
 
-- [ ] 04-11-PLAN.md — Add related articles and final cross-surface public visibility verification.
+- [x] 04-11-PLAN.md — Add related articles and final cross-surface public visibility verification.
 
 ### Phase 5: Interaction Polish and Verification
 
@@ -214,7 +214,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 10/11 | In Progress|  |
+| 4. Public Content Library | 11/11 | Complete   | 2026-07-07 |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage

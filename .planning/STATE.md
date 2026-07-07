@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-08-PLAN.md
-last_updated: "2026-07-07T06:43:20.444Z"
+stopped_at: Completed 04-11-PLAN.md
+last_updated: "2026-07-07T07:05:01.125Z"
 last_activity: 2026-07-07
-last_activity_desc: Phase 04 execution started
+last_activity_desc: Phase 04 execution completed
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 24
-  completed_plans: 23
-  percent: 96
+  completed_plans: 24
+  percent: 100
 ---
 
 # Project State
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 
 ## Current Position
 
-Phase: 04 (public-content-library) — EXECUTING
-Plan: 10 of 11
-Status: Ready to execute
-Last activity: 2026-07-07 — Phase 04 execution started
+Phase: 04 (public-content-library) — COMPLETE
+Plan: 11 of 11
+Status: Phase complete; ready for Phase 5 planning and verification
+Last activity: 2026-07-07 — Phase 04 execution completed
 
-Overall progress: [██████████] 96%
+Overall progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -80,6 +80,7 @@ Overall progress: [██████████] 96%
 | Phase 04 P05 | 38min | 2 tasks | 5 files |
 | Phase 04 P07 | 14min | 2 tasks | 10 files |
 | Phase 04 P08 | 17min | 2 tasks | 8 files |
+| Phase 04 P11 | 13min | 2 tasks | 6 files |
 
 ## Quick Tasks Completed
 
@@ -146,6 +147,9 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-07 centralizes public path revalidation in src/lib/public/revalidate.ts using previous and next post snapshots. — Old/new snapshots let mutation code revalidate detail, taxonomy, archive, series, search, notes, and homepage surfaces consistently.
 - [Phase 04]: Plan 04-08 keeps /search server-rendered through searchPublishedPosts(query) with Prisma filters; no Fuse, client index, or dedicated search engine was added. — Preserves the public query boundary and the no-new-search-dependency constraint.
 - [Phase 04]: Plan 04-08 derives homepage featured content from explicit Post.featured and published-only statistics. — Prevents latest-post-as-featured behavior and keeps drafts out of homepage modules.
+- [Phase 04]: Plan 04-11 keeps related articles inside the shared public content query layer — Prevents route-local Prisma drift and ensures related candidates reuse PublicationStatus.PUBLISHED plus non-null publishedAt filtering.
+- [Phase 04]: Plan 04-11 ranks related posts by first matching priority: series, then shared tags, then category — Keeps same-series posts ahead of tag/category matches while avoiding additive scores that could let combined lower-priority matches outrank series.
+- [Phase 04]: Plan 04-11 used existing Tailwind lab tokens for related rail styling instead of adding globals.css rules — The existing design system satisfied the desktop rail/mobile flow contract with less global CSS surface.
 
 ### Pending Todos
 
@@ -172,6 +176,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T06:43:20.435Z
-Stopped at: Completed 04-08-PLAN.md
+Last session: 2026-07-07T07:03:53.781Z
+Stopped at: Completed 04-11-PLAN.md
 Resume file: None
