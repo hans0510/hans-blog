@@ -65,6 +65,17 @@ export type PublicSeriesPosts = {
   posts: PublicPostSummary[];
 };
 
+export type PublicSeriesNavigationItem = {
+  title: string;
+  slug: string;
+  seriesOrder: number | null;
+};
+
+export type PublicSeriesNavigation = {
+  previous: PublicSeriesNavigationItem | null;
+  next: PublicSeriesNavigationItem | null;
+};
+
 const publishedPostWhere = {
   status: PublicationStatus.PUBLISHED,
   publishedAt: {
@@ -166,6 +177,22 @@ function sortPublishedSeriesPosts(posts: PublicPostSummary[]) {
       new Date(right.publishedAt).getTime() -
       new Date(left.publishedAt).getTime()
     );
+  });
+}
+
+function sortSeriesNavigationItems(items: (PublicSeriesNavigationItem & {
+  id: string;
+  publishedAt: Date;
+})[]) {
+  return [...items].sort((left, right) => {
+    const leftOrder = left.seriesOrder ?? Number.POSITIVE_INFINITY;
+    const rightOrder = right.seriesOrder ?? Number.POSITIVE_INFINITY;
+
+    if (leftOrder !== rightOrder) {
+      return leftOrder - rightOrder;
+    }
+
+    return right.publishedAt.getTime() - left.publishedAt.getTime();
   });
 }
 
@@ -399,5 +426,82 @@ export async function getPublishedSeriesBySlug(
       description: series.description,
     },
     posts,
+  };
+}
+
+export async function getSeriesNavigation(
+  postId: string,
+): Promise<PublicSeriesNavigation> {
+  const currentPost = await prisma.post.findFirst({
+    where: {
+      ...publishedPostWhere,
+      id: postId,
+      seriesId: {
+        not: null,
+      },
+    },
+    select: {
+      id: true,
+      seriesId: true,
+    },
+  });
+
+  if (!currentPost?.seriesId) {
+    return {
+      previous: null,
+      next: null,
+    };
+  }
+
+  const seriesPosts = await prisma.post.findMany({
+    where: {
+      ...publishedPostWhere,
+      seriesId: currentPost.seriesId,
+    },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      seriesOrder: true,
+      publishedAt: true,
+    },
+  });
+  const orderedPosts = sortSeriesNavigationItems(
+    seriesPosts.filter(
+      (
+        post,
+      ): post is PublicSeriesNavigationItem & {
+        id: string;
+        publishedAt: Date;
+      } => Boolean(post.publishedAt),
+    ),
+  );
+  const currentIndex = orderedPosts.findIndex((post) => post.id === postId);
+
+  if (currentIndex < 0) {
+    return {
+      previous: null,
+      next: null,
+    };
+  }
+
+  const previous = orderedPosts[currentIndex - 1] ?? null;
+  const next = orderedPosts[currentIndex + 1] ?? null;
+
+  return {
+    previous: previous
+      ? {
+          title: previous.title,
+          slug: previous.slug,
+          seriesOrder: previous.seriesOrder,
+        }
+      : null,
+    next: next
+      ? {
+          title: next.title,
+          slug: next.slug,
+          seriesOrder: next.seriesOrder,
+        }
+      : null,
   };
 }

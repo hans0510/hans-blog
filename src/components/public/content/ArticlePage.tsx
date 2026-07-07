@@ -2,17 +2,27 @@ import type { ReactNode } from "react";
 
 import { ArticleHeader } from "@/components/public/content/ArticleHeader";
 import { ArticleMarkdown } from "@/components/public/content/ArticleMarkdown";
+import { SeriesNavigation } from "@/components/public/content/SeriesNavigation";
 import { TableOfContents } from "@/components/public/content/TableOfContents";
 import type { PublicMarkdownHeading } from "@/lib/markdown/public-render";
-import type { PublicPostDetail } from "@/lib/public/content-queries";
+import type {
+  PublicPostDetail,
+  PublicSeriesNavigation,
+} from "@/lib/public/content-queries";
 
 type ArticlePageProps = {
   headings: PublicMarkdownHeading[];
   markdown: ReactNode;
   post: PublicPostDetail;
+  seriesNavigation: PublicSeriesNavigation;
 };
 
-export function ArticlePage({ headings, markdown, post }: ArticlePageProps) {
+export function ArticlePage({
+  headings,
+  markdown,
+  post,
+  seriesNavigation,
+}: ArticlePageProps) {
   return (
     <article
       data-testid="article-detail"
@@ -24,6 +34,7 @@ export function ArticlePage({ headings, markdown, post }: ArticlePageProps) {
         <div className="min-w-0 space-y-8">
           <TableOfContents headings={headings} variant="mobile" />
           <ArticleMarkdown content={markdown} />
+          <SeriesNavigation navigation={seriesNavigation} />
         </div>
 
         <aside className="min-w-0">

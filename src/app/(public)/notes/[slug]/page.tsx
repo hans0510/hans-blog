@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 
 import { ArticlePage } from "@/components/public/content/ArticlePage";
 import { renderPublicMarkdown } from "@/lib/markdown/public-render";
-import { getPublishedPostBySlug } from "@/lib/public/content-queries";
+import {
+  getPublishedPostBySlug,
+  getSeriesNavigation,
+} from "@/lib/public/content-queries";
 import { createArticleMetadata } from "@/lib/seo/article-metadata";
 
 type ArticleDetailPageProps = {
@@ -38,12 +41,14 @@ export default async function ArticleDetailPage({
   }
 
   const rendered = await renderPublicMarkdown(post.bodyMarkdown);
+  const seriesNavigation = await getSeriesNavigation(post.id);
 
   return (
     <ArticlePage
       headings={rendered.headings}
       markdown={rendered.content}
       post={post}
+      seriesNavigation={seriesNavigation}
     />
   );
 }
