@@ -1,6 +1,8 @@
 import { SeriesIndex } from "@/components/public/content/SeriesIndex";
 import { getPublishedSeriesIndex } from "@/lib/public/content-queries";
 
+export const dynamic = "force-dynamic";
+
 export default async function SeriesPage() {
   const series = await getPublishedSeriesIndex();
 

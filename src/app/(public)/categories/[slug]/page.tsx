@@ -10,6 +10,8 @@ type CategoryPageProps = {
   }>;
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = await params;
   const data = await getPublishedPostsByCategory(slug);

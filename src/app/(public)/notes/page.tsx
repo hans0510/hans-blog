@@ -2,6 +2,8 @@ import { PublicEmptyState } from "@/components/public/content/PublicEmptyState";
 import { PublicNoteList } from "@/components/public/content/PublicNoteList";
 import { getPublishedPostList } from "@/lib/public/content-queries";
 
+export const dynamic = "force-dynamic";
+
 export default async function NotesPage() {
   const posts = await getPublishedPostList();
 

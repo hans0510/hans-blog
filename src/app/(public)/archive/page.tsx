@@ -1,6 +1,8 @@
 import { ArchiveTimeline } from "@/components/public/content/ArchiveTimeline";
 import { getPublishedArchiveGroups } from "@/lib/public/content-queries";
 
+export const dynamic = "force-dynamic";
+
 export default async function ArchivePage() {
   const archiveGroups = await getPublishedArchiveGroups();
 

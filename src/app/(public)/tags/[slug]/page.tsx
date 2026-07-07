@@ -10,6 +10,8 @@ type TagPageProps = {
   }>;
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function TagPage({ params }: TagPageProps) {
   const { slug } = await params;
   const data = await getPublishedPostsByTag(slug);
