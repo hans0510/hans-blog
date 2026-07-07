@@ -15,11 +15,19 @@ import {
   parseCreatePostInput,
   parseDeletePostInput,
   parseEditPostInput,
+  parseFeaturePostInput,
+  parsePublishPostInput,
+  parseUnfeaturePostInput,
+  parseUnpublishPostInput,
   type CreatePostInput,
   type EditPostInput,
 } from "@/lib/admin/post-input";
 import { requireAdmin } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db/prisma";
+import {
+  revalidatePublicPostPaths,
+  type PublicPostPathSnapshot,
+} from "@/lib/public/revalidate";
 
 export const adminPostOperations = [
   "create",
@@ -27,33 +35,32 @@ export const adminPostOperations = [
   "delete",
   "publish",
   "unpublish",
+  "feature",
+  "unfeature",
 ] as const;
 
 export type AdminPostOperation = (typeof adminPostOperations)[number];
 
-type AdminPostBoundaryResult = {
-  operation: AdminPostOperation;
-  status: "authorized";
-  adminEmail: string;
-  message: string;
+type AdminPostMutationPost = {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  featured: boolean;
+  categoryId: string | null;
+  seriesId: string | null;
+  seriesOrder: number | null;
+  tagIds: string[];
 };
 
 type AdminPostSavedResult = {
   operation: "create" | "edit";
   status: "saved";
   adminEmail: string;
-  message: "草稿已保存";
-  post: {
-    id: string;
-    title: string;
-    slug: string;
-    status: string;
-    updatedAt: string;
-    categoryId: string | null;
-    seriesId: string | null;
-    seriesOrder: number | null;
-    tagIds: string[];
-  };
+  message: string;
+  post: AdminPostMutationPost;
 };
 
 type AdminPostDeletedResult = {
@@ -64,27 +71,23 @@ type AdminPostDeletedResult = {
   id: string;
 };
 
+type AdminPostPublicationResult = {
+  operation: "publish" | "unpublish" | "feature" | "unfeature";
+  status: "published" | "unpublished" | "featured" | "unfeatured";
+  adminEmail: string;
+  message: string;
+  post: AdminPostMutationPost;
+};
+
 export type AdminPostMutationResult =
-  | AdminPostBoundaryResult
   | AdminPostSavedResult
-  | AdminPostDeletedResult;
+  | AdminPostDeletedResult
+  | AdminPostPublicationResult;
 
 type LazyInputReader = () => Promise<unknown>;
 
 async function readEmptyAdminPostInput() {
   return {};
-}
-
-function boundaryResponse(
-  operation: AdminPostOperation,
-  adminEmail: string,
-): AdminPostBoundaryResult {
-  return {
-    operation,
-    status: "authorized",
-    adminEmail,
-    message: `${operation} mutation boundary authorized.`,
-  };
 }
 
 function savedResponse(
@@ -96,23 +99,74 @@ function savedResponse(
     slug: string;
     status: string;
     updatedAt: Date;
+    publishedAt: Date | null;
+    featured: boolean;
     categoryId: string | null;
     seriesId: string | null;
     seriesOrder: number | null;
     tagIds: string[];
   },
+  message: string,
 ): AdminPostSavedResult {
   return {
     operation,
     status: "saved",
     adminEmail,
-    message: "草稿已保存",
+    message,
     post: {
       id: post.id,
       title: post.title,
       slug: post.slug,
       status: post.status,
       updatedAt: post.updatedAt.toISOString(),
+      publishedAt: post.publishedAt?.toISOString() ?? null,
+      featured: post.featured,
+      categoryId: post.categoryId,
+      seriesId: post.seriesId,
+      seriesOrder: post.seriesOrder,
+      tagIds: post.tagIds,
+    },
+  };
+}
+
+function publicationResponse({
+  operation,
+  status,
+  message,
+  adminEmail,
+  post,
+}: {
+  operation: AdminPostPublicationResult["operation"];
+  status: AdminPostPublicationResult["status"];
+  message: string;
+  adminEmail: string;
+  post: {
+    id: string;
+    title: string;
+    slug: string;
+    status: string;
+    updatedAt: Date;
+    publishedAt: Date | null;
+    featured: boolean;
+    categoryId: string | null;
+    seriesId: string | null;
+    seriesOrder: number | null;
+    tagIds: string[];
+  };
+}): AdminPostPublicationResult {
+  return {
+    operation,
+    status,
+    adminEmail,
+    message,
+    post: {
+      id: post.id,
+      title: post.title,
+      slug: post.slug,
+      status: post.status,
+      updatedAt: post.updatedAt.toISOString(),
+      publishedAt: post.publishedAt?.toISOString() ?? null,
+      featured: post.featured,
       categoryId: post.categoryId,
       seriesId: post.seriesId,
       seriesOrder: post.seriesOrder,
@@ -130,6 +184,45 @@ async function readAdminPostInput(readInput: LazyInputReader) {
     });
   }
 }
+
+const postMutationSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  status: true,
+  updatedAt: true,
+  publishedAt: true,
+  featured: true,
+  categoryId: true,
+  seriesId: true,
+  seriesOrder: true,
+} as const;
+
+const publicPathSnapshotSelect = {
+  slug: true,
+  status: true,
+  publishedAt: true,
+  featured: true,
+  category: {
+    select: {
+      slug: true,
+    },
+  },
+  series: {
+    select: {
+      slug: true,
+    },
+  },
+  tags: {
+    select: {
+      tag: {
+        select: {
+          slug: true,
+        },
+      },
+    },
+  },
+} as const;
 
 async function assertSlugAvailable(slug: string, currentPostId?: string) {
   const existingPost = await prisma.post.findUnique({
@@ -155,8 +248,31 @@ function draftWriteData(input: CreatePostInput | EditPostInput) {
     excerpt: input.excerpt,
     bodyMarkdown: input.bodyMarkdown,
     coverImage: input.coverImage,
+    featured: input.featured,
     status: PublicationStatus.DRAFT,
     publishedAt: null,
+  };
+}
+
+function editablePostWriteData(
+  input: CreatePostInput | EditPostInput,
+  current?: PublicPostPathSnapshot | null,
+) {
+  const shouldStayPublished =
+    current?.status === PublicationStatus.PUBLISHED &&
+    current.publishedAt !== null;
+
+  return {
+    title: input.title,
+    slug: input.slug,
+    excerpt: input.excerpt,
+    bodyMarkdown: input.bodyMarkdown,
+    coverImage: input.coverImage,
+    featured: input.featured,
+    status: shouldStayPublished
+      ? PublicationStatus.PUBLISHED
+      : PublicationStatus.DRAFT,
+    publishedAt: shouldStayPublished ? current.publishedAt : null,
   };
 }
 
@@ -357,6 +473,21 @@ async function replacePostTags(
   );
 }
 
+async function readPostTagIds(tx: TaxonomyWriteClient, postId: string) {
+  const postTags = await tx.postTag.findMany({
+    where: { postId },
+    select: { tagId: true },
+  });
+
+  return postTags.map((postTag) => postTag.tagId);
+}
+
+function missingPostError(): never {
+  throw new AdminPostValidationError({
+    id: "文章不存在。",
+  });
+}
+
 function isRecordWithCode(error: unknown): error is { code: string } {
   return (
     typeof error === "object" &&
@@ -396,16 +527,7 @@ async function createDraftPost(input: unknown, adminEmail: string) {
           seriesId,
           seriesOrder,
         },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          status: true,
-          updatedAt: true,
-          categoryId: true,
-          seriesId: true,
-          seriesOrder: true,
-        },
+        select: postMutationSelect,
       });
 
       await replacePostTags(tx, createdPost.id, tagIds);
@@ -416,7 +538,7 @@ async function createDraftPost(input: unknown, adminEmail: string) {
       };
     });
 
-    return savedResponse("create", adminEmail, post);
+    return savedResponse("create", adminEmail, post, "草稿已保存");
   } catch (error) {
     mapPrismaWriteError(error);
   }
@@ -427,7 +549,18 @@ async function editDraftPost(input: unknown, adminEmail: string) {
   await assertSlugAvailable(parsedInput.slug, parsedInput.id);
 
   try {
-    const post = await prisma.$transaction(async (tx) => {
+    const { next, post, previous } = await prisma.$transaction(async (tx) => {
+      const previousPost = await tx.post.findUnique({
+        where: {
+          id: parsedInput.id,
+        },
+        select: publicPathSnapshotSelect,
+      });
+
+      if (!previousPost) {
+        missingPostError();
+      }
+
       const categoryId = await resolveCategoryInput(tx, parsedInput);
       const tagIds = await resolveTagInputs(tx, parsedInput);
       const seriesId = await resolveSeriesInput(tx, parsedInput);
@@ -445,37 +578,48 @@ async function editDraftPost(input: unknown, adminEmail: string) {
           id: parsedInput.id,
         },
         data: {
-          ...draftWriteData(parsedInput),
+          ...editablePostWriteData(parsedInput, previousPost),
           categoryId,
           seriesId,
           seriesOrder,
         },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          status: true,
-          updatedAt: true,
-          categoryId: true,
-          seriesId: true,
-          seriesOrder: true,
-        },
+        select: postMutationSelect,
       });
 
       await replacePostTags(tx, updatedPost.id, tagIds);
 
+      const nextPost = await tx.post.findUnique({
+        where: {
+          id: updatedPost.id,
+        },
+        select: publicPathSnapshotSelect,
+      });
+
+      if (!nextPost) {
+        missingPostError();
+      }
+
       return {
-        ...updatedPost,
-        tagIds,
+        next: nextPost,
+        post: {
+          ...updatedPost,
+          tagIds,
+        },
+        previous: previousPost,
       };
     });
 
-    return savedResponse("edit", adminEmail, post);
+    revalidatePublicPostPaths(previous, next);
+
+    return savedResponse(
+      "edit",
+      adminEmail,
+      post,
+      post.status === PublicationStatus.PUBLISHED ? "文章已保存" : "草稿已保存",
+    );
   } catch (error) {
     if (isRecordWithCode(error) && error.code === "P2025") {
-      throw new AdminPostValidationError({
-        id: "文章不存在。",
-      });
+      missingPostError();
     }
 
     mapPrismaWriteError(error);
@@ -486,16 +630,24 @@ async function deleteDraftPost(input: unknown, adminEmail: string) {
   const parsedInput = parseDeletePostInput(input);
 
   try {
+    const previous = await prisma.post.findUnique({
+      where: { id: parsedInput.id },
+      select: publicPathSnapshotSelect,
+    });
+
+    if (!previous) {
+      missingPostError();
+    }
+
     await prisma.post.delete({
       where: {
         id: parsedInput.id,
       },
     });
+    revalidatePublicPostPaths(previous, null);
   } catch (error) {
     if (isRecordWithCode(error) && error.code === "P2025") {
-      throw new AdminPostValidationError({
-        id: "文章不存在。",
-      });
+      missingPostError();
     }
 
     throw error;
@@ -510,17 +662,169 @@ async function deleteDraftPost(input: unknown, adminEmail: string) {
   } satisfies AdminPostDeletedResult;
 }
 
+async function mutatePostPublicationState({
+  adminEmail,
+  input,
+  message,
+  operation,
+  parseInput,
+  status,
+  updateData,
+}: {
+  adminEmail: string;
+  input: unknown;
+  message: string;
+  operation: AdminPostPublicationResult["operation"];
+  parseInput: (input: unknown) => { id: string };
+  status: AdminPostPublicationResult["status"];
+  updateData: (current: PublicPostPathSnapshot) => {
+    status?: PublicationStatus;
+    publishedAt?: Date | string | null;
+    featured?: boolean;
+  };
+}) {
+  const parsedInput = parseInput(input);
+
+  try {
+    const { next, post, previous } = await prisma.$transaction(async (tx) => {
+      const previousPost = await tx.post.findUnique({
+        where: {
+          id: parsedInput.id,
+        },
+        select: publicPathSnapshotSelect,
+      });
+
+      if (!previousPost) {
+        missingPostError();
+      }
+
+      const updatedPost = await tx.post.update({
+        where: {
+          id: parsedInput.id,
+        },
+        data: updateData(previousPost),
+        select: postMutationSelect,
+      });
+      const tagIds = await readPostTagIds(tx, updatedPost.id);
+      const nextPost = await tx.post.findUnique({
+        where: {
+          id: updatedPost.id,
+        },
+        select: publicPathSnapshotSelect,
+      });
+
+      if (!nextPost) {
+        missingPostError();
+      }
+
+      return {
+        next: nextPost,
+        post: {
+          ...updatedPost,
+          tagIds,
+        },
+        previous: previousPost,
+      };
+    });
+
+    revalidatePublicPostPaths(previous, next);
+
+    return publicationResponse({
+      operation,
+      status,
+      message,
+      adminEmail,
+      post,
+    });
+  } catch (error) {
+    if (isRecordWithCode(error) && error.code === "P2025") {
+      missingPostError();
+    }
+
+    throw error;
+  }
+}
+
+async function publishPost(input: unknown, adminEmail: string) {
+  return mutatePostPublicationState({
+    adminEmail,
+    input,
+    message: "文章已发布",
+    operation: "publish",
+    parseInput: parsePublishPostInput,
+    status: "published",
+    updateData: (current) => ({
+      status: PublicationStatus.PUBLISHED,
+      publishedAt: current.publishedAt ?? new Date(),
+    }),
+  });
+}
+
+async function unpublishPost(input: unknown, adminEmail: string) {
+  return mutatePostPublicationState({
+    adminEmail,
+    input,
+    message: "文章已取消发布",
+    operation: "unpublish",
+    parseInput: parseUnpublishPostInput,
+    status: "unpublished",
+    updateData: () => ({
+      status: PublicationStatus.DRAFT,
+    }),
+  });
+}
+
+async function featurePost(input: unknown, adminEmail: string) {
+  return mutatePostPublicationState({
+    adminEmail,
+    input,
+    message: "文章已设为精选",
+    operation: "feature",
+    parseInput: parseFeaturePostInput,
+    status: "featured",
+    updateData: () => ({
+      featured: true,
+    }),
+  });
+}
+
+async function unfeaturePost(input: unknown, adminEmail: string) {
+  return mutatePostPublicationState({
+    adminEmail,
+    input,
+    message: "文章已取消精选",
+    operation: "unfeature",
+    parseInput: parseUnfeaturePostInput,
+    status: "unfeatured",
+    updateData: () => ({
+      featured: false,
+    }),
+  });
+}
+
 export async function runGuardedPostMutation(
   operation: AdminPostOperation,
   readInput: LazyInputReader = readEmptyAdminPostInput,
 ): Promise<AdminPostMutationResult> {
   const adminSession = await requireAdmin();
 
-  if (operation === "publish" || operation === "unpublish") {
-    return boundaryResponse(operation, adminSession.email);
+  const input = await readAdminPostInput(readInput);
+
+  if (operation === "publish") {
+    return publishPost(input, adminSession.email);
   }
 
-  const input = await readAdminPostInput(readInput);
+  if (operation === "unpublish") {
+    return unpublishPost(input, adminSession.email);
+  }
+
+  if (operation === "feature") {
+    return featurePost(input, adminSession.email);
+  }
+
+  if (operation === "unfeature") {
+    return unfeaturePost(input, adminSession.email);
+  }
 
   if (operation === "create") {
     return createDraftPost(input, adminSession.email);

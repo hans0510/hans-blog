@@ -7,6 +7,7 @@ import {
   Tag,
 } from "lucide-react";
 
+import { AdminPublishControls } from "@/components/admin/AdminPublishControls";
 import { DeletePostDialog } from "@/components/admin/DeletePostDialog";
 import type { AdminPostSummary } from "@/lib/admin/post-queries";
 
@@ -76,7 +77,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
               <li
                 key={post.id}
                 data-testid={`post-row-${post.id}`}
-                className="grid gap-4 border-b border-[var(--lab-border-hairline)] p-4 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_260px_auto]"
+                className="grid gap-4 border-b border-[var(--lab-border-hairline)] p-4 last:border-b-0 lg:grid-cols-[minmax(0,1fr)_260px_minmax(280px,auto)]"
               >
                 <div className="min-w-0">
                   <Link
@@ -114,11 +115,22 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                       />
                       {seriesLabel(post)}
                     </span>
+                    {post.featured ? (
+                      <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-active)] px-2 text-lab-accent">
+                        精选
+                      </span>
+                    ) : null}
                   </div>
                   <p className="sr-only">{metadataLabel(post)}</p>
                 </div>
 
-                <div className="flex items-center gap-2 lg:justify-end">
+                <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                  <AdminPublishControls
+                    postId={post.id}
+                    status={post.status}
+                    featured={post.featured}
+                    compact
+                  />
                   <Link
                     href={`/admin/posts/${post.id}`}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] leading-[1.4] text-lab-text-muted hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text"

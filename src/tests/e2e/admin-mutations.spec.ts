@@ -430,10 +430,15 @@ test.describe("admin post mutation boundary", () => {
     );
 
     expect(mutationSource).toContain("revalidatePublicPostPaths");
-    expect(mutationSource).toMatch(/editDraftPost[\s\S]+revalidatePublicPostPaths/);
-    expect(mutationSource).toMatch(/publishPost[\s\S]+revalidatePublicPostPaths/);
-    expect(mutationSource).toMatch(/unpublishPost[\s\S]+revalidatePublicPostPaths/);
-    expect(mutationSource).toMatch(/featurePost[\s\S]+revalidatePublicPostPaths/);
+    expect(mutationSource).toMatch(
+      /editDraftPost[\s\S]+revalidatePublicPostPaths/,
+    );
+    expect(mutationSource).toMatch(
+      /mutatePostPublicationState[\s\S]+revalidatePublicPostPaths/,
+    );
+    expect(mutationSource).toMatch(/publishPost[\s\S]+mutatePostPublicationState/);
+    expect(mutationSource).toMatch(/unpublishPost[\s\S]+mutatePostPublicationState/);
+    expect(mutationSource).toMatch(/featurePost[\s\S]+mutatePostPublicationState/);
 
     for (const requiredPathToken of [
       '"/"',

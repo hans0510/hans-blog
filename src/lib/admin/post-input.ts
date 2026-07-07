@@ -105,6 +105,7 @@ const baseDraftInputSchema = z.object({
   excerpt: optionalTrimmedString,
   bodyMarkdown: trimmedRequiredString("正文不能为空。"),
   coverImage: coverImageSchema,
+  featured: z.boolean().optional().default(false),
   categoryId: optionalTaxonomyIdSchema,
   newCategoryName: optionalTrimmedString,
   tagIds: taxonomyIdsSchema,
@@ -136,9 +137,18 @@ export const deletePostInputSchema = z.object({
   id: trimmedRequiredString("缺少文章 ID。"),
 });
 
+export const publishPostInputSchema = deletePostInputSchema;
+export const unpublishPostInputSchema = deletePostInputSchema;
+export const featurePostInputSchema = deletePostInputSchema;
+export const unfeaturePostInputSchema = deletePostInputSchema;
+
 export type CreatePostInput = z.infer<typeof createPostInputSchema>;
 export type EditPostInput = z.infer<typeof editPostInputSchema>;
 export type DeletePostInput = z.infer<typeof deletePostInputSchema>;
+export type PublishPostInput = z.infer<typeof publishPostInputSchema>;
+export type UnpublishPostInput = z.infer<typeof unpublishPostInputSchema>;
+export type FeaturePostInput = z.infer<typeof featurePostInputSchema>;
+export type UnfeaturePostInput = z.infer<typeof unfeaturePostInputSchema>;
 
 export type AdminPostFieldErrors = Partial<
   Record<keyof EditPostInput | "form", string>
@@ -220,6 +230,46 @@ export function parseEditPostInput(input: unknown) {
 
 export function parseDeletePostInput(input: unknown) {
   const result = deletePostInputSchema.safeParse(input);
+
+  if (!result.success) {
+    throw validationErrorFromZod(result.error);
+  }
+
+  return result.data;
+}
+
+export function parsePublishPostInput(input: unknown) {
+  const result = publishPostInputSchema.safeParse(input);
+
+  if (!result.success) {
+    throw validationErrorFromZod(result.error);
+  }
+
+  return result.data;
+}
+
+export function parseUnpublishPostInput(input: unknown) {
+  const result = unpublishPostInputSchema.safeParse(input);
+
+  if (!result.success) {
+    throw validationErrorFromZod(result.error);
+  }
+
+  return result.data;
+}
+
+export function parseFeaturePostInput(input: unknown) {
+  const result = featurePostInputSchema.safeParse(input);
+
+  if (!result.success) {
+    throw validationErrorFromZod(result.error);
+  }
+
+  return result.data;
+}
+
+export function parseUnfeaturePostInput(input: unknown) {
+  const result = unfeaturePostInputSchema.safeParse(input);
 
   if (!result.success) {
     throw validationErrorFromZod(result.error);

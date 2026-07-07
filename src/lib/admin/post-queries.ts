@@ -13,6 +13,7 @@ export type AdminPostSummary = {
   updatedAt: string;
   createdAt: string;
   publishedAt: string | null;
+  featured: boolean;
   seriesOrder: number | null;
   category: {
     id: string;
@@ -97,6 +98,7 @@ function mapPostSummary(post: {
   updatedAt: Date;
   createdAt: Date;
   publishedAt: Date | null;
+  featured: boolean;
   seriesOrder: number | null;
   category: AdminPostSummary["category"];
   series: AdminPostSummary["series"];
@@ -112,6 +114,7 @@ function mapPostSummary(post: {
     updatedAt: post.updatedAt.toISOString(),
     createdAt: post.createdAt.toISOString(),
     publishedAt: post.publishedAt?.toISOString() ?? null,
+    featured: post.featured,
     seriesOrder: post.seriesOrder,
     category: post.category,
     series: post.series,

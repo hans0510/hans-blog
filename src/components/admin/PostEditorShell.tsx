@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Save, SquarePen } from "lucide-react";
 
+import { AdminPublishControls } from "@/components/admin/AdminPublishControls";
 import { MarkdownEditorClient } from "@/components/admin/MarkdownEditorClient";
 import { SeriesOrderInput } from "@/components/admin/SeriesOrderInput";
 import {
@@ -39,6 +40,16 @@ type DraftFormState = {
   seriesId: string;
   newSeriesName: string;
   seriesOrder: string;
+  featured: boolean;
+};
+
+type EditorPublicationState = {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  publishedAt: string | null;
+  featured: boolean;
 };
 
 type DraftFieldErrors = Partial<Record<keyof DraftFormState | "form", string>>;
@@ -82,6 +93,7 @@ function createInitialState(post?: AdminPostEditorPost | null): DraftFormState {
     seriesId: post?.series?.id ?? "",
     newSeriesName: "",
     seriesOrder: post?.seriesOrder ? String(post.seriesOrder) : "",
+    featured: post?.featured ?? false,
   };
 }
 
@@ -205,6 +217,15 @@ export function PostEditorShell({
   const [isPending, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
   const [savedPostId, setSavedPostId] = useState(post?.id ?? "");
+  const [publicationState, setPublicationState] =
+    useState<EditorPublicationState>({
+      id: post?.id ?? "",
+      title: post?.title ?? "",
+      slug: post?.slug ?? "",
+      status: post?.status ?? "DRAFT",
+      publishedAt: post?.publishedAt ?? null,
+      featured: post?.featured ?? false,
+    });
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(mode === "edit");
   const [errors, setErrors] = useState<DraftFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
@@ -259,14 +280,21 @@ export function PostEditorShell({
         newTagNames: splitTaxonomyNames(nextForm.newTagNames),
         seriesId: nextForm.seriesId || null,
         newSeriesName: nextForm.newSeriesName.trim(),
+        featured: nextForm.featured,
       }),
     });
 
     const payload = (await response.json().catch(() => null)) as
       | {
+          message?: string;
           fieldErrors?: DraftFieldErrors;
           post?: {
             id: string;
+            title: string;
+            slug: string;
+            status: string;
+            publishedAt: string | null;
+            featured: boolean;
             categoryId: string | null;
             seriesId: string | null;
             seriesOrder: number | null;
@@ -282,10 +310,19 @@ export function PostEditorShell({
 
     if (payload?.post?.id) {
       setSavedPostId(payload.post.id);
+      setPublicationState({
+        id: payload.post.id,
+        title: payload.post.title,
+        slug: payload.post.slug,
+        status: payload.post.status,
+        publishedAt: payload.post.publishedAt,
+        featured: payload.post.featured,
+      });
     }
 
     setForm({
       ...nextForm,
+      featured: payload?.post?.featured ?? nextForm.featured,
       categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
       newCategoryName: "",
       tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
@@ -298,10 +335,26 @@ export function PostEditorShell({
           : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
     });
     setErrors({});
-    setStatus("草稿已保存");
+    setStatus(payload?.message ?? "草稿已保存");
     startTransition(() => {
       router.refresh();
     });
+  }
+
+  function handlePublicationMutation(nextPost: {
+    id: string;
+    title: string;
+    slug: string;
+    status: string;
+    publishedAt: string | null;
+    featured: boolean;
+  }) {
+    setPublicationState(nextPost);
+    setForm((current) => ({
+      ...current,
+      featured: nextPost.featured,
+    }));
+    setStatus(nextPost.status === "PUBLISHED" ? "文章已发布" : "文章状态已更新");
   }
 
   return (
@@ -330,6 +383,14 @@ export function PostEditorShell({
             >
               {status}
             </p>
+          ) : null}
+          {savedPostId ? (
+            <AdminPublishControls
+              postId={savedPostId}
+              status={publicationState.status}
+              featured={publicationState.featured}
+              onMutated={handlePublicationMutation}
+            />
           ) : null}
           <button
             type="button"
@@ -448,8 +509,13 @@ export function PostEditorShell({
               状态
             </p>
             <p className="mt-2 inline-flex min-h-9 items-center rounded-lab border border-[var(--lab-border-active)] px-3 font-mono text-[13px] leading-[1.4] text-lab-accent">
-              草稿
+              {publicationState.status === "PUBLISHED" ? "已发布" : "草稿"}
             </p>
+            {publicationState.featured ? (
+              <p className="mt-2 inline-flex min-h-9 items-center rounded-lab border border-[var(--lab-border-active)] px-3 font-mono text-[13px] leading-[1.4] text-lab-accent">
+                精选
+              </p>
+            ) : null}
           </div>
           <TextInput
             label="封面图 URL"

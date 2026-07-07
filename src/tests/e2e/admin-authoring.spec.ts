@@ -502,7 +502,7 @@ test.describe("admin authoring workflow", () => {
 
     await page.goto("/admin/posts");
     const row = page.getByTestId(`post-row-${post.id}`);
-    await expect(row.getByText("精选")).toBeVisible();
+    await expect(row.getByText("精选", { exact: true })).toBeVisible();
     await row.getByRole("button", { name: "取消精选" }).click();
     await expect(row.getByRole("button", { name: "设为精选" })).toBeVisible();
     expect(await findPhase4AuthoringPostById(post.id)).toMatchObject({
@@ -593,12 +593,19 @@ test.describe("admin authoring workflow", () => {
     );
     await dialog.getByRole("button", { name: "确认删除" }).click();
     await expect(page.getByText("第三阶段草稿冒烟已编辑")).toHaveCount(0);
-    await expect(
-      page.request.post("/api/admin/posts/publish", {
+    const missingPublishResponse = await page.request.post(
+      "/api/admin/posts/publish",
+      {
         headers: sameOriginHeaders,
         data: { id: "phase-3-noop" },
-      }),
-    ).resolves.toBeOK();
+      },
+    );
+    expect(missingPublishResponse.status()).toBe(400);
+    await expect(missingPublishResponse.json()).resolves.toMatchObject({
+      fieldErrors: {
+        id: "文章不存在。",
+      },
+    });
 
     expect(await findPhase3PostById(editedPost?.id ?? "")).toBeNull();
   });
