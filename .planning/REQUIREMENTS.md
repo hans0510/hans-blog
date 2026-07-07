@@ -27,10 +27,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Content Organization
 
-- [ ] **ORG-01**: Visitor can browse posts by tag.
-- [ ] **ORG-02**: Visitor can browse posts by category.
-- [ ] **ORG-03**: Visitor can browse an archive grouped by publication date.
-- [ ] **ORG-04**: Visitor can browse series pages containing ordered posts for a technical topic.
+- [x] **ORG-01**: Visitor can browse posts by tag.
+- [x] **ORG-02**: Visitor can browse posts by category.
+- [x] **ORG-03**: Visitor can browse an archive grouped by publication date.
+- [x] **ORG-04**: Visitor can browse series pages containing ordered posts for a technical topic.
 - [ ] **ORG-05**: Visitor can navigate previous/next posts inside a series when applicable.
 - [ ] **ORG-06**: Visitor can see related articles on article detail pages based on shared tags, category, or series.
 
@@ -70,7 +70,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **TAX-02**: Administrator can assign one category to an article.
 - [ ] **TAX-03**: Administrator can assign an article to a series.
 - [ ] **TAX-04**: Administrator can control article order inside a series.
-- [ ] **TAX-05**: Public taxonomy and series pages only include published posts.
+- [x] **TAX-05**: Public taxonomy and series pages only include published posts.
 
 ### Performance and Quality
 
@@ -139,10 +139,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | READ-05 | Phase 4 | Complete |
 | READ-06 | Phase 4 | Complete |
 | READ-07 | Phase 4 | Complete |
-| ORG-01 | Phase 4 | Pending |
-| ORG-02 | Phase 4 | Pending |
-| ORG-03 | Phase 4 | Pending |
-| ORG-04 | Phase 4 | Pending |
+| ORG-01 | Phase 4 | Complete |
+| ORG-02 | Phase 4 | Complete |
+| ORG-03 | Phase 4 | Complete |
+| ORG-04 | Phase 4 | Complete |
 | ORG-05 | Phase 4 | Pending |
 | ORG-06 | Phase 4 | Pending |
 | SRCH-01 | Phase 4 | Pending |
@@ -167,7 +167,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TAX-02 | Phase 3 | Pending |
 | TAX-03 | Phase 3 | Pending |
 | TAX-04 | Phase 3 | Pending |
-| TAX-05 | Phase 4 | Pending |
+| TAX-05 | Phase 4 | Complete |
 | QUAL-01 | Phase 3 | Pending |
 | QUAL-02 | Phase 1 | Complete |
 | QUAL-03 | Phase 1 | Complete |
