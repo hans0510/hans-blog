@@ -4,17 +4,17 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 4
 current_phase_name: Public Content Library
-status: ready_for_planning
-stopped_at: Phase 4 UI-SPEC approved; ready for Phase 4 planning
-last_updated: "2026-07-06T16:41:42+08:00"
-last_activity: 2026-07-06
-last_activity_desc: Captured Phase 4 UI design contract
+status: ready_for_execution
+stopped_at: Phase 4 planned; ready for Phase 4 execution
+last_updated: "2026-07-07T10:07:30+08:00"
+last_activity: 2026-07-07
+last_activity_desc: Planned Phase 4 public content library
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 19
+  total_plans: 27
   completed_plans: 13
-  percent: 68
+  percent: 48
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 4 — Public Content Library
-Plan: Phase 4 planning next
-Status: Ready for planning
-Last activity: 2026-07-06 — Captured Phase 4 public content library context
+Plan: Phase 4 planned — 11 plans ready
+Status: Ready to execute
+Last activity: 2026-07-07 — Phase 4 planning complete
 
-Overall progress: [███████░░░] 68%
+Overall progress: [█████░░░░░] 48%
 
 ## Performance Metrics
 
@@ -111,6 +111,7 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-03 keeps taxonomy management inline inside the article editor and adds no standalone /admin/categories, /admin/tags, or /admin/series routes.
 - [Phase 03]: Plan 03-03 resolves or creates taxonomy records inside guarded post save transactions, replaces PostTag rows on edit, and rejects duplicate series order with field-level errors.
 - [Phase 03]: Phase 3 is complete; publish/unpublish remains authorization-boundary-only and must become real public visibility behavior in Phase 4.
+- [Phase 04]: Planning split the public content library into 11 execution plans across 9 waves, with Shiki human verification, featured schema gate, published-only public queries, safe Markdown rendering, taxonomy/archive/series routes, search, related articles, homepage featured modules, publish/unpublish visibility, and final no-draft-leakage checks.
 
 ### Pending Todos
 
@@ -137,6 +138,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-06T16:41:42+08:00
-Stopped at: Phase 4 UI-SPEC approved; ready for Phase 4 planning
-Resume file: .planning/phases/04-public-content-library/04-UI-SPEC.md
+Last session: 2026-07-07T10:07:30+08:00
+Stopped at: Phase 4 planned; ready for Phase 4 execution
+Resume file: .planning/phases/04-public-content-library/04-01-PLAN.md
