@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 
 import nextEnv from "@next/env";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PublicationStatus } from "../../generated/prisma/enums";
 
@@ -167,6 +167,107 @@ async function seedPhase4PublishedBoundaryFixtures() {
   return { category, draftPost, fallbackPost, publishedPost, series, tag };
 }
 
+async function seedPhase4ArticleDetailFixtures() {
+  const prisma = await getPrisma();
+  const category = await prisma.category.create({
+    data: {
+      name: "第四阶段详情分类",
+      slug: `${phase4Prefix}article-category`,
+    },
+  });
+  const tag = await prisma.tag.create({
+    data: {
+      name: "第四阶段详情标签",
+      slug: `${phase4Prefix}article-tag`,
+    },
+  });
+  const bodyMarkdown = [
+    "## 编译管线",
+    "",
+    "这段正文用于验证公开文章详情页的 Markdown 版式。",
+    "",
+    "[外部文档](https://example.com/docs)",
+    "",
+    "- 步骤一：收集输入",
+    "- 步骤二：输出结果",
+    "",
+    "![架构图](https://example.com/phase-4-diagram.png)",
+    "",
+    "| 阶段 | 说明 |",
+    "| --- | --- |",
+    "| render | phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks |",
+    "",
+    "### 渲染边界",
+    "",
+    "```ts",
+    "const stablePipelineIdentifier = 'phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block';",
+    "```",
+    "",
+    "<strong>raw-html-fixture</strong><script>window.__phase4_article_xss = true</script>",
+  ].join("\n");
+
+  const publishedPost = await prisma.post.create({
+    data: {
+      title: "第四阶段文章详情",
+      slug: `${phase4Prefix}article-detail`,
+      excerpt: "公开文章详情应该展示安全 Markdown、目录和元数据。",
+      bodyMarkdown,
+      coverImage: "https://example.com/phase-4-article-cover.png",
+      status: PublicationStatus.PUBLISHED,
+      publishedAt: new Date("2026-07-04T10:30:00.000Z"),
+      categoryId: category.id,
+      tags: {
+        create: [
+          {
+            tag: {
+              connect: {
+                id: tag.id,
+              },
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const draftPost = await prisma.post.create({
+    data: {
+      title: "第四阶段详情草稿",
+      slug: `${phase4Prefix}article-draft`,
+      excerpt: "草稿详情不能公开。",
+      bodyMarkdown,
+      status: PublicationStatus.DRAFT,
+      categoryId: category.id,
+    },
+  });
+
+  const archivedPost = await prisma.post.create({
+    data: {
+      title: "第四阶段详情归档",
+      slug: `${phase4Prefix}article-archived`,
+      excerpt: "归档详情不能公开。",
+      bodyMarkdown,
+      status: PublicationStatus.ARCHIVED,
+      publishedAt: new Date("2026-07-03T10:30:00.000Z"),
+      categoryId: category.id,
+    },
+  });
+
+  const unpublishedPost = await prisma.post.create({
+    data: {
+      title: "第四阶段详情未发布",
+      slug: `${phase4Prefix}article-unpublished`,
+      excerpt: "没有发布时间的文章不能公开。",
+      bodyMarkdown,
+      status: PublicationStatus.PUBLISHED,
+      publishedAt: null,
+      categoryId: category.id,
+    },
+  });
+
+  return { archivedPost, category, draftPost, publishedPost, tag, unpublishedPost };
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -175,6 +276,27 @@ async function expectNoHorizontalOverflow(page: Page) {
   );
 
   expect(hasHorizontalOverflow).toBe(false);
+}
+
+async function expectInternalHorizontalScroll(locator: Locator) {
+  await expect(locator).toBeVisible();
+
+  const metrics = await locator.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+
+    return {
+      clientWidth: element.clientWidth,
+      overflowX: style.overflowX,
+      scrollWidth: element.scrollWidth,
+    };
+  });
+
+  expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
+  expect(["auto", "scroll"]).toContain(metrics.overflowX);
+}
+
+function normalizePageText(value: string) {
+  return value.replace(/\s+/g, " ").trim();
 }
 
 test.describe("public content library foundation", () => {
@@ -318,6 +440,141 @@ test.describe("public content library foundation", () => {
     ).toHaveCount(0);
     await expect(page.locator("main").getByRole("button")).toHaveCount(0);
 
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("renders published article detail with safe Markdown, metadata, reading time, and generated TOC", async ({
+    page,
+  }) => {
+    const { category, publishedPost, tag } =
+      await seedPhase4ArticleDetailFixtures();
+
+    await page.goto(`/notes/${publishedPost.slug}`);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: publishedPost.title }),
+    ).toBeVisible();
+    await expect(page.getByText(publishedPost.excerpt)).toBeVisible();
+    await expect(page.getByText(category.name)).toBeVisible();
+    await expect(page.getByText(tag.name)).toBeVisible();
+    await expect(page.getByText("2026/07/04")).toBeVisible();
+    await expect(page.getByText(/预计阅读\s+1\s+分钟/)).toBeVisible();
+
+    const article = page.getByTestId("article-detail");
+    const body = page.getByTestId("article-body");
+    await expect(article).toBeVisible();
+    await expect(
+      body.getByRole("heading", { name: "编译管线" }),
+    ).toBeVisible();
+    await expect(
+      body.getByRole("heading", { name: "渲染边界" }),
+    ).toBeVisible();
+    await expect(body.getByRole("link", { name: "外部文档" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    await expect(body.getByText("步骤一：收集输入")).toBeVisible();
+    await expect(body.getByRole("img", { name: "架构图" })).toBeVisible();
+    await expect(body.locator(".lab-markdown-table-scroll table")).toBeVisible();
+    await expect(body.locator("pre.shiki.lab-code-block")).toContainText(
+      "stablePipelineIdentifier",
+    );
+    await expect(body.locator("script")).toHaveCount(0);
+    await expect(page.getByText("raw-html-fixture")).toHaveCount(0);
+    await expect(
+      page.evaluate(() => Reflect.get(window, "__phase4_article_xss")),
+    ).resolves.toBeUndefined();
+
+    const toc = page.getByRole("navigation", { name: "目录" });
+    await expect(toc.getByRole("link", { name: "编译管线" })).toHaveAttribute(
+      "href",
+      "#编译管线",
+    );
+    await expect(toc.getByRole("link", { name: "渲染边界" })).toHaveAttribute(
+      "href",
+      "#渲染边界",
+    );
+
+    expect(await page.title()).toContain(publishedPost.title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      publishedPost.excerpt,
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      publishedPost.title,
+    );
+  });
+
+  test("uses the same 404 behavior for draft, archived, unpublished, and nonexistent article slugs", async ({
+    page,
+  }) => {
+    const { archivedPost, draftPost, unpublishedPost } =
+      await seedPhase4ArticleDetailFixtures();
+    const slugs = [
+      draftPost.slug,
+      archivedPost.slug,
+      unpublishedPost.slug,
+      `${phase4Prefix}article-missing`,
+    ];
+    const pageTexts: string[] = [];
+
+    for (const slug of slugs) {
+      const response = await page.goto(`/notes/${slug}`);
+
+      expect(response?.status()).toBe(404);
+      await expect(page.getByText(/404|This page could not be found/)).toBeVisible();
+      await expect(page.getByText(/第四阶段详情草稿|第四阶段详情归档|第四阶段详情未发布/)).toHaveCount(0);
+      pageTexts.push(normalizePageText(await page.locator("body").innerText()));
+    }
+
+    expect(new Set(pageTexts).size).toBe(1);
+  });
+
+  test("places the article TOC in the desktop rail and mobile document flow", async ({
+    page,
+  }) => {
+    const { publishedPost } = await seedPhase4ArticleDetailFixtures();
+
+    await page.goto(`/notes/${publishedPost.slug}`);
+
+    const viewportWidth = page.viewportSize()?.width ?? 1440;
+    const body = page.getByTestId("article-body");
+    const desktopToc = page.getByTestId("article-toc-desktop");
+    const mobileToc = page.getByTestId("article-toc-mobile");
+
+    if (viewportWidth >= 1024) {
+      await expect(desktopToc).toBeVisible();
+      await expect(mobileToc).toBeHidden();
+
+      const bodyBox = await body.boundingBox();
+      const tocBox = await desktopToc.boundingBox();
+      expect(tocBox?.x ?? 0).toBeGreaterThan(
+        (bodyBox?.x ?? 0) + (bodyBox?.width ?? 0),
+      );
+    } else {
+      await expect(mobileToc).toBeVisible();
+      await expect(desktopToc).toBeHidden();
+
+      const bodyBox = await body.boundingBox();
+      const tocBox = await mobileToc.boundingBox();
+      expect(tocBox?.y ?? 0).toBeLessThan(bodyBox?.y ?? 0);
+    }
+
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("keeps article code and tables scrolling inside their own blocks", async ({
+    page,
+  }) => {
+    const { publishedPost } = await seedPhase4ArticleDetailFixtures();
+
+    await page.goto(`/notes/${publishedPost.slug}`);
+
+    await expectInternalHorizontalScroll(page.locator("pre.lab-code-block").first());
+    await expectInternalHorizontalScroll(
+      page.locator(".lab-markdown-table-scroll").first(),
+    );
     await expectNoHorizontalOverflow(page);
   });
 
