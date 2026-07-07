@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, type ComponentType } from "react";
 
 import nextEnv from "@next/env";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -268,6 +269,172 @@ async function seedPhase4ArticleDetailFixtures() {
   return { archivedPost, category, draftPost, publishedPost, tag, unpublishedPost };
 }
 
+async function seedPhase4OrganizationFixtures() {
+  const prisma = await getPrisma();
+  const category = await prisma.category.create({
+    data: {
+      name: "第四阶段组织分类",
+      slug: `${phase4Prefix}org-category`,
+      description: "按分类浏览公开技术笔记。",
+    },
+  });
+  const privateCategory = await prisma.category.create({
+    data: {
+      name: "第四阶段私有分类",
+      slug: `${phase4Prefix}private-category`,
+      description: "只有草稿内容的分类不应公开。",
+    },
+  });
+  const tag = await prisma.tag.create({
+    data: {
+      name: "第四阶段组织标签",
+      slug: `${phase4Prefix}org-tag`,
+      description: "按标签浏览公开技术笔记。",
+    },
+  });
+  const privateTag = await prisma.tag.create({
+    data: {
+      name: "第四阶段私有标签",
+      slug: `${phase4Prefix}private-tag`,
+      description: "只有草稿内容的标签不应公开。",
+    },
+  });
+  const series = await prisma.series.create({
+    data: {
+      title: "第四阶段组织系列",
+      slug: `${phase4Prefix}org-series`,
+      description: "按照实现顺序阅读同一主题的公开笔记。",
+    },
+  });
+  const privateSeries = await prisma.series.create({
+    data: {
+      title: "第四阶段私有系列",
+      slug: `${phase4Prefix}private-series`,
+      description: "只有草稿内容的系列不应公开。",
+    },
+  });
+  const bodyMarkdown = [
+    "# 第四阶段组织浏览",
+    "",
+    "这篇笔记用于验证公开组织页面不会泄漏草稿。",
+  ].join("\n");
+  const createPost = (data: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    status: PublicationStatus;
+    publishedAt?: Date | null;
+    categoryId?: string;
+    seriesId?: string;
+    seriesOrder?: number;
+    tagId?: string;
+  }) =>
+    prisma.post.create({
+      data: {
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt,
+        bodyMarkdown,
+        status: data.status,
+        publishedAt: data.publishedAt,
+        categoryId: data.categoryId,
+        seriesId: data.seriesId,
+        seriesOrder: data.seriesOrder,
+        tags: data.tagId
+          ? {
+              create: [
+                {
+                  tag: {
+                    connect: {
+                      id: data.tagId,
+                    },
+                  },
+                },
+              ],
+            }
+          : undefined,
+      },
+    });
+
+  const seriesFirstPost = await createPost({
+    title: "第四阶段系列第一篇",
+    slug: `${phase4Prefix}org-series-01`,
+    excerpt: "系列详情应该先显示第一篇。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-03T07:00:00.000Z"),
+    categoryId: category.id,
+    seriesId: series.id,
+    seriesOrder: 1,
+    tagId: tag.id,
+  });
+  const seriesSecondPost = await createPost({
+    title: "第四阶段系列第二篇",
+    slug: `${phase4Prefix}org-series-02`,
+    excerpt: "系列详情应该后显示第二篇。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-02T07:00:00.000Z"),
+    categoryId: category.id,
+    seriesId: series.id,
+    seriesOrder: 2,
+    tagId: tag.id,
+  });
+  const categoryPost = await createPost({
+    title: "第四阶段分类六月笔记",
+    slug: `${phase4Prefix}org-category-june`,
+    excerpt: "归档应该把这篇笔记放入六月。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-06-18T07:00:00.000Z"),
+    categoryId: category.id,
+    tagId: tag.id,
+  });
+  const draftSharedPost = await createPost({
+    title: "第四阶段组织草稿不应公开",
+    slug: `${phase4Prefix}org-draft`,
+    excerpt: "草稿不应该出现在标签、分类、归档或系列页面。",
+    status: PublicationStatus.DRAFT,
+    publishedAt: null,
+    categoryId: category.id,
+    seriesId: series.id,
+    seriesOrder: 3,
+    tagId: tag.id,
+  });
+  const missingPublishedAtPost = await createPost({
+    title: "第四阶段组织缺少发布时间不应公开",
+    slug: `${phase4Prefix}org-missing-published-at`,
+    excerpt: "缺少发布时间的 PUBLISHED 记录不应该公开。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: null,
+    categoryId: category.id,
+    tagId: tag.id,
+  });
+  const privateDraftPost = await createPost({
+    title: "第四阶段私有组织草稿",
+    slug: `${phase4Prefix}private-draft`,
+    excerpt: "只有草稿的组织 slug 应该返回 404。",
+    status: PublicationStatus.DRAFT,
+    publishedAt: null,
+    categoryId: privateCategory.id,
+    seriesId: privateSeries.id,
+    seriesOrder: 1,
+    tagId: privateTag.id,
+  });
+
+  return {
+    category,
+    categoryPost,
+    draftSharedPost,
+    missingPublishedAtPost,
+    privateCategory,
+    privateDraftPost,
+    privateSeries,
+    privateTag,
+    series,
+    seriesFirstPost,
+    seriesSecondPost,
+    tag,
+  };
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -297,6 +464,67 @@ async function expectInternalHorizontalScroll(locator: Locator) {
 
 function normalizePageText(value: string) {
   return value.replace(/\s+/g, " ").trim();
+}
+
+async function importPublicContentComponent(
+  fileName: string,
+  exportName: string,
+) {
+  const modulePath = `../../components/public/content/${fileName}`;
+  const module = await import(modulePath);
+  const Component = Reflect.get(module, exportName);
+
+  expect(Component).toBeTruthy();
+
+  return Component as ComponentType<Record<string, unknown>>;
+}
+
+function renderPublicContentComponent(
+  Component: ComponentType<Record<string, unknown>>,
+  props: Record<string, unknown>,
+) {
+  return renderToStaticMarkup(createElement(Component, props));
+}
+
+function expectTextOrder(source: string, first: string, second: string) {
+  expect(source.indexOf(first)).toBeGreaterThanOrEqual(0);
+  expect(source.indexOf(second)).toBeGreaterThan(source.indexOf(first));
+}
+
+function makeOrganizationPostSummary(overrides: Record<string, unknown>) {
+  return {
+    id: "phase-4-summary",
+    title: "第四阶段公开笔记",
+    slug: `${phase4Prefix}summary`,
+    excerpt: "用于组件渲染的公开笔记摘要。",
+    status: PublicationStatus.PUBLISHED,
+    coverImage: null,
+    publishedAt: "2026-07-03T07:00:00.000Z",
+    category: {
+      id: "phase-4-category",
+      name: "第四阶段组织分类",
+      slug: `${phase4Prefix}org-category`,
+    },
+    series: {
+      id: "phase-4-series",
+      title: "第四阶段组织系列",
+      slug: `${phase4Prefix}org-series`,
+    },
+    tags: [
+      {
+        id: "phase-4-tag",
+        name: "第四阶段组织标签",
+        slug: `${phase4Prefix}org-tag`,
+      },
+    ],
+    readingTime: {
+      minutes: 1,
+      text: "1 min read",
+      time: 60000,
+      words: 120,
+    },
+    ...overrides,
+  };
 }
 
 test.describe("public content library foundation", () => {
@@ -649,5 +877,219 @@ test.describe("public content library foundation", () => {
         },
       ],
     });
+  });
+
+  test("lists tag and category routes with published posts only", async ({
+    page,
+  }) => {
+    const {
+      category,
+      categoryPost,
+      draftSharedPost,
+      missingPublishedAtPost,
+      seriesFirstPost,
+      seriesSecondPost,
+      tag,
+    } = await seedPhase4OrganizationFixtures();
+    const routes = [
+      { href: `/tags/${tag.slug}`, label: tag.name },
+      { href: `/categories/${category.slug}`, label: category.name },
+    ];
+
+    for (const route of routes) {
+      await page.goto(route.href);
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: route.label }),
+      ).toBeVisible();
+      await expect(page.getByTestId("taxonomy-page-header")).toBeVisible();
+      await expect(page.getByTestId("public-note-list")).toBeVisible();
+      await expect(page.getByText(seriesFirstPost.title)).toBeVisible();
+      await expect(page.getByText(seriesSecondPost.title)).toBeVisible();
+      await expect(page.getByText(categoryPost.title)).toBeVisible();
+      await expect(page.getByText(draftSharedPost.title)).toHaveCount(0);
+      await expect(page.getByText(draftSharedPost.excerpt)).toHaveCount(0);
+      await expect(page.getByText(missingPublishedAtPost.title)).toHaveCount(0);
+      await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
+  test("groups archive by year and month without draft leakage", async ({
+    page,
+  }) => {
+    const {
+      categoryPost,
+      draftSharedPost,
+      missingPublishedAtPost,
+      seriesFirstPost,
+      seriesSecondPost,
+    } = await seedPhase4OrganizationFixtures();
+
+    await page.goto("/archive");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "归档" }),
+    ).toBeVisible();
+    const archive = page.getByTestId("archive-timeline");
+    await expect(archive).toBeVisible();
+    await expect(archive.getByRole("heading", { name: "2026" })).toBeVisible();
+    await expect(archive.getByText("7月")).toBeVisible();
+    await expect(archive.getByText("6月")).toBeVisible();
+    await expect(archive.getByText(seriesFirstPost.title)).toBeVisible();
+    await expect(archive.getByText(seriesSecondPost.title)).toBeVisible();
+    await expect(archive.getByText(categoryPost.title)).toBeVisible();
+    await expect(page.getByText(draftSharedPost.title)).toHaveCount(0);
+    await expect(page.getByText(missingPublishedAtPost.title)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("renders series index entries without counts or latest-update metadata", async ({
+    page,
+  }) => {
+    const { draftSharedPost, series } = await seedPhase4OrganizationFixtures();
+
+    await page.goto("/series");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "系列" }),
+    ).toBeVisible();
+    const index = page.getByTestId("series-index");
+    await expect(index).toBeVisible();
+    await expect(index.getByRole("link", { name: series.title })).toHaveAttribute(
+      "href",
+      `/series/${series.slug}`,
+    );
+    await expect(index.getByText(series.description ?? "")).toBeVisible();
+    await expect(index.getByText(/篇|最新|更新于|最近/)).toHaveCount(0);
+    await expect(page.getByText(draftSharedPost.title)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("orders series detail posts by seriesOrder and hides drafts", async ({
+    page,
+  }) => {
+    const { draftSharedPost, series, seriesFirstPost, seriesSecondPost } =
+      await seedPhase4OrganizationFixtures();
+
+    await page.goto(`/series/${series.slug}`);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: series.title }),
+    ).toBeVisible();
+    const list = page.getByTestId("series-detail-list");
+    await expect(list).toBeVisible();
+
+    const items = list.locator('[data-testid^="series-post-"]');
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText("01");
+    await expect(items.nth(0)).toContainText(seriesFirstPost.title);
+    await expect(items.nth(1)).toContainText("02");
+    await expect(items.nth(1)).toContainText(seriesSecondPost.title);
+    await expect(page.getByText(draftSharedPost.title)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("returns 404 for private-only taxonomy and series slugs", async ({
+    page,
+  }) => {
+    const { privateCategory, privateDraftPost, privateSeries, privateTag } =
+      await seedPhase4OrganizationFixtures();
+    const routes = [
+      `/tags/${privateTag.slug}`,
+      `/categories/${privateCategory.slug}`,
+      `/series/${privateSeries.slug}`,
+    ];
+
+    for (const route of routes) {
+      const response = await page.goto(route);
+
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      await expect(page.getByText(privateDraftPost.title)).toHaveCount(0);
+      await expect(page.getByText(privateDraftPost.excerpt)).toHaveCount(0);
+    }
+  });
+
+  test("renders organization display components with Chinese public copy", async () => {
+    const TaxonomyPageHeader = await importPublicContentComponent(
+      "TaxonomyPageHeader",
+      "TaxonomyPageHeader",
+    );
+    const ArchiveTimeline = await importPublicContentComponent(
+      "ArchiveTimeline",
+      "ArchiveTimeline",
+    );
+    const SeriesIndex = await importPublicContentComponent(
+      "SeriesIndex",
+      "SeriesIndex",
+    );
+    const SeriesDetailList = await importPublicContentComponent(
+      "SeriesDetailList",
+      "SeriesDetailList",
+    );
+    const firstPost = makeOrganizationPostSummary({
+      id: "phase-4-series-first",
+      title: "第四阶段系列第一篇",
+      slug: `${phase4Prefix}org-series-01`,
+      publishedAt: "2026-07-03T07:00:00.000Z",
+      seriesOrder: 1,
+    });
+    const secondPost = makeOrganizationPostSummary({
+      id: "phase-4-series-second",
+      title: "第四阶段系列第二篇",
+      slug: `${phase4Prefix}org-series-02`,
+      publishedAt: "2026-06-18T07:00:00.000Z",
+      seriesOrder: 2,
+    });
+
+    const taxonomyHtml = renderPublicContentComponent(TaxonomyPageHeader, {
+      description: "按标签浏览公开技术笔记。",
+      title: "第四阶段组织标签",
+      type: "tag",
+    });
+    expect(taxonomyHtml).toContain("第四阶段组织标签");
+    expect(taxonomyHtml).toContain("标签");
+    expect(taxonomyHtml).not.toMatch(/后台|草稿|发布流程|admin/);
+
+    const archiveHtml = renderPublicContentComponent(ArchiveTimeline, {
+      posts: [firstPost, secondPost],
+    });
+    expect(archiveHtml).toContain("2026");
+    expect(archiveHtml).toContain("7月");
+    expect(archiveHtml).toContain("6月");
+    expectTextOrder(archiveHtml, "7月", "6月");
+    expectTextOrder(
+      archiveHtml,
+      "第四阶段系列第一篇",
+      "第四阶段系列第二篇",
+    );
+
+    const seriesIndexHtml = renderPublicContentComponent(SeriesIndex, {
+      series: [
+        {
+          id: "phase-4-series",
+          title: "第四阶段组织系列",
+          slug: `${phase4Prefix}org-series`,
+          description: "按照实现顺序阅读同一主题的公开笔记。",
+          postCount: 12,
+          latestUpdatedAt: "2026-07-06T00:00:00.000Z",
+        },
+      ],
+    });
+    expect(seriesIndexHtml).toContain("第四阶段组织系列");
+    expect(seriesIndexHtml).toContain("按照实现顺序阅读同一主题的公开笔记。");
+    expect(seriesIndexHtml).not.toMatch(/12|篇|最新|更新/);
+
+    const detailHtml = renderPublicContentComponent(SeriesDetailList, {
+      posts: [secondPost, firstPost],
+    });
+    expectTextOrder(detailHtml, "01", "02");
+    expectTextOrder(
+      detailHtml,
+      "第四阶段系列第一篇",
+      "第四阶段系列第二篇",
+    );
+    expect(detailHtml).not.toMatch(/后台|草稿|发布流程|admin/);
   });
 });
