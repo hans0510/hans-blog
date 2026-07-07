@@ -1086,6 +1086,7 @@ export const PostScalarFieldEnum = {
   coverImage: 'coverImage',
   status: 'status',
   publishedAt: 'publishedAt',
+  featured: 'featured',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   categoryId: 'categoryId',
@@ -1224,6 +1225,13 @@ export type EnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'PublicationStatus[]'
  */
 export type ListEnumPublicationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PublicationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

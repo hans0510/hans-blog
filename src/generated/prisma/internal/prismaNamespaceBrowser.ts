@@ -121,6 +121,7 @@ export const PostScalarFieldEnum = {
   coverImage: 'coverImage',
   status: 'status',
   publishedAt: 'publishedAt',
+  featured: 'featured',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   categoryId: 'categoryId',

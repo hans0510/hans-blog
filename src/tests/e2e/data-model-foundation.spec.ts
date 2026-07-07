@@ -78,11 +78,33 @@ test.describe("Phase 2 data model foundation", () => {
     expect(schema).toContain("categoryId");
     expect(schema).toContain("seriesId");
     expect(schema).toContain("seriesOrder");
+    expect(schema).toContain("featured     Boolean           @default(false)");
     expect(schema).toContain("@@id([postId, tagId])");
     expect(schema).toContain("slug        String   @unique");
     expect(schema).not.toContain("model Account");
     expect(schema).not.toContain("model VerificationToken");
     expect(schema).not.toContain("role");
+  });
+
+  test("Post featured field has migration and generated client support", () => {
+    const schema = readText("prisma/schema.prisma");
+    const featuredMigration = readText(
+      "prisma/migrations/20260706000000_add_post_featured/migration.sql",
+    );
+    const generatedPostModel = readText("src/generated/prisma/models/Post.ts");
+    const generatedNamespace = readText(
+      "src/generated/prisma/internal/prismaNamespace.ts",
+    );
+
+    expect(schema).toContain("featured     Boolean           @default(false)");
+    expect(featuredMigration).toContain(
+      'ALTER TABLE "Post" ADD COLUMN "featured" BOOLEAN NOT NULL DEFAULT false;',
+    );
+    expect(featuredMigration).not.toContain("DROP COLUMN");
+    expect(featuredMigration).not.toContain("DROP TABLE");
+    expect(generatedPostModel).toContain("featured: boolean");
+    expect(generatedPostModel).toContain("featured?: boolean");
+    expect(generatedNamespace).toContain("featured: 'featured'");
   });
 
   test("server helpers and env example preserve secret boundaries", () => {

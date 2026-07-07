@@ -43,6 +43,7 @@ export type PostMinAggregateOutputType = {
   coverImage: string | null
   status: $Enums.PublicationStatus | null
   publishedAt: Date | null
+  featured: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
   categoryId: string | null
@@ -59,6 +60,7 @@ export type PostMaxAggregateOutputType = {
   coverImage: string | null
   status: $Enums.PublicationStatus | null
   publishedAt: Date | null
+  featured: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
   categoryId: string | null
@@ -75,6 +77,7 @@ export type PostCountAggregateOutputType = {
   coverImage: number
   status: number
   publishedAt: number
+  featured: number
   createdAt: number
   updatedAt: number
   categoryId: number
@@ -101,6 +104,7 @@ export type PostMinAggregateInputType = {
   coverImage?: true
   status?: true
   publishedAt?: true
+  featured?: true
   createdAt?: true
   updatedAt?: true
   categoryId?: true
@@ -117,6 +121,7 @@ export type PostMaxAggregateInputType = {
   coverImage?: true
   status?: true
   publishedAt?: true
+  featured?: true
   createdAt?: true
   updatedAt?: true
   categoryId?: true
@@ -133,6 +138,7 @@ export type PostCountAggregateInputType = {
   coverImage?: true
   status?: true
   publishedAt?: true
+  featured?: true
   createdAt?: true
   updatedAt?: true
   categoryId?: true
@@ -236,6 +242,7 @@ export type PostGroupByOutputType = {
   coverImage: string | null
   status: $Enums.PublicationStatus
   publishedAt: Date | null
+  featured: boolean
   createdAt: Date
   updatedAt: Date
   categoryId: string | null
@@ -275,6 +282,7 @@ export type PostWhereInput = {
   coverImage?: Prisma.StringNullableFilter<"Post"> | string | null
   status?: Prisma.EnumPublicationStatusFilter<"Post"> | $Enums.PublicationStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  featured?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   categoryId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -294,6 +302,7 @@ export type PostOrderByWithRelationInput = {
   coverImage?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  featured?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -317,6 +326,7 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   coverImage?: Prisma.StringNullableFilter<"Post"> | string | null
   status?: Prisma.EnumPublicationStatusFilter<"Post"> | $Enums.PublicationStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  featured?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   categoryId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -336,6 +346,7 @@ export type PostOrderByWithAggregationInput = {
   coverImage?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  featured?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -360,6 +371,7 @@ export type PostScalarWhereWithAggregatesInput = {
   coverImage?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   status?: Prisma.EnumPublicationStatusWithAggregatesFilter<"Post"> | $Enums.PublicationStatus
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+  featured?: Prisma.BoolWithAggregatesFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Post"> | Date | string
   categoryId?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
@@ -376,6 +388,7 @@ export type PostCreateInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesOrder?: number | null
@@ -393,6 +406,7 @@ export type PostUncheckedCreateInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   categoryId?: string | null
@@ -410,6 +424,7 @@ export type PostUpdateInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -427,6 +442,7 @@ export type PostUncheckedUpdateInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -444,6 +460,7 @@ export type PostCreateManyInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   categoryId?: string | null
@@ -460,6 +477,7 @@ export type PostUpdateManyMutationInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -474,6 +492,7 @@ export type PostUncheckedUpdateManyInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -495,6 +514,7 @@ export type PostCountOrderByAggregateInput = {
   coverImage?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  featured?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
@@ -515,6 +535,7 @@ export type PostMaxOrderByAggregateInput = {
   coverImage?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  featured?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
@@ -531,6 +552,7 @@ export type PostMinOrderByAggregateInput = {
   coverImage?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
+  featured?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   categoryId?: Prisma.SortOrder
@@ -563,6 +585,10 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type EnumPublicationStatusFieldUpdateOperationsInput = {
   set?: $Enums.PublicationStatus
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type NullableIntFieldUpdateOperationsInput = {
@@ -680,6 +706,7 @@ export type PostCreateWithoutCategoryInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesOrder?: number | null
@@ -696,6 +723,7 @@ export type PostUncheckedCreateWithoutCategoryInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesId?: string | null
@@ -741,6 +769,7 @@ export type PostScalarWhereInput = {
   coverImage?: Prisma.StringNullableFilter<"Post"> | string | null
   status?: Prisma.EnumPublicationStatusFilter<"Post"> | $Enums.PublicationStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Post"> | Date | string | null
+  featured?: Prisma.BoolFilter<"Post"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Post"> | Date | string
   categoryId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -757,6 +786,7 @@ export type PostCreateWithoutSeriesInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesOrder?: number | null
@@ -773,6 +803,7 @@ export type PostUncheckedCreateWithoutSeriesInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   categoryId?: string | null
@@ -815,6 +846,7 @@ export type PostCreateWithoutTagsInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesOrder?: number | null
@@ -831,6 +863,7 @@ export type PostUncheckedCreateWithoutTagsInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   categoryId?: string | null
@@ -863,6 +896,7 @@ export type PostUpdateWithoutTagsInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -879,6 +913,7 @@ export type PostUncheckedUpdateWithoutTagsInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -895,6 +930,7 @@ export type PostCreateManyCategoryInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   seriesId?: string | null
@@ -910,6 +946,7 @@ export type PostUpdateWithoutCategoryInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -926,6 +963,7 @@ export type PostUncheckedUpdateWithoutCategoryInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -942,6 +980,7 @@ export type PostUncheckedUpdateManyWithoutCategoryInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -957,6 +996,7 @@ export type PostCreateManySeriesInput = {
   coverImage?: string | null
   status?: $Enums.PublicationStatus
   publishedAt?: Date | string | null
+  featured?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   categoryId?: string | null
@@ -972,6 +1012,7 @@ export type PostUpdateWithoutSeriesInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   seriesOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -988,6 +1029,7 @@ export type PostUncheckedUpdateWithoutSeriesInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1004,6 +1046,7 @@ export type PostUncheckedUpdateManyWithoutSeriesInput = {
   coverImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPublicationStatusFieldUpdateOperationsInput | $Enums.PublicationStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  featured?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1050,6 +1093,7 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   coverImage?: boolean
   status?: boolean
   publishedAt?: boolean
+  featured?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   categoryId?: boolean
@@ -1070,6 +1114,7 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   coverImage?: boolean
   status?: boolean
   publishedAt?: boolean
+  featured?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   categoryId?: boolean
@@ -1088,6 +1133,7 @@ export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   coverImage?: boolean
   status?: boolean
   publishedAt?: boolean
+  featured?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   categoryId?: boolean
@@ -1106,6 +1152,7 @@ export type PostSelectScalar = {
   coverImage?: boolean
   status?: boolean
   publishedAt?: boolean
+  featured?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   categoryId?: boolean
@@ -1113,7 +1160,7 @@ export type PostSelectScalar = {
   seriesOrder?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "slug" | "excerpt" | "bodyMarkdown" | "coverImage" | "status" | "publishedAt" | "createdAt" | "updatedAt" | "categoryId" | "seriesId" | "seriesOrder", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "slug" | "excerpt" | "bodyMarkdown" | "coverImage" | "status" | "publishedAt" | "featured" | "createdAt" | "updatedAt" | "categoryId" | "seriesId" | "seriesOrder", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.Post$categoryArgs<ExtArgs>
   series?: boolean | Prisma.Post$seriesArgs<ExtArgs>
@@ -1145,6 +1192,7 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     coverImage: string | null
     status: $Enums.PublicationStatus
     publishedAt: Date | null
+    featured: boolean
     createdAt: Date
     updatedAt: Date
     categoryId: string | null
@@ -1584,6 +1632,7 @@ export interface PostFieldRefs {
   readonly coverImage: Prisma.FieldRef<"Post", 'String'>
   readonly status: Prisma.FieldRef<"Post", 'PublicationStatus'>
   readonly publishedAt: Prisma.FieldRef<"Post", 'DateTime'>
+  readonly featured: Prisma.FieldRef<"Post", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Post", 'DateTime'>
   readonly categoryId: Prisma.FieldRef<"Post", 'String'>
