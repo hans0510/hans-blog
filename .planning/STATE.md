@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-07-07T03:25:58.409Z"
+stopped_at: Completed 04-09-PLAN.md
+last_updated: "2026-07-07T03:39:22.210Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 17
+  completed_plans: 18
   percent: 60
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
@@ -74,6 +74,7 @@ Overall progress: [█████░░░░░] 48%
 | Phase 04 P01 | 2min | 1 tasks | 4 files |
 | Phase 04 P02 | 9min | 2 tasks | 6 files |
 | Phase 04 P03 | 8min | 2 tasks | 8 files |
+| Phase 04 P09 | 8min | 2 tasks | 8 files |
 
 ## Quick Tasks Completed
 
@@ -125,6 +126,9 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-02 public Markdown strips raw HTML outside code fences before sanitized Shiki/React rendering. — Keeps Phase 3 raw HTML policy aligned while avoiding dangerouslySetInnerHTML and rehype-raw.
 - [Phase 04]: Plan 04-03 kept /notes server-rendered through getPublishedPostList() and added no route-local Prisma query. — Preserves the published-only public query boundary from Plan 04-02 and mitigates draft leakage.
 - [Phase 04]: Plan 04-03 established dense public note rows with cover-or-CSS technical-lab visuals and Chinese empty-state copy without admin links. — Satisfies READ-01 and the Phase 4 UI contract while avoiding fake content or admin workflow disclosure.
+- [Phase 04]: Plan 04-09 keeps /notes/[slug] fully inside the existing published-only helper boundary, including generateMetadata(). — Preserves D-02 non-disclosure and prevents route-local Prisma query drift.
+- [Phase 04]: Plan 04-09 uses the 04-02 safe Markdown renderer for article pages rather than adding another Markdown/raw HTML rendering path. — Keeps raw HTML disabled and Shiki highlighting centralized.
+- [Phase 04]: Plan 04-09 renders the same TOC data in a desktop sticky rail and mobile in-flow disclosure before the article body. — Satisfies D-06/D-22 without client-side article animation.
 
 ### Pending Todos
 
@@ -151,6 +155,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T03:25:58.400Z
-Stopped at: Completed 04-03-PLAN.md
+Last session: 2026-07-07T03:38:40.455Z
+Stopped at: Completed 04-09-PLAN.md
 Resume file: None
