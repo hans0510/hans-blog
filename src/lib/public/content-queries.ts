@@ -31,6 +31,7 @@ export type PublicPostSummary = {
   status: typeof PublicationStatus.PUBLISHED;
   coverImage: string | null;
   publishedAt: string;
+  featured: boolean;
   category: PublicTaxonomy | null;
   series: PublicSeries | null;
   seriesOrder: number | null;
@@ -76,6 +77,21 @@ export type PublicSeriesNavigation = {
   next: PublicSeriesNavigationItem | null;
 };
 
+export type PublicHomepageStats = {
+  publishedPostCount: number;
+  featuredPostCount: number;
+  categories: PublicTaxonomy[];
+  tags: PublicTaxonomy[];
+  series: PublicSeries[];
+};
+
+export type PublicHomepageContent = {
+  featuredPosts: PublicPostSummary[];
+  stats: PublicHomepageStats;
+};
+
+const maxSearchQueryLength = 120;
+
 const publishedPostWhere = {
   status: PublicationStatus.PUBLISHED,
   publishedAt: {
@@ -120,6 +136,7 @@ type PublicPostRecord = {
   status: string;
   coverImage: string | null;
   publishedAt: Date | null;
+  featured: boolean;
   category: PublicTaxonomy | null;
   series: PublicSeries | null;
   seriesOrder: number | null;
@@ -139,6 +156,7 @@ function mapPublicPostSummary(post: PublicPostRecord): PublicPostSummary {
     status: PublicationStatus.PUBLISHED,
     coverImage: post.coverImage,
     publishedAt: post.publishedAt.toISOString(),
+    featured: post.featured,
     category: post.category,
     series: post.series,
     seriesOrder: post.seriesOrder,
@@ -200,6 +218,38 @@ function getUtcMonthLabel(value: string) {
   return `${new Date(value).getUTCMonth() + 1}月`;
 }
 
+function normalizeSearchQuery(query: string) {
+  return query.trim().slice(0, maxSearchQueryLength);
+}
+
+function uniqueTaxonomies(items: (PublicTaxonomy | null)[]) {
+  const map = new Map<string, PublicTaxonomy>();
+
+  for (const item of items) {
+    if (item) {
+      map.set(item.id, item);
+    }
+  }
+
+  return [...map.values()].sort((left, right) =>
+    left.name.localeCompare(right.name),
+  );
+}
+
+function uniqueSeries(items: (PublicSeries | null)[]) {
+  const map = new Map<string, PublicSeries>();
+
+  for (const item of items) {
+    if (item) {
+      map.set(item.id, item);
+    }
+  }
+
+  return [...map.values()].sort((left, right) =>
+    left.title.localeCompare(right.title),
+  );
+}
+
 function groupPublishedPostsByArchiveMonth(
   posts: PublicPostSummary[],
 ): PublicArchiveYearGroup[] {
@@ -239,6 +289,73 @@ export async function getPublishedPostList(): Promise<PublicPostSummary[]> {
   });
 
   return posts.map(mapPublicPostSummary);
+}
+
+export async function searchPublishedPosts(
+  query: string,
+): Promise<PublicPostSummary[]> {
+  const normalizedQuery = normalizeSearchQuery(query);
+
+  if (!normalizedQuery) {
+    return [];
+  }
+
+  const searchFilter = {
+    contains: normalizedQuery,
+    mode: "insensitive" as const,
+  };
+  const posts = await prisma.post.findMany({
+    where: {
+      ...publishedPostWhere,
+      OR: [
+        { title: searchFilter },
+        { excerpt: searchFilter },
+        { bodyMarkdown: searchFilter },
+        {
+          category: {
+            is: {
+              name: searchFilter,
+            },
+          },
+        },
+        {
+          tags: {
+            some: {
+              tag: {
+                name: searchFilter,
+              },
+            },
+          },
+        },
+      ],
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: 25,
+    include: publicPostInclude,
+  });
+
+  return posts.map(mapPublicPostSummary);
+}
+
+export async function getHomepagePublicContent(): Promise<PublicHomepageContent> {
+  const posts = await prisma.post.findMany({
+    where: publishedPostWhere,
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    include: publicPostInclude,
+  });
+  const summaries = posts.map(mapPublicPostSummary);
+  const featuredPosts = summaries.filter((post) => post.featured).slice(0, 3);
+
+  return {
+    featuredPosts,
+    stats: {
+      publishedPostCount: summaries.length,
+      featuredPostCount: featuredPosts.length,
+      categories: uniqueTaxonomies(summaries.map((post) => post.category)),
+      tags: uniqueTaxonomies(summaries.flatMap((post) => post.tags)),
+      series: uniqueSeries(summaries.map((post) => post.series)),
+    },
+  };
 }
 
 export async function getPublishedPostBySlug(

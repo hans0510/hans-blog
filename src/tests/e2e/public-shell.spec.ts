@@ -11,20 +11,20 @@ const contentRoutes = [
   {
     path: "/series",
     label: "系列",
-    heading: /系列尚未整理/,
-    emptyCopy: /写作工作流|内容系统|发布后/,
+    heading: /^系列$/,
+    emptyCopy: /暂时没有公开系列/,
   },
   {
     path: "/archive",
     label: "归档",
-    heading: /归档暂时为空/,
-    emptyCopy: /写作工作流|内容系统|发布后/,
+    heading: /^归档$/,
+    emptyCopy: /暂时没有可归档的公开笔记/,
   },
   {
     path: "/search",
     label: "搜索",
-    heading: /搜索索引尚未连接/,
-    emptyCopy: /写作工作流|内容系统|发布后/,
+    heading: /^搜索$/,
+    emptyCopy: /输入关键词后，公开笔记中的相关结果会显示在这里/,
   },
 ] as const;
 
@@ -179,7 +179,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       page.getByText("这里记录技术笔记、系统草图和软件构建实验。"),
     ).toHaveAttribute("lang", "zh-Hans");
     await expect(
-      page.getByText(/首页先呈现内容系统的真实入口/),
+      page.getByText(/首页展示已经公开且被明确设为精选/),
     ).toHaveAttribute("lang", "zh-Hans");
 
     const mainContent = page.locator("main");
@@ -196,7 +196,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     await expect(page.getByText(/GitHub|RSS|Projects/i)).toHaveCount(0);
   });
 
-  test("renders lab-index route strip and editorial system-module cards @homepage-routes", async ({
+  test("renders lab-index route strip and public content modules @homepage-routes", async ({
     page,
   }) => {
     await page.goto("/");
@@ -208,13 +208,15 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     ).toBeVisible();
     await expect(labIndex.getByRole("link")).toHaveText(routeLabels);
 
-    const modules = page
-      .getByRole("region", { name: "内容模块" })
-      .getByRole("article");
-    await expect(modules).toHaveCount(3);
-    await expect(modules.nth(0)).toContainText(/笔记/);
-    await expect(modules.nth(1)).toContainText(/系列/);
-    await expect(modules.nth(2)).toContainText(/归档/);
+    const contentModules = page.getByRole("region", { name: "内容模块" });
+    await expect(contentModules.getByTestId("featured-notes-module")).toBeVisible();
+    await expect(
+      contentModules.getByRole("heading", { name: "精选笔记", exact: true }),
+    ).toBeVisible();
+    await expect(contentModules.getByTestId("homepage-public-stats")).toBeVisible();
+    await expect(
+      page.getByText(/内容系统待接入|系列模型待接入|归档数据待接入/),
+    ).toHaveCount(0);
     await expect(page.getByText(/fake article|published on|by hans/i)).toHaveCount(
       0,
     );
@@ -235,9 +237,16 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
         page.getByRole("heading", { level: 1, name: route.heading }),
       ).toHaveAttribute("lang", "zh-Hans");
       await expect(page.locator("main")).toContainText(route.label);
-      await expect(page.getByText(route.emptyCopy)).toBeVisible();
+      await expect(page.locator("main")).toContainText(route.emptyCopy);
       await expect(page.getByText(/Loading|加载中/)).toHaveCount(0);
-      await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+
+      if (route.path === "/search") {
+        await expect(
+          page.locator("main").getByRole("button", { name: "搜索" }),
+        ).toHaveCount(1);
+      } else {
+        await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+      }
     }
   });
 

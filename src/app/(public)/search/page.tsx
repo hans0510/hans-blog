@@ -1,9 +1,29 @@
-import Link from "next/link";
+import { SearchForm } from "@/components/public/content/SearchForm";
+import { SearchResults } from "@/components/public/content/SearchResults";
+import { searchPublishedPosts } from "@/lib/public/content-queries";
 
-export default function SearchPage() {
+type SearchPageProps = {
+  searchParams: Promise<{
+    q?: string | string[];
+  }>;
+};
+
+export const dynamic = "force-dynamic";
+
+function getQuery(value: string | string[] | undefined) {
+  const query = Array.isArray(value) ? value[0] : value;
+
+  return (query ?? "").trim().slice(0, 120);
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = await searchParams;
+  const query = getQuery(params.q);
+  const results = await searchPublishedPosts(query);
+
   return (
-    <section className="mx-auto flex min-h-[calc(100svh-64px)] w-full max-w-[1120px] flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">
-      <div className="max-w-[720px]">
+    <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-4 py-16 sm:px-6 lg:px-8">
+      <header className="max-w-[720px]">
         <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
           搜索
         </p>
@@ -11,21 +31,18 @@ export default function SearchPage() {
           className="mt-3 text-[40px] font-semibold leading-[1.1] text-lab-text"
           lang="zh-Hans"
         >
-          搜索索引尚未连接
+          搜索
         </h1>
         <p
           className="mt-6 text-[16px] font-normal leading-[1.5] text-lab-text-muted"
           lang="zh-Hans"
         >
-          内容系统和搜索索引接入后，可以通过标题、主题或关键词查找已发布笔记。
+          通过标题、摘要、正文、标签或分类查找已经公开的技术笔记。
         </p>
-        <Link
-          href="/"
-          className="mt-8 inline-flex min-h-11 items-center rounded-lab border border-[var(--lab-border-hairline)] px-4 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:bg-lab-surface hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-        >
-          返回实验室索引
-        </Link>
-      </div>
+      </header>
+
+      <SearchForm query={query} />
+      <SearchResults query={query} results={results} />
     </section>
   );
 }
