@@ -20,7 +20,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **READ-01**: Visitor can browse a public article list containing published posts with title, excerpt, date, cover or visual treatment, tags, and category.
 - [ ] **READ-02**: Visitor can open a published article detail page by slug.
 - [ ] **READ-03**: Visitor can read Markdown article content rendered with stable typography, headings, links, lists, tables, and images.
-- [ ] **READ-04**: Visitor can read code blocks with syntax highlighting appropriate for technical notes.
+- [x] **READ-04**: Visitor can read code blocks with syntax highlighting appropriate for technical notes.
 - [ ] **READ-05**: Visitor can use a generated table of contents to jump to article sections.
 - [ ] **READ-06**: Visitor can see estimated reading time on article pages.
 - [ ] **READ-07**: Visitor can see SEO/share metadata for public article pages derived from article title, excerpt, cover, and tags.
@@ -135,7 +135,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | READ-01 | Phase 4 | Pending |
 | READ-02 | Phase 4 | Pending |
 | READ-03 | Phase 4 | Pending |
-| READ-04 | Phase 4 | Pending |
+| READ-04 | Phase 4 | Complete |
 | READ-05 | Phase 4 | Pending |
 | READ-06 | Phase 4 | Pending |
 | READ-07 | Phase 4 | Pending |

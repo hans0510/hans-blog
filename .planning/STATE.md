@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-07-07T02:49:34.970Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-07-07T02:55:56.515Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 14
-  percent: 58
+  completed_plans: 15
+  percent: 60
 ---
 
 # Project State
@@ -71,6 +71,7 @@ Overall progress: [█████░░░░░] 48%
 | Phase 03 P02 | 45min | 3 tasks | 8 files |
 | Phase 03 P03 | 15min | 3 tasks | 11 files |
 | Phase 04 P06 | 3min | 1 tasks | 8 files |
+| Phase 04 P01 | 2min | 1 tasks | 4 files |
 
 ## Quick Tasks Completed
 
@@ -115,6 +116,8 @@ Recent decisions affecting current work:
 - [Phase 04]: Planning split the public content library into 11 execution plans across 9 waves, with Shiki human verification, featured schema gate, published-only public queries, safe Markdown rendering, taxonomy/archive/series routes, search, related articles, homepage featured modules, publish/unpublish visibility, and final no-draft-leakage checks.
 - [Phase 04]: Added Post.featured as a non-null Boolean with @default(false), so existing posts are not accidentally featured.
 - [Phase 04]: Kept generated Prisma files generated-only via npm run db:generate; no manual generated-client edits were made.
+- [Phase 04]: User approved exact shiki@4.3.0 npm identity with checkpoint response approved before any dependency installation. — Unlocks Plan 04-02 to install only exact pins shiki@4.3.0, reading-time@1.5.0, and hast-util-to-jsx-runtime@2.3.6.
+- [Phase 04]: Plan 04-01 remained metadata-only and preserved package.json and package-lock.json unchanged. — Dependency installation stays in Plan 04-02 after the supply-chain gate.
 
 ### Pending Todos
 
@@ -141,6 +144,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T02:49:34.961Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-07-07T02:55:56.507Z
+Stopped at: Completed 04-01-PLAN.md
 Resume file: None

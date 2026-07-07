@@ -139,13 +139,13 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 1/11 plans executed
+**Plans:** 2/11 plans executed
 
 Plans:
 
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — Verify Shiki package legitimacy before any syntax-highlighting install.
+- [x] 04-01-PLAN.md — Verify Shiki package legitimacy before any syntax-highlighting install.
 - [x] 04-06-PLAN.md — Add the featured schema field, migration, Prisma schema push, and generated client updates.
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -214,7 +214,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 1/11 | In Progress|  |
+| 4. Public Content Library | 2/11 | In Progress|  |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage
