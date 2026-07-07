@@ -2,10 +2,30 @@ import { expect, test } from "@playwright/test";
 
 const routeLabels = ["笔记", "系列", "归档", "搜索"] as const;
 const contentRoutes = [
-  { path: "/notes", label: "笔记", heading: /笔记尚未发布/ },
-  { path: "/series", label: "系列", heading: /系列尚未整理/ },
-  { path: "/archive", label: "归档", heading: /归档暂时为空/ },
-  { path: "/search", label: "搜索", heading: /搜索索引尚未连接/ },
+  {
+    path: "/notes",
+    label: "笔记",
+    heading: /^笔记$/,
+    emptyCopy: /暂时没有公开笔记/,
+  },
+  {
+    path: "/series",
+    label: "系列",
+    heading: /系列尚未整理/,
+    emptyCopy: /写作工作流|内容系统|发布后/,
+  },
+  {
+    path: "/archive",
+    label: "归档",
+    heading: /归档暂时为空/,
+    emptyCopy: /写作工作流|内容系统|发布后/,
+  },
+  {
+    path: "/search",
+    label: "搜索",
+    heading: /搜索索引尚未连接/,
+    emptyCopy: /写作工作流|内容系统|发布后/,
+  },
 ] as const;
 
 test.describe("public shell and navigation @shell-nav", () => {
@@ -215,7 +235,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
         page.getByRole("heading", { level: 1, name: route.heading }),
       ).toHaveAttribute("lang", "zh-Hans");
       await expect(page.locator("main")).toContainText(route.label);
-      await expect(page.getByText(/写作工作流|内容系统|发布后/)).toBeVisible();
+      await expect(page.getByText(route.emptyCopy)).toBeVisible();
       await expect(page.getByText(/Loading|加载中/)).toHaveCount(0);
       await expect(page.locator("main").getByRole("button")).toHaveCount(0);
     }

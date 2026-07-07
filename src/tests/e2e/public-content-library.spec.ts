@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 
 import nextEnv from "@next/env";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { PublicationStatus } from "../../generated/prisma/enums";
 
@@ -106,7 +106,31 @@ async function seedPhase4PublishedBoundaryFixtures() {
     },
   });
 
-  await prisma.post.create({
+  const fallbackPost = await prisma.post.create({
+    data: {
+      title: "第四阶段无封面笔记",
+      slug: `${phase4Prefix}fallback-note`,
+      excerpt: "没有封面时应该显示技术实验室视觉块。",
+      bodyMarkdown: baseBody,
+      coverImage: null,
+      status: PublicationStatus.PUBLISHED,
+      publishedAt: new Date("2026-07-05T08:00:00.000Z"),
+      categoryId: category.id,
+      tags: {
+        create: [
+          {
+            tag: {
+              connect: {
+                id: tag.id,
+              },
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const draftPost = await prisma.post.create({
     data: {
       title: "第四阶段草稿不应公开",
       slug: `${phase4Prefix}draft-note`,
@@ -114,6 +138,17 @@ async function seedPhase4PublishedBoundaryFixtures() {
       bodyMarkdown: baseBody,
       status: PublicationStatus.DRAFT,
       categoryId: category.id,
+      tags: {
+        create: [
+          {
+            tag: {
+              connect: {
+                id: tag.id,
+              },
+            },
+          },
+        ],
+      },
     },
   });
 
@@ -129,7 +164,17 @@ async function seedPhase4PublishedBoundaryFixtures() {
     },
   });
 
-  return { category, publishedPost, series, tag };
+  return { category, draftPost, fallbackPost, publishedPost, series, tag };
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const hasHorizontalOverflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+
+  expect(hasHorizontalOverflow).toBe(false);
 }
 
 test.describe("public content library foundation", () => {
@@ -199,6 +244,81 @@ test.describe("public content library foundation", () => {
     await expect(
       getPublishedPostBySlug(`${phase4Prefix}missing-published-at`),
     ).resolves.toBeNull();
+  });
+
+  test("renders /notes as a dense published-only list with metadata and visual treatments", async ({
+    page,
+  }) => {
+    const { category, draftPost, fallbackPost, publishedPost, tag } =
+      await seedPhase4PublishedBoundaryFixtures();
+
+    await page.goto("/notes");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "笔记" }),
+    ).toBeVisible();
+
+    const list = page.getByTestId("public-note-list");
+    await expect(list).toBeVisible();
+
+    const coveredRow = page.getByTestId(`public-note-${publishedPost.slug}`);
+    await expect(
+      coveredRow.getByRole("link", { name: publishedPost.title }),
+    ).toHaveAttribute("href", `/notes/${publishedPost.slug}`);
+    await expect(coveredRow).toContainText(publishedPost.excerpt);
+    await expect(coveredRow).toContainText(category.name);
+    await expect(coveredRow).toContainText(tag.name);
+    await expect(coveredRow).toContainText("2026");
+    await expect(coveredRow).toContainText(/预计阅读\s+1\s+分钟/);
+    await expect(coveredRow.getByTestId("post-visual-cover")).toBeVisible();
+
+    const fallbackRow = page.getByTestId(`public-note-${fallbackPost.slug}`);
+    await expect(
+      fallbackRow.getByRole("link", { name: fallbackPost.title }),
+    ).toHaveAttribute("href", `/notes/${fallbackPost.slug}`);
+    await expect(fallbackRow).toContainText(fallbackPost.excerpt);
+    await expect(fallbackRow.getByTestId("post-visual-fallback")).toBeVisible();
+
+    await expect(page.getByText(draftPost.title)).toHaveCount(0);
+    await expect(page.getByText(draftPost.excerpt)).toHaveCount(0);
+
+    for (const row of [coveredRow, fallbackRow]) {
+      const linkBox = await row.getByRole("link").first().boundingBox();
+      expect(linkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+      const visualBox = await row.getByTestId("post-visual-block").boundingBox();
+      expect(visualBox?.height ?? 0).toBeGreaterThanOrEqual(120);
+      expect(visualBox?.width ?? 0).toBeLessThanOrEqual(360);
+    }
+
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("shows a Chinese /notes empty state without admin links or publishing instructions", async ({
+    page,
+  }) => {
+    await page.goto("/notes");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "笔记" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "还没有已发布的笔记",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("暂时没有公开笔记。可以先回到实验室首页查看其他入口。"),
+    ).toBeVisible();
+    await expect(
+      page.locator('main a[href^="/admin"], main a[href*="/admin"]'),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/写作工作流|内容系统接入|后台|管理|草稿|新建|发布流程/),
+    ).toHaveCount(0);
+    await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+
+    await expectNoHorizontalOverflow(page);
   });
 
   test("renders public Markdown with Shiki, table wrappers, generated TOC, and no raw HTML", async () => {
