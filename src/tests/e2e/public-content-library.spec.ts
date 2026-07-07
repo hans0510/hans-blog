@@ -435,6 +435,101 @@ async function seedPhase4OrganizationFixtures() {
   };
 }
 
+async function seedPhase4SeriesNavigationFixtures() {
+  const prisma = await getPrisma();
+  const category = await prisma.category.create({
+    data: {
+      name: "第四阶段导航分类",
+      slug: `${phase4Prefix}series-nav-category`,
+    },
+  });
+  const tag = await prisma.tag.create({
+    data: {
+      name: "第四阶段导航标签",
+      slug: `${phase4Prefix}series-nav-tag`,
+    },
+  });
+  const series = await prisma.series.create({
+    data: {
+      title: "第四阶段导航系列",
+      slug: `${phase4Prefix}series-nav`,
+      description: "用于验证文章详情页的前后系列导航。",
+    },
+  });
+  const bodyMarkdown = [
+    "## 系列导航内容",
+    "",
+    "这篇笔记用于验证文章详情页内的系列导航。",
+  ].join("\n");
+  const createSeriesPost = (data: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    status: PublicationStatus;
+    publishedAt?: Date | null;
+    seriesOrder: number;
+  }) =>
+    prisma.post.create({
+      data: {
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt,
+        bodyMarkdown,
+        status: data.status,
+        publishedAt: data.publishedAt,
+        categoryId: category.id,
+        seriesId: series.id,
+        seriesOrder: data.seriesOrder,
+        tags: {
+          create: [
+            {
+              tag: {
+                connect: {
+                  id: tag.id,
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+
+  const firstPost = await createSeriesPost({
+    title: "第四阶段导航第一篇",
+    slug: `${phase4Prefix}series-nav-01`,
+    excerpt: "系列导航第一篇只应显示下一篇。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-01T08:00:00.000Z"),
+    seriesOrder: 1,
+  });
+  const middlePost = await createSeriesPost({
+    title: "第四阶段导航第二篇",
+    slug: `${phase4Prefix}series-nav-02`,
+    excerpt: "系列导航第二篇应显示上一篇和下一篇。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-02T08:00:00.000Z"),
+    seriesOrder: 2,
+  });
+  const draftPost = await createSeriesPost({
+    title: "第四阶段导航草稿不应链接",
+    slug: `${phase4Prefix}series-nav-draft`,
+    excerpt: "同系列草稿不应该成为前后导航目标。",
+    status: PublicationStatus.DRAFT,
+    publishedAt: null,
+    seriesOrder: 3,
+  });
+  const lastPost = await createSeriesPost({
+    title: "第四阶段导航第三篇",
+    slug: `${phase4Prefix}series-nav-03`,
+    excerpt: "系列导航第三篇只应显示上一篇。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-03T08:00:00.000Z"),
+    seriesOrder: 4,
+  });
+
+  return { draftPost, firstPost, lastPost, middlePost, series };
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -954,18 +1049,107 @@ test.describe("public content library foundation", () => {
     }
   });
 
+  test("renders article series navigation with published previous and next neighbors only", async ({
+    page,
+  }) => {
+    const { draftPost, firstPost, lastPost, middlePost } =
+      await seedPhase4SeriesNavigationFixtures();
+
+    await page.goto(`/notes/${middlePost.slug}`);
+
+    const navigation = page.getByTestId("series-navigation");
+    await expect(
+      navigation.getByRole("heading", { name: "系列导航" }),
+    ).toBeVisible();
+
+    const previousLink = navigation.getByRole("link", {
+      name: new RegExp(`上一篇\\s+${firstPost.title}`),
+    });
+    await expect(previousLink).toHaveAttribute(
+      "href",
+      `/notes/${firstPost.slug}`,
+    );
+
+    const nextLink = navigation.getByRole("link", {
+      name: new RegExp(`下一篇\\s+${lastPost.title}`),
+    });
+    await expect(nextLink).toHaveAttribute("href", `/notes/${lastPost.slug}`);
+
+    await expect(navigation.getByText(draftPost.title)).toHaveCount(0);
+    await expect(
+      navigation.locator(`a[href="/notes/${draftPost.slug}"]`),
+    ).toHaveCount(0);
+
+    for (const link of [previousLink, nextLink]) {
+      const box = await link.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    await previousLink.focus();
+    await expect(previousLink).toBeFocused();
+
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("renders only applicable series neighbors at published series boundaries", async ({
+    page,
+  }) => {
+    const { firstPost, lastPost, middlePost } =
+      await seedPhase4SeriesNavigationFixtures();
+
+    await page.goto(`/notes/${firstPost.slug}`);
+    let navigation = page.getByTestId("series-navigation");
+    await expect(
+      navigation.getByRole("link", {
+        name: new RegExp(`下一篇\\s+${middlePost.title}`),
+      }),
+    ).toHaveAttribute("href", `/notes/${middlePost.slug}`);
+    await expect(navigation.getByText("上一篇")).toHaveCount(0);
+
+    await page.goto(`/notes/${lastPost.slug}`);
+    navigation = page.getByTestId("series-navigation");
+    await expect(
+      navigation.getByRole("link", {
+        name: new RegExp(`上一篇\\s+${middlePost.title}`),
+      }),
+    ).toHaveAttribute("href", `/notes/${middlePost.slug}`);
+    await expect(navigation.getByText("下一篇")).toHaveCount(0);
+  });
+
+  test("places mobile series navigation after article content in document flow", async ({
+    page,
+  }) => {
+    const { middlePost } = await seedPhase4SeriesNavigationFixtures();
+
+    await page.goto(`/notes/${middlePost.slug}`);
+
+    const body = page.getByTestId("article-body");
+    const navigation = page.getByTestId("series-navigation");
+    await expect(navigation).toBeVisible();
+
+    const bodyBox = await body.boundingBox();
+    const navigationBox = await navigation.boundingBox();
+    expect(navigationBox?.y ?? 0).toBeGreaterThan(
+      (bodyBox?.y ?? 0) + (bodyBox?.height ?? 0),
+    );
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("defines organization display components with Chinese public copy", async () => {
     const [
       taxonomySource,
       archiveSource,
       seriesIndexSource,
       seriesDetailSource,
+      seriesNavigationSource,
       emptyStateSource,
     ] = await Promise.all([
       readPublicContentComponentSource("TaxonomyPageHeader"),
       readPublicContentComponentSource("ArchiveTimeline"),
       readPublicContentComponentSource("SeriesIndex"),
       readPublicContentComponentSource("SeriesDetailList"),
+      readPublicContentComponentSource("SeriesNavigation"),
       readPublicContentComponentSource("PublicEmptyState"),
     ]);
 
@@ -992,6 +1176,13 @@ test.describe("public content library foundation", () => {
     expect(seriesDetailSource).toContain('padStart(2, "0")');
     expect(seriesDetailSource).toContain('href={`/notes/${post.slug}`}');
     expect(seriesDetailSource).not.toMatch(/后台|草稿|发布流程|admin/);
+
+    expect(seriesNavigationSource).toContain('data-testid="series-navigation"');
+    expect(seriesNavigationSource).toContain("系列导航");
+    expect(seriesNavigationSource).toContain("上一篇");
+    expect(seriesNavigationSource).toContain("下一篇");
+    expect(seriesNavigationSource).toContain("return null");
+    expect(seriesNavigationSource).not.toMatch(/后台|草稿|发布流程|admin/);
 
     expect(emptyStateSource).not.toMatch(/\/admin|后台|草稿|发布流程/);
   });
