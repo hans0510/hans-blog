@@ -24,7 +24,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-30)
 
 **Core value:** Publish technical notes through a visually distinctive developer blog that feels memorable on entry and remains useful for reading, searching, and revisiting technical content.
-**Current focus:** Phase 04 — public-content-library
+**Current focus:** Phase 5 — Interaction Polish and Verification
 
 ## Current Position
 
