@@ -36,9 +36,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Search
 
-- [ ] **SRCH-01**: Visitor can search published posts from the public site.
-- [ ] **SRCH-02**: Search results include enough context to choose a post, including title, excerpt, date, and tags or category.
-- [ ] **SRCH-03**: Draft or unpublished posts never appear in search results.
+- [x] **SRCH-01**: Visitor can search published posts from the public site.
+- [x] **SRCH-02**: Search results include enough context to choose a post, including title, excerpt, date, and tags or category.
+- [x] **SRCH-03**: Draft or unpublished posts never appear in search results.
 
 ### Admin Authentication
 
@@ -145,9 +145,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORG-04 | Phase 4 | Complete |
 | ORG-05 | Phase 4 | Complete |
 | ORG-06 | Phase 4 | Pending |
-| SRCH-01 | Phase 4 | Pending |
-| SRCH-02 | Phase 4 | Pending |
-| SRCH-03 | Phase 4 | Pending |
+| SRCH-01 | Phase 4 | Complete |
+| SRCH-02 | Phase 4 | Complete |
+| SRCH-03 | Phase 4 | Complete |
 | AUTH-01 | Phase 2 | Complete |
 | AUTH-02 | Phase 2 | Complete |
 | AUTH-03 | Phase 2 | Complete |

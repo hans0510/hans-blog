@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-07-07T06:18:22.183Z"
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-07-07T06:43:20.444Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 22
-  percent: 92
+  completed_plans: 23
+  percent: 96
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
-Overall progress: [█████████░] 92%
+Overall progress: [██████████] 96%
 
 ## Performance Metrics
 
@@ -79,6 +79,7 @@ Overall progress: [█████████░] 92%
 | Phase 04 P10 | 10min | 2 tasks | 10 files |
 | Phase 04 P05 | 38min | 2 tasks | 5 files |
 | Phase 04 P07 | 14min | 2 tasks | 10 files |
+| Phase 04 P08 | 17min | 2 tasks | 8 files |
 
 ## Quick Tasks Completed
 
@@ -143,6 +144,8 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-07 implemented feature/unfeature as explicit protected admin post operations so editor/list controls can mutate featured state without duplicating full edit payloads. — This keeps server authorization centralized in the existing admin mutation route and makes list-level featured controls practical.
 - [Phase 04]: Plan 04-07 preserves publishedAt when unpublishing and removes public visibility through status DRAFT plus the published-only query boundary. — This satisfies D-03 while retaining first-publish history for future re-publish behavior.
 - [Phase 04]: Plan 04-07 centralizes public path revalidation in src/lib/public/revalidate.ts using previous and next post snapshots. — Old/new snapshots let mutation code revalidate detail, taxonomy, archive, series, search, notes, and homepage surfaces consistently.
+- [Phase 04]: Plan 04-08 keeps /search server-rendered through searchPublishedPosts(query) with Prisma filters; no Fuse, client index, or dedicated search engine was added. — Preserves the public query boundary and the no-new-search-dependency constraint.
+- [Phase 04]: Plan 04-08 derives homepage featured content from explicit Post.featured and published-only statistics. — Prevents latest-post-as-featured behavior and keeps drafts out of homepage modules.
 
 ### Pending Todos
 
@@ -169,6 +172,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T06:17:56.612Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-07-07T06:43:20.435Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
