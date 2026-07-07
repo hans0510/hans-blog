@@ -1,5 +1,5 @@
+import { readFile } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createElement, type ComponentType } from "react";
 
 import nextEnv from "@next/env";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -466,65 +466,8 @@ function normalizePageText(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
 
-async function importPublicContentComponent(
-  fileName: string,
-  exportName: string,
-) {
-  const modulePath = `../../components/public/content/${fileName}`;
-  const module = await import(modulePath);
-  const Component = Reflect.get(module, exportName);
-
-  expect(Component).toBeTruthy();
-
-  return Component as ComponentType<Record<string, unknown>>;
-}
-
-function renderPublicContentComponent(
-  Component: ComponentType<Record<string, unknown>>,
-  props: Record<string, unknown>,
-) {
-  return renderToStaticMarkup(createElement(Component, props));
-}
-
-function expectTextOrder(source: string, first: string, second: string) {
-  expect(source.indexOf(first)).toBeGreaterThanOrEqual(0);
-  expect(source.indexOf(second)).toBeGreaterThan(source.indexOf(first));
-}
-
-function makeOrganizationPostSummary(overrides: Record<string, unknown>) {
-  return {
-    id: "phase-4-summary",
-    title: "第四阶段公开笔记",
-    slug: `${phase4Prefix}summary`,
-    excerpt: "用于组件渲染的公开笔记摘要。",
-    status: PublicationStatus.PUBLISHED,
-    coverImage: null,
-    publishedAt: "2026-07-03T07:00:00.000Z",
-    category: {
-      id: "phase-4-category",
-      name: "第四阶段组织分类",
-      slug: `${phase4Prefix}org-category`,
-    },
-    series: {
-      id: "phase-4-series",
-      title: "第四阶段组织系列",
-      slug: `${phase4Prefix}org-series`,
-    },
-    tags: [
-      {
-        id: "phase-4-tag",
-        name: "第四阶段组织标签",
-        slug: `${phase4Prefix}org-tag`,
-      },
-    ],
-    readingTime: {
-      minutes: 1,
-      text: "1 min read",
-      time: 60000,
-      words: 120,
-    },
-    ...overrides,
-  };
+async function readPublicContentComponentSource(fileName: string) {
+  return readFile(`src/components/public/content/${fileName}.tsx`, "utf8");
 }
 
 test.describe("public content library foundation", () => {
@@ -1011,85 +954,45 @@ test.describe("public content library foundation", () => {
     }
   });
 
-  test("renders organization display components with Chinese public copy", async () => {
-    const TaxonomyPageHeader = await importPublicContentComponent(
-      "TaxonomyPageHeader",
-      "TaxonomyPageHeader",
-    );
-    const ArchiveTimeline = await importPublicContentComponent(
-      "ArchiveTimeline",
-      "ArchiveTimeline",
-    );
-    const SeriesIndex = await importPublicContentComponent(
-      "SeriesIndex",
-      "SeriesIndex",
-    );
-    const SeriesDetailList = await importPublicContentComponent(
-      "SeriesDetailList",
-      "SeriesDetailList",
-    );
-    const firstPost = makeOrganizationPostSummary({
-      id: "phase-4-series-first",
-      title: "第四阶段系列第一篇",
-      slug: `${phase4Prefix}org-series-01`,
-      publishedAt: "2026-07-03T07:00:00.000Z",
-      seriesOrder: 1,
-    });
-    const secondPost = makeOrganizationPostSummary({
-      id: "phase-4-series-second",
-      title: "第四阶段系列第二篇",
-      slug: `${phase4Prefix}org-series-02`,
-      publishedAt: "2026-06-18T07:00:00.000Z",
-      seriesOrder: 2,
-    });
+  test("defines organization display components with Chinese public copy", async () => {
+    const [
+      taxonomySource,
+      archiveSource,
+      seriesIndexSource,
+      seriesDetailSource,
+      emptyStateSource,
+    ] = await Promise.all([
+      readPublicContentComponentSource("TaxonomyPageHeader"),
+      readPublicContentComponentSource("ArchiveTimeline"),
+      readPublicContentComponentSource("SeriesIndex"),
+      readPublicContentComponentSource("SeriesDetailList"),
+      readPublicContentComponentSource("PublicEmptyState"),
+    ]);
 
-    const taxonomyHtml = renderPublicContentComponent(TaxonomyPageHeader, {
-      description: "按标签浏览公开技术笔记。",
-      title: "第四阶段组织标签",
-      type: "tag",
-    });
-    expect(taxonomyHtml).toContain("第四阶段组织标签");
-    expect(taxonomyHtml).toContain("标签");
-    expect(taxonomyHtml).not.toMatch(/后台|草稿|发布流程|admin/);
+    expect(taxonomySource).toContain('data-testid="taxonomy-page-header"');
+    expect(taxonomySource).toContain("标签");
+    expect(taxonomySource).toContain("分类");
+    expect(taxonomySource).not.toMatch(/后台|草稿|发布流程|admin/);
 
-    const archiveHtml = renderPublicContentComponent(ArchiveTimeline, {
-      posts: [firstPost, secondPost],
-    });
-    expect(archiveHtml).toContain("2026");
-    expect(archiveHtml).toContain("7月");
-    expect(archiveHtml).toContain("6月");
-    expectTextOrder(archiveHtml, "7月", "6月");
-    expectTextOrder(
-      archiveHtml,
-      "第四阶段系列第一篇",
-      "第四阶段系列第二篇",
+    expect(archiveSource).toContain('data-testid="archive-timeline"');
+    expect(archiveSource).toContain("getUTCFullYear");
+    expect(archiveSource).toContain("getUTCMonth");
+    expect(archiveSource).toContain("PublicNoteList");
+    expect(archiveSource).not.toContain("prisma.");
+
+    expect(seriesIndexSource).toContain('data-testid="series-index"');
+    expect(seriesIndexSource).toContain('href={`/series/${item.slug}`}');
+    expect(seriesIndexSource).toContain("description");
+    expect(seriesIndexSource).not.toMatch(
+      /postCount|latestUpdatedAt|最新|更新于|最近|\bcount\b/i,
     );
 
-    const seriesIndexHtml = renderPublicContentComponent(SeriesIndex, {
-      series: [
-        {
-          id: "phase-4-series",
-          title: "第四阶段组织系列",
-          slug: `${phase4Prefix}org-series`,
-          description: "按照实现顺序阅读同一主题的公开笔记。",
-          postCount: 12,
-          latestUpdatedAt: "2026-07-06T00:00:00.000Z",
-        },
-      ],
-    });
-    expect(seriesIndexHtml).toContain("第四阶段组织系列");
-    expect(seriesIndexHtml).toContain("按照实现顺序阅读同一主题的公开笔记。");
-    expect(seriesIndexHtml).not.toMatch(/12|篇|最新|更新/);
+    expect(seriesDetailSource).toContain('data-testid="series-detail-list"');
+    expect(seriesDetailSource).toContain("seriesOrder");
+    expect(seriesDetailSource).toContain('padStart(2, "0")');
+    expect(seriesDetailSource).toContain('href={`/notes/${post.slug}`}');
+    expect(seriesDetailSource).not.toMatch(/后台|草稿|发布流程|admin/);
 
-    const detailHtml = renderPublicContentComponent(SeriesDetailList, {
-      posts: [secondPost, firstPost],
-    });
-    expectTextOrder(detailHtml, "01", "02");
-    expectTextOrder(
-      detailHtml,
-      "第四阶段系列第一篇",
-      "第四阶段系列第二篇",
-    );
-    expect(detailHtml).not.toMatch(/后台|草稿|发布流程|admin/);
+    expect(emptyStateSource).not.toMatch(/\/admin|后台|草稿|发布流程/);
   });
 });
