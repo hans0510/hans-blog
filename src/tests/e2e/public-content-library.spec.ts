@@ -1522,7 +1522,11 @@ test.describe("public content library foundation", () => {
 
     await page.goto(`/notes/${currentPost.slug}`);
 
-    const related = page.getByTestId("related-articles-mobile");
+    const related = page.getByTestId(
+      (page.viewportSize()?.width ?? 1440) >= 1024
+        ? "related-articles-desktop"
+        : "related-articles-mobile",
+    );
     await expect(
       related.getByRole("heading", { name: "相关笔记" }),
     ).toBeVisible();
@@ -1569,7 +1573,8 @@ test.describe("public content library foundation", () => {
       const seriesBox = await seriesNavigation.boundingBox();
       const relatedBox = await mobileRelated.boundingBox();
       expect(relatedBox?.y ?? 0).toBeGreaterThan(
-        (seriesBox?.y ?? bodyBox?.y ?? 0) + (seriesBox?.height ?? bodyBox?.height ?? 0),
+        (seriesBox?.y ?? bodyBox?.y ?? 0) +
+          (seriesBox?.height ?? bodyBox?.height ?? 0),
       );
     }
 
@@ -1618,10 +1623,13 @@ test.describe("public content library foundation", () => {
     }
 
     await page.goto(`/notes/${currentPost.slug}`);
+    const related = page.getByTestId(
+      (page.viewportSize()?.width ?? 1440) >= 1024
+        ? "related-articles-desktop"
+        : "related-articles-mobile",
+    );
     await expect(
-      page
-        .getByTestId("related-articles-mobile")
-        .getByRole("link", { name: sharedTagPost.title }),
+      related.getByRole("link", { name: sharedTagPost.title }),
     ).toBeVisible();
 
     await prisma.post.update({
@@ -1697,7 +1705,8 @@ test.describe("public content library foundation", () => {
     expect(seriesNavigationSource).toContain("return null");
     expect(seriesNavigationSource).not.toMatch(/后台|草稿|发布流程|admin/);
 
-    expect(relatedSource).toContain('data-testid="related-articles');
+    expect(relatedSource).toContain("related-articles-desktop");
+    expect(relatedSource).toContain("related-articles-mobile");
     expect(relatedSource).toContain("相关笔记");
     expect(relatedSource).toContain('href={`/notes/${post.slug}`}');
     expect(relatedSource).not.toMatch(/后台|草稿|发布流程|admin/);

@@ -77,6 +77,8 @@ export type PublicSeriesNavigation = {
   next: PublicSeriesNavigationItem | null;
 };
 
+export type PublicRelatedPost = PublicPostSummary;
+
 export type PublicHomepageStats = {
   publishedPostCount: number;
   featuredPostCount: number;
@@ -212,6 +214,51 @@ function sortSeriesNavigationItems(items: (PublicSeriesNavigationItem & {
 
     return right.publishedAt.getTime() - left.publishedAt.getTime();
   });
+}
+
+function relatedPriority(
+  post: PublicPostSummary,
+  currentPost: PublicPostSummary,
+  currentTagIds: Set<string>,
+) {
+  if (currentPost.series && post.series?.id === currentPost.series.id) {
+    return 3;
+  }
+
+  if (post.tags.some((tag) => currentTagIds.has(tag.id))) {
+    return 2;
+  }
+
+  if (currentPost.category && post.category?.id === currentPost.category.id) {
+    return 1;
+  }
+
+  return 0;
+}
+
+function sortRelatedPosts(
+  posts: PublicPostSummary[],
+  currentPost: PublicPostSummary,
+) {
+  const currentTagIds = new Set(currentPost.tags.map((tag) => tag.id));
+
+  return posts
+    .map((post) => ({
+      post,
+      priority: relatedPriority(post, currentPost, currentTagIds),
+    }))
+    .filter(({ priority }) => priority > 0)
+    .sort((left, right) => {
+      if (left.priority !== right.priority) {
+        return right.priority - left.priority;
+      }
+
+      return (
+        new Date(right.post.publishedAt).getTime() -
+        new Date(left.post.publishedAt).getTime()
+      );
+    })
+    .map(({ post }) => post);
 }
 
 function getUtcMonthLabel(value: string) {
@@ -621,4 +668,55 @@ export async function getSeriesNavigation(
         }
       : null,
   };
+}
+
+export async function getRelatedPublishedPosts(
+  post: PublicPostSummary,
+): Promise<PublicRelatedPost[]> {
+  const tagIds = post.tags.map((tag) => tag.id);
+  const relatedFilters = [
+    post.series
+      ? {
+          seriesId: post.series.id,
+        }
+      : null,
+    tagIds.length > 0
+      ? {
+          tags: {
+            some: {
+              tagId: {
+                in: tagIds,
+              },
+            },
+          },
+        }
+      : null,
+    post.category
+      ? {
+          categoryId: post.category.id,
+        }
+      : null,
+  ].filter((filter): filter is NonNullable<typeof filter> => Boolean(filter));
+
+  if (relatedFilters.length === 0) {
+    return [];
+  }
+
+  const relatedPosts = await prisma.post.findMany({
+    where: {
+      ...publishedPostWhere,
+      id: {
+        not: post.id,
+      },
+      OR: relatedFilters,
+    },
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    take: 12,
+    include: publicPostInclude,
+  });
+
+  return sortRelatedPosts(
+    relatedPosts.map(mapPublicPostSummary),
+    post,
+  ).slice(0, 3);
 }

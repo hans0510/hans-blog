@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 
 import { ArticleHeader } from "@/components/public/content/ArticleHeader";
 import { ArticleMarkdown } from "@/components/public/content/ArticleMarkdown";
+import { RelatedArticlesRail } from "@/components/public/content/RelatedArticlesRail";
 import { SeriesNavigation } from "@/components/public/content/SeriesNavigation";
 import { TableOfContents } from "@/components/public/content/TableOfContents";
 import type { PublicMarkdownHeading } from "@/lib/markdown/public-render";
 import type {
   PublicPostDetail,
+  PublicRelatedPost,
   PublicSeriesNavigation,
 } from "@/lib/public/content-queries";
 
@@ -14,6 +16,7 @@ type ArticlePageProps = {
   headings: PublicMarkdownHeading[];
   markdown: ReactNode;
   post: PublicPostDetail;
+  relatedPosts: PublicRelatedPost[];
   seriesNavigation: PublicSeriesNavigation;
 };
 
@@ -21,6 +24,7 @@ export function ArticlePage({
   headings,
   markdown,
   post,
+  relatedPosts,
   seriesNavigation,
 }: ArticlePageProps) {
   return (
@@ -35,10 +39,12 @@ export function ArticlePage({
           <TableOfContents headings={headings} variant="mobile" />
           <ArticleMarkdown content={markdown} />
           <SeriesNavigation navigation={seriesNavigation} />
+          <RelatedArticlesRail posts={relatedPosts} variant="mobile" />
         </div>
 
         <aside className="min-w-0">
           <TableOfContents headings={headings} variant="desktop" />
+          <RelatedArticlesRail posts={relatedPosts} variant="desktop" />
         </aside>
       </div>
     </article>
