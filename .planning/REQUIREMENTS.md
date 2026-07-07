@@ -77,7 +77,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **QUAL-01**: Public pages avoid loading admin-only editor code.
 - [x] **QUAL-02**: Public article pages are readable before nonessential visual effects hydrate.
 - [x] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
-- [ ] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
+- [x] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
 - [ ] **QUAL-05**: Core public flows and admin publishing flows are covered by automated or scripted verification.
 
 ## v2 Requirements
@@ -171,7 +171,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QUAL-01 | Phase 3 | Pending |
 | QUAL-02 | Phase 1 | Complete |
 | QUAL-03 | Phase 1 | Complete |
-| QUAL-04 | Phase 4 | Pending |
+| QUAL-04 | Phase 4 | Complete |
 | QUAL-05 | Phase 5 | Pending |
 
 **Coverage:**

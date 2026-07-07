@@ -139,7 +139,7 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 8/11 plans executed
+**Plans:** 9/11 plans executed
 
 Plans:
 
@@ -171,7 +171,7 @@ Plans:
 **Wave 7** *(blocked on 04-10 and 04-06 completion as applicable)*
 
 - [x] 04-05-PLAN.md — Wire previous/next series navigation into article detail pages.
-- [ ] 04-07-PLAN.md — Implement protected publish/unpublish/featured controls and public revalidation.
+- [x] 04-07-PLAN.md — Implement protected publish/unpublish/featured controls and public revalidation.
 
 **Wave 8** *(blocked on 04-05 and 04-07 completion)*
 
@@ -214,7 +214,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 8/11 | In Progress|  |
+| 4. Public Content Library | 9/11 | In Progress|  |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage

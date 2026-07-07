@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-07-07T05:58:52.243Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-07-07T06:18:22.183Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 21
-  percent: 88
+  completed_plans: 22
+  percent: 92
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
-Overall progress: [█████████░] 88%
+Overall progress: [█████████░] 92%
 
 ## Performance Metrics
 
@@ -78,6 +78,7 @@ Overall progress: [█████████░] 88%
 | Phase 04 P04 | 8min | 2 tasks | 6 files |
 | Phase 04 P10 | 10min | 2 tasks | 10 files |
 | Phase 04 P05 | 38min | 2 tasks | 5 files |
+| Phase 04 P07 | 14min | 2 tasks | 10 files |
 
 ## Quick Tasks Completed
 
@@ -139,6 +140,9 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-05 kept article series navigation inside src/lib/public/content-queries.ts and did not add route-local Prisma queries. — Preserves the Phase 4 published-only public query boundary and avoids duplicate draft-leak filtering in route files.
 - [Phase 04]: Plan 04-05 renders SeriesNavigation only when a published series neighbor exists. — Standalone articles and single-post series should not render empty navigation chrome.
 - [Phase 04]: Plan 04-05 places series navigation after the article body in the main article flow. — This satisfies mobile document-flow behavior and leaves later related articles to compose after series navigation.
+- [Phase 04]: Plan 04-07 implemented feature/unfeature as explicit protected admin post operations so editor/list controls can mutate featured state without duplicating full edit payloads. — This keeps server authorization centralized in the existing admin mutation route and makes list-level featured controls practical.
+- [Phase 04]: Plan 04-07 preserves publishedAt when unpublishing and removes public visibility through status DRAFT plus the published-only query boundary. — This satisfies D-03 while retaining first-publish history for future re-publish behavior.
+- [Phase 04]: Plan 04-07 centralizes public path revalidation in src/lib/public/revalidate.ts using previous and next post snapshots. — Old/new snapshots let mutation code revalidate detail, taxonomy, archive, series, search, notes, and homepage surfaces consistently.
 
 ### Pending Todos
 
@@ -165,6 +169,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T05:58:52.234Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-07-07T06:17:56.612Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None
