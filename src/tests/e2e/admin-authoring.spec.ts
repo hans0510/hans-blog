@@ -31,6 +31,16 @@ type SeedPostInput = {
   updatedAt?: Date;
 };
 
+type Phase4AuthoringPostInput = {
+  title: string;
+  slug: string;
+  excerpt?: string;
+  bodyMarkdown?: string;
+  status?: "DRAFT" | "PUBLISHED";
+  publishedAt?: Date | null;
+  featured?: boolean;
+};
+
 function loadLocalEnvFile() {
   nextEnv.loadEnvConfig(process.cwd());
 }
@@ -103,6 +113,22 @@ async function cleanupPhase3Posts() {
   }
 }
 
+async function cleanupPhase4AuthoringPosts() {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.post.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-4-authoring-",
+        },
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 function slugifyFixtureName(value: string) {
   const normalized = value
     .trim()
@@ -144,6 +170,34 @@ async function seedPhase3Post({
         seriesId,
         seriesOrder,
         updatedAt,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function seedPhase4AuthoringPost({
+  title,
+  slug,
+  excerpt = "第四阶段后台精选测试摘要。",
+  bodyMarkdown = "# 第四阶段后台精选\n\n正文。",
+  status = "DRAFT",
+  publishedAt = null,
+  featured = false,
+}: Phase4AuthoringPostInput) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.create({
+      data: {
+        title,
+        slug,
+        excerpt,
+        bodyMarkdown,
+        status,
+        publishedAt,
+        featured,
       },
     });
   } finally {
@@ -217,6 +271,18 @@ async function findPhase3PostWithTaxonomyBySlug(slug: string) {
 }
 
 async function findPhase3PostById(id: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { id },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findPhase4AuthoringPostById(id: string) {
   const { prisma } = await import("../../lib/db/prisma");
 
   try {
@@ -330,10 +396,12 @@ test.describe("admin authoring workflow", () => {
   test.beforeAll(async () => {
     getRequiredAuthoringEnv();
     await cleanupPhase3Posts();
+    await cleanupPhase4AuthoringPosts();
   });
 
   test.afterAll(async () => {
     await cleanupPhase3Posts();
+    await cleanupPhase4AuthoringPosts();
   });
 
   test("keeps draft mutation input lazy and guard-first", () => {
@@ -409,6 +477,37 @@ test.describe("admin authoring workflow", () => {
       metrics.getByRole("heading", { name: "系列", exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /publish/i })).toHaveCount(0);
+  });
+
+  test("sets and unsets featured state from protected editor and list controls", async ({
+    page,
+  }) => {
+    const post = await seedPhase4AuthoringPost({
+      title: "第四阶段精选控制草稿",
+      slug: "phase-4-authoring-feature-controls",
+    });
+    await signInAdmin(page);
+
+    await page.goto(`/admin/posts/${post.id}`);
+    await expect(
+      page.getByRole("button", { name: "发布文章" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "设为精选" }).click();
+    await expect(
+      page.getByRole("button", { name: "取消精选" }),
+    ).toBeVisible();
+    expect(await findPhase4AuthoringPostById(post.id)).toMatchObject({
+      featured: true,
+    });
+
+    await page.goto("/admin/posts");
+    const row = page.getByTestId(`post-row-${post.id}`);
+    await expect(row.getByText("精选")).toBeVisible();
+    await row.getByRole("button", { name: "取消精选" }).click();
+    await expect(row.getByRole("button", { name: "设为精选" })).toBeVisible();
+    expect(await findPhase4AuthoringPostById(post.id)).toMatchObject({
+      featured: false,
+    });
   });
 
   test("creates, edits, lists, and hard-deletes a draft", async ({ page }) => {

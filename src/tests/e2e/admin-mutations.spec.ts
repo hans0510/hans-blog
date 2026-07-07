@@ -14,11 +14,14 @@ const adminPostOperations = [
   "delete",
   "publish",
   "unpublish",
+  "feature",
+  "unfeature",
 ] as const;
 
 const requiredMutationEnv = [
   "ADMIN_EMAIL",
   "PLAYWRIGHT_ADMIN_PASSWORD",
+  "DATABASE_URL",
 ] as const;
 
 type RequiredMutationEnv = (typeof requiredMutationEnv)[number];
@@ -83,7 +86,105 @@ function extractFunctionBody(source: string, functionName: string) {
   throw new Error(`${functionName} should have a balanced function body`);
 }
 
+type Phase4MutationPostInput = {
+  title: string;
+  slug: string;
+  excerpt?: string;
+  bodyMarkdown?: string;
+  status?: "DRAFT" | "PUBLISHED";
+  publishedAt?: Date | null;
+  featured?: boolean;
+};
+
+async function cleanupPhase4MutationFixtures() {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.post.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-4-mutation-",
+        },
+      },
+    });
+    await prisma.category.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-4-mutation-",
+        },
+      },
+    });
+    await prisma.tag.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-4-mutation-",
+        },
+      },
+    });
+    await prisma.series.deleteMany({
+      where: {
+        slug: {
+          startsWith: "phase-4-mutation-",
+        },
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function seedPhase4MutationPost({
+  title,
+  slug,
+  excerpt = "第四阶段发布流测试摘要。",
+  bodyMarkdown = "# 第四阶段发布流\n\n公开正文。",
+  status = "DRAFT",
+  publishedAt = null,
+  featured = false,
+}: Phase4MutationPostInput) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.create({
+      data: {
+        title,
+        slug,
+        excerpt,
+        bodyMarkdown,
+        status,
+        publishedAt,
+        featured,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findPhase4MutationPostById(id: string) {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { id },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 test.describe("admin post mutation boundary", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test.beforeAll(async () => {
+    getRequiredMutationEnv();
+    await cleanupPhase4MutationFixtures();
+  });
+
+  test.afterAll(async () => {
+    await cleanupPhase4MutationFixtures();
+  });
+
   for (const operation of adminPostOperations) {
     test(`rejects unauthenticated ${operation} requests before trusting submitted data`, async ({
       request,
@@ -121,27 +222,119 @@ test.describe("admin post mutation boundary", () => {
     await expect(response.text()).resolves.toBe("");
   });
 
-  test("returns an operation boundary response for authenticated admin calls", async ({
+  test("publishes drafts, preserves first publishedAt on repeat publish, and unpublishes from public visibility", async ({
     page,
   }) => {
-    const env = await signInAdmin(page);
-    const operation = "publish";
+    const post = await seedPhase4MutationPost({
+      title: "第四阶段发布流草稿",
+      slug: "phase-4-mutation-publish-flow",
+    });
+    await signInAdmin(page);
 
-    const response = await page.request.post(`/api/admin/posts/${operation}`, {
+    const publishResponse = await page.request.post("/api/admin/posts/publish", {
       headers: sameOriginHeaders,
       data: {
-        id: "authenticated-boundary-call",
-        published: true,
+        id: post.id,
       },
     });
 
-    expect(response.status()).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      operation,
-      status: "authorized",
-      adminEmail: env.ADMIN_EMAIL,
-      message: `${operation} mutation boundary authorized.`,
+    expect(publishResponse.status()).toBe(200);
+    const publishedPost = await findPhase4MutationPostById(post.id);
+    expect(publishedPost).toMatchObject({
+      status: "PUBLISHED",
     });
+    expect(publishedPost?.publishedAt).toBeTruthy();
+    const firstPublishedAt = publishedPost?.publishedAt?.toISOString();
+
+    await page.goto(`/notes/${post.slug}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "第四阶段发布流草稿" }),
+    ).toBeVisible();
+
+    const repeatPublishResponse = await page.request.post(
+      "/api/admin/posts/publish",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          id: post.id,
+        },
+      },
+    );
+
+    expect(repeatPublishResponse.status()).toBe(200);
+    const repeatPublishedPost = await findPhase4MutationPostById(post.id);
+    expect(repeatPublishedPost?.publishedAt?.toISOString()).toBe(
+      firstPublishedAt,
+    );
+
+    const unpublishResponse = await page.request.post(
+      "/api/admin/posts/unpublish",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          id: post.id,
+        },
+      },
+    );
+
+    expect(unpublishResponse.status()).toBe(200);
+    const unpublishedPost = await findPhase4MutationPostById(post.id);
+    expect(unpublishedPost).toMatchObject({
+      status: "DRAFT",
+    });
+    expect((await page.goto(`/notes/${post.slug}`))?.status()).toBe(404);
+  });
+
+  test("edits a published post through the protected route while keeping it public and featured", async ({
+    page,
+  }) => {
+    const publishedAt = new Date("2026-07-06T08:00:00.000Z");
+    const post = await seedPhase4MutationPost({
+      title: "第四阶段已发布编辑前",
+      slug: "phase-4-mutation-edit-published",
+      excerpt: "编辑前公开摘要。",
+      bodyMarkdown: "# 编辑前\n\n公开正文。",
+      status: "PUBLISHED",
+      publishedAt,
+    });
+    await signInAdmin(page);
+
+    const editResponse = await page.request.post("/api/admin/posts/edit", {
+      headers: sameOriginHeaders,
+      data: {
+        id: post.id,
+        title: "第四阶段已发布编辑后",
+        slug: "phase-4-mutation-edit-published",
+        excerpt: "编辑后公开摘要。",
+        bodyMarkdown: "# 编辑后\n\n更新后的公开正文。",
+        coverImage: null,
+        categoryId: null,
+        newCategoryName: "",
+        tagIds: [],
+        newTagNames: [],
+        seriesId: null,
+        newSeriesName: "",
+        seriesOrder: null,
+        featured: true,
+      },
+    });
+
+    expect(editResponse.status()).toBe(200);
+    const editedPost = await findPhase4MutationPostById(post.id);
+    expect(editedPost).toMatchObject({
+      title: "第四阶段已发布编辑后",
+      status: "PUBLISHED",
+      featured: true,
+    });
+    expect(editedPost?.publishedAt?.toISOString()).toBe(
+      publishedAt.toISOString(),
+    );
+
+    await page.goto(`/notes/${post.slug}`);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "第四阶段已发布编辑后" }),
+    ).toBeVisible();
+    await expect(page.getByText("更新后的公开正文。")).toBeVisible();
   });
 
   test("rejects cross-origin admin post mutation requests before cookie authorization", async ({
@@ -224,5 +417,37 @@ test.describe("admin post mutation boundary", () => {
     expect(normalizedPostBody.replace(lazyReadCall, "")).not.toMatch(
       /request\.json|formData|prisma\.post/,
     );
+  });
+
+  test("keeps mutation-driven public revalidation wired to all affected public paths", () => {
+    const mutationSource = readFileSync(
+      "src/lib/admin/post-mutations.ts",
+      "utf8",
+    );
+    const revalidationSource = readFileSync(
+      "src/lib/public/revalidate.ts",
+      "utf8",
+    );
+
+    expect(mutationSource).toContain("revalidatePublicPostPaths");
+    expect(mutationSource).toMatch(/editDraftPost[\s\S]+revalidatePublicPostPaths/);
+    expect(mutationSource).toMatch(/publishPost[\s\S]+revalidatePublicPostPaths/);
+    expect(mutationSource).toMatch(/unpublishPost[\s\S]+revalidatePublicPostPaths/);
+    expect(mutationSource).toMatch(/featurePost[\s\S]+revalidatePublicPostPaths/);
+
+    for (const requiredPathToken of [
+      '"/"',
+      '"/notes"',
+      '"/archive"',
+      '"/series"',
+      '"/search"',
+      "`/notes/${",
+      "`/tags/${",
+      "`/categories/${",
+      "`/series/${",
+    ]) {
+      expect(revalidationSource).toContain(requiredPathToken);
+    }
+    expect(revalidationSource).toContain("revalidatePath");
   });
 });
