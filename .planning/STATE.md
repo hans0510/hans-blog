@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-10-PLAN.md
-last_updated: "2026-07-07T04:08:49.893Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-07-07T05:58:52.243Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 20
-  percent: 83
+  completed_plans: 21
+  percent: 88
 ---
 
 # Project State
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
-Overall progress: [████████░░] 83%
+Overall progress: [█████████░] 88%
 
 ## Performance Metrics
 
@@ -77,6 +77,7 @@ Overall progress: [████████░░] 83%
 | Phase 04 P09 | 8min | 2 tasks | 8 files |
 | Phase 04 P04 | 8min | 2 tasks | 6 files |
 | Phase 04 P10 | 10min | 2 tasks | 10 files |
+| Phase 04 P05 | 38min | 2 tasks | 5 files |
 
 ## Quick Tasks Completed
 
@@ -135,6 +136,9 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-04 committed organization route tests as expected RED coverage without marking ORG/TAX requirements complete. — The tests document tag/category/archive/series draft-leak requirements, but live browsing remains pending until 04-10 turns them green.
 - [Phase 04]: Plan 04-10 keeps public organization routes behind src/lib/public/content-queries.ts helpers; route files do not query Prisma directly. — This preserves the published-only public query boundary and reduces draft leakage risk across tags, categories, archive, and series.
 - [Phase 04]: Plan 04-10 forces dynamic rendering for database-backed public content routes. — Full Playwright verification showed static caching could expose stale published visibility state; force-dynamic aligns the routes with Phase 4 D-24 live-read behavior.
+- [Phase 04]: Plan 04-05 kept article series navigation inside src/lib/public/content-queries.ts and did not add route-local Prisma queries. — Preserves the Phase 4 published-only public query boundary and avoids duplicate draft-leak filtering in route files.
+- [Phase 04]: Plan 04-05 renders SeriesNavigation only when a published series neighbor exists. — Standalone articles and single-post series should not render empty navigation chrome.
+- [Phase 04]: Plan 04-05 places series navigation after the article body in the main article flow. — This satisfies mobile document-flow behavior and leaves later related articles to compose after series navigation.
 
 ### Pending Todos
 
@@ -161,6 +165,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T04:08:04.658Z
-Stopped at: Completed 04-10-PLAN.md
+Last session: 2026-07-07T05:58:52.234Z
+Stopped at: Completed 04-05-PLAN.md
 Resume file: None

@@ -31,7 +31,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **ORG-02**: Visitor can browse posts by category.
 - [x] **ORG-03**: Visitor can browse an archive grouped by publication date.
 - [x] **ORG-04**: Visitor can browse series pages containing ordered posts for a technical topic.
-- [ ] **ORG-05**: Visitor can navigate previous/next posts inside a series when applicable.
+- [x] **ORG-05**: Visitor can navigate previous/next posts inside a series when applicable.
 - [ ] **ORG-06**: Visitor can see related articles on article detail pages based on shared tags, category, or series.
 
 ### Search
@@ -143,7 +143,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORG-02 | Phase 4 | Complete |
 | ORG-03 | Phase 4 | Complete |
 | ORG-04 | Phase 4 | Complete |
-| ORG-05 | Phase 4 | Pending |
+| ORG-05 | Phase 4 | Complete |
 | ORG-06 | Phase 4 | Pending |
 | SRCH-01 | Phase 4 | Pending |
 | SRCH-02 | Phase 4 | Pending |
