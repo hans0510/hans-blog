@@ -624,6 +624,151 @@ async function seedPhase4SearchHomepageFixtures() {
   return { category, draftPost, featuredPost, normalPost, series, tag };
 }
 
+async function seedPhase4RelatedArticleFixtures() {
+  const prisma = await getPrisma();
+  const category = await prisma.category.create({
+    data: {
+      name: "第四阶段相关分类",
+      slug: `${phase4Prefix}related-category`,
+      description: "用于验证相关文章分类匹配。",
+    },
+  });
+  const primaryTag = await prisma.tag.create({
+    data: {
+      name: "第四阶段相关标签",
+      slug: `${phase4Prefix}related-tag`,
+      description: "用于验证相关文章标签匹配。",
+    },
+  });
+  const secondaryTag = await prisma.tag.create({
+    data: {
+      name: "第四阶段辅助标签",
+      slug: `${phase4Prefix}related-secondary-tag`,
+      description: "用于验证非匹配标签不会影响排序。",
+    },
+  });
+  const series = await prisma.series.create({
+    data: {
+      title: "第四阶段相关系列",
+      slug: `${phase4Prefix}related-series`,
+      description: "用于验证相关文章系列优先级。",
+    },
+  });
+  const bodyMarkdown = [
+    "## 相关笔记内容",
+    "",
+    "这篇笔记用于验证相关文章排序和公开可见性。",
+  ].join("\n");
+  const createRelatedPost = (data: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    status: PublicationStatus;
+    publishedAt?: Date | null;
+    categoryId?: string | null;
+    seriesId?: string | null;
+    seriesOrder?: number | null;
+    tagIds?: string[];
+  }) =>
+    prisma.post.create({
+      data: {
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt,
+        bodyMarkdown,
+        status: data.status,
+        publishedAt: data.publishedAt,
+        categoryId: data.categoryId ?? null,
+        seriesId: data.seriesId ?? null,
+        seriesOrder: data.seriesOrder ?? null,
+        tags: data.tagIds?.length
+          ? {
+              create: data.tagIds.map((tagId) => ({
+                tag: {
+                  connect: {
+                    id: tagId,
+                  },
+                },
+              })),
+            }
+          : undefined,
+      },
+    });
+
+  const currentPost = await createRelatedPost({
+    title: "第四阶段相关当前笔记",
+    slug: `${phase4Prefix}related-current`,
+    excerpt: "当前文章不应该出现在相关文章里。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-08T08:00:00.000Z"),
+    categoryId: category.id,
+    seriesId: series.id,
+    seriesOrder: 1,
+    tagIds: [primaryTag.id],
+  });
+  const sameSeriesPost = await createRelatedPost({
+    title: "第四阶段相关同系列",
+    slug: `${phase4Prefix}related-series-match`,
+    excerpt: "同系列应该排在最前。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-07T08:00:00.000Z"),
+    categoryId: null,
+    seriesId: series.id,
+    seriesOrder: 2,
+    tagIds: [secondaryTag.id],
+  });
+  const sharedTagPost = await createRelatedPost({
+    title: "第四阶段相关同标签",
+    slug: `${phase4Prefix}related-tag-match`,
+    excerpt: "共享标签应该排在同系列之后。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-06T08:00:00.000Z"),
+    categoryId: null,
+    tagIds: [primaryTag.id],
+  });
+  const sharedCategoryPost = await createRelatedPost({
+    title: "第四阶段相关同分类",
+    slug: `${phase4Prefix}related-category-match`,
+    excerpt: "共享分类应该排在共享标签之后。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-05T08:00:00.000Z"),
+    categoryId: category.id,
+    tagIds: [secondaryTag.id],
+  });
+  const draftPost = await createRelatedPost({
+    title: "第四阶段相关草稿不应公开",
+    slug: `${phase4Prefix}related-draft`,
+    excerpt: "草稿不应该出现在相关文章和最终公开面。",
+    status: PublicationStatus.DRAFT,
+    publishedAt: null,
+    categoryId: category.id,
+    seriesId: series.id,
+    seriesOrder: 3,
+    tagIds: [primaryTag.id],
+  });
+  const missingPublishedAtPost = await createRelatedPost({
+    title: "第四阶段相关缺少发布时间不应公开",
+    slug: `${phase4Prefix}related-missing-published-at`,
+    excerpt: "缺少发布时间不应该出现在相关文章。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: null,
+    categoryId: category.id,
+    tagIds: [primaryTag.id],
+  });
+
+  return {
+    category,
+    currentPost,
+    draftPost,
+    missingPublishedAtPost,
+    primaryTag,
+    sameSeriesPost,
+    series,
+    sharedCategoryPost,
+    sharedTagPost,
+  };
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -1331,6 +1476,171 @@ test.describe("public content library foundation", () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test("ranks related articles by series, shared tags, then category without draft leakage", async ({
+    page,
+  }) => {
+    const {
+      currentPost,
+      draftPost,
+      missingPublishedAtPost,
+      sameSeriesPost,
+      sharedCategoryPost,
+      sharedTagPost,
+    } = await seedPhase4RelatedArticleFixtures();
+    const queries: Record<string, unknown> = await import(
+      "../../lib/public/content-queries"
+    );
+
+    expect("getRelatedPublishedPosts" in queries).toBe(true);
+    const getRelatedPublishedPosts = queries.getRelatedPublishedPosts as (
+      post: { id: string; category: { id: string } | null; series: { id: string } | null; tags: { id: string }[] },
+    ) => Promise<{ title: string; slug: string }[]>;
+    const current = await (queries.getPublishedPostBySlug as (
+      slug: string,
+    ) => Promise<{
+      id: string;
+      category: { id: string } | null;
+      series: { id: string } | null;
+      tags: { id: string }[];
+    } | null>)(currentPost.slug);
+
+    expect(current).not.toBeNull();
+    await expect(getRelatedPublishedPosts(current!)).resolves.toEqual([
+      expect.objectContaining({
+        slug: sameSeriesPost.slug,
+        title: sameSeriesPost.title,
+      }),
+      expect.objectContaining({
+        slug: sharedTagPost.slug,
+        title: sharedTagPost.title,
+      }),
+      expect.objectContaining({
+        slug: sharedCategoryPost.slug,
+        title: sharedCategoryPost.title,
+      }),
+    ]);
+
+    await page.goto(`/notes/${currentPost.slug}`);
+
+    const related = page.getByTestId("related-articles-mobile");
+    await expect(
+      related.getByRole("heading", { name: "相关笔记" }),
+    ).toBeVisible();
+    const relatedLinks = related.getByRole("link");
+    await expect(relatedLinks).toHaveCount(3);
+    await expect(relatedLinks.nth(0)).toContainText(sameSeriesPost.title);
+    await expect(relatedLinks.nth(1)).toContainText(sharedTagPost.title);
+    await expect(relatedLinks.nth(2)).toContainText(sharedCategoryPost.title);
+    await expect(related.getByText(currentPost.title)).toHaveCount(0);
+    await expect(related.getByText(draftPost.title)).toHaveCount(0);
+    await expect(related.getByText(missingPublishedAtPost.title)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("places related articles below desktop TOC and after series navigation on mobile", async ({
+    page,
+  }) => {
+    const { currentPost } = await seedPhase4RelatedArticleFixtures();
+
+    await page.goto(`/notes/${currentPost.slug}`);
+
+    const viewportWidth = page.viewportSize()?.width ?? 1440;
+    const body = page.getByTestId("article-body");
+    const desktopToc = page.getByTestId("article-toc-desktop");
+    const desktopRelated = page.getByTestId("related-articles-desktop");
+    const mobileRelated = page.getByTestId("related-articles-mobile");
+    const seriesNavigation = page.getByTestId("series-navigation");
+
+    if (viewportWidth >= 1024) {
+      await expect(desktopToc).toBeVisible();
+      await expect(desktopRelated).toBeVisible();
+      await expect(mobileRelated).toBeHidden();
+
+      const tocBox = await desktopToc.boundingBox();
+      const relatedBox = await desktopRelated.boundingBox();
+      expect(relatedBox?.y ?? 0).toBeGreaterThan(
+        (tocBox?.y ?? 0) + (tocBox?.height ?? 0),
+      );
+    } else {
+      await expect(desktopRelated).toBeHidden();
+      await expect(mobileRelated).toBeVisible();
+
+      const bodyBox = await body.boundingBox();
+      const seriesBox = await seriesNavigation.boundingBox();
+      const relatedBox = await mobileRelated.boundingBox();
+      expect(relatedBox?.y ?? 0).toBeGreaterThan(
+        (seriesBox?.y ?? bodyBox?.y ?? 0) + (seriesBox?.height ?? bodyBox?.height ?? 0),
+      );
+    }
+
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("keeps final public surfaces fresh and free of drafts across notes, taxonomy, archive, series, search, related, and homepage", async ({
+    page,
+  }) => {
+    const {
+      category,
+      currentPost,
+      draftPost,
+      primaryTag,
+      sameSeriesPost,
+      series,
+      sharedTagPost,
+    } = await seedPhase4RelatedArticleFixtures();
+    const prisma = await getPrisma();
+
+    await prisma.post.update({
+      where: {
+        id: sameSeriesPost.id,
+      },
+      data: {
+        featured: true,
+      },
+    });
+
+    const publicRoutes = [
+      "/notes",
+      `/notes/${currentPost.slug}`,
+      `/tags/${primaryTag.slug}`,
+      `/categories/${category.slug}`,
+      "/archive",
+      `/series/${series.slug}`,
+      "/search?q=第四阶段相关",
+      "/",
+    ];
+
+    for (const route of publicRoutes) {
+      await page.goto(route);
+      await expect(page.getByText(draftPost.title)).toHaveCount(0);
+      await expect(page.getByText(draftPost.excerpt)).toHaveCount(0);
+      await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+    }
+
+    await page.goto(`/notes/${currentPost.slug}`);
+    await expect(
+      page
+        .getByTestId("related-articles-mobile")
+        .getByRole("link", { name: sharedTagPost.title }),
+    ).toBeVisible();
+
+    await prisma.post.update({
+      where: {
+        id: sharedTagPost.id,
+      },
+      data: {
+        status: PublicationStatus.DRAFT,
+      },
+    });
+
+    for (const route of publicRoutes) {
+      await page.goto(route);
+      await expect(page.getByText(sharedTagPost.title)).toHaveCount(0);
+      await expect(page.getByText(sharedTagPost.excerpt)).toHaveCount(0);
+      await expect(page.getByText(draftPost.title)).toHaveCount(0);
+    }
+  });
+
   test("defines organization display components with Chinese public copy", async () => {
     const [
       taxonomySource,
@@ -1338,6 +1648,7 @@ test.describe("public content library foundation", () => {
       seriesIndexSource,
       seriesDetailSource,
       seriesNavigationSource,
+      relatedSource,
       searchFormSource,
       searchResultsSource,
       featuredModuleSource,
@@ -1348,6 +1659,7 @@ test.describe("public content library foundation", () => {
       readPublicContentComponentSource("SeriesIndex"),
       readPublicContentComponentSource("SeriesDetailList"),
       readPublicContentComponentSource("SeriesNavigation"),
+      readPublicContentComponentSource("RelatedArticlesRail"),
       readPublicContentComponentSource("SearchForm"),
       readPublicContentComponentSource("SearchResults"),
       readPublicContentComponentSource("FeaturedNotesModule"),
@@ -1384,6 +1696,11 @@ test.describe("public content library foundation", () => {
     expect(seriesNavigationSource).toContain("下一篇");
     expect(seriesNavigationSource).toContain("return null");
     expect(seriesNavigationSource).not.toMatch(/后台|草稿|发布流程|admin/);
+
+    expect(relatedSource).toContain('data-testid="related-articles');
+    expect(relatedSource).toContain("相关笔记");
+    expect(relatedSource).toContain('href={`/notes/${post.slug}`}');
+    expect(relatedSource).not.toMatch(/后台|草稿|发布流程|admin/);
 
     expect(searchFormSource).toContain("搜索公开笔记");
     expect(searchFormSource).toContain("搜索标题、正文、标签或分类");
