@@ -139,7 +139,7 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 3/11 plans executed
+**Plans:** 4/11 plans executed
 
 Plans:
 
@@ -154,7 +154,7 @@ Plans:
 
 **Wave 3** *(blocked on 04-02 completion)*
 
-- [ ] 04-03-PLAN.md — Build the public notes list route, dense note cards, fallback visuals, and list empty states.
+- [x] 04-03-PLAN.md — Build the public notes list route, dense note cards, fallback visuals, and list empty states.
 
 **Wave 4** *(blocked on 04-03 completion)*
 
@@ -214,7 +214,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 3/11 | In Progress|  |
+| 4. Public Content Library | 4/11 | In Progress|  |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage

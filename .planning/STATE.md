@@ -5,15 +5,15 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-07-07T03:12:11.293Z"
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-07-07T03:25:58.409Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 16
+  completed_plans: 17
   percent: 60
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
@@ -73,6 +73,7 @@ Overall progress: [█████░░░░░] 48%
 | Phase 04 P06 | 3min | 1 tasks | 8 files |
 | Phase 04 P01 | 2min | 1 tasks | 4 files |
 | Phase 04 P02 | 9min | 2 tasks | 6 files |
+| Phase 04 P03 | 8min | 2 tasks | 8 files |
 
 ## Quick Tasks Completed
 
@@ -122,6 +123,8 @@ Recent decisions affecting current work:
 - [Phase 04]: Plan 04-02 installed only the 04-01 approved exact pins: shiki@4.3.0, reading-time@1.5.0, and hast-util-to-jsx-runtime@2.3.6. — Preserves the supply-chain gate and prevents unplanned search, MDX, or raw-HTML Markdown dependencies.
 - [Phase 04]: Plan 04-02 centralized public post visibility around PublicationStatus.PUBLISHED plus non-null publishedAt. — Downstream public routes can consume one query boundary instead of duplicating draft-leak-prone filters.
 - [Phase 04]: Plan 04-02 public Markdown strips raw HTML outside code fences before sanitized Shiki/React rendering. — Keeps Phase 3 raw HTML policy aligned while avoiding dangerouslySetInnerHTML and rehype-raw.
+- [Phase 04]: Plan 04-03 kept /notes server-rendered through getPublishedPostList() and added no route-local Prisma query. — Preserves the published-only public query boundary from Plan 04-02 and mitigates draft leakage.
+- [Phase 04]: Plan 04-03 established dense public note rows with cover-or-CSS technical-lab visuals and Chinese empty-state copy without admin links. — Satisfies READ-01 and the Phase 4 UI contract while avoiding fake content or admin workflow disclosure.
 
 ### Pending Todos
 
@@ -148,6 +151,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T03:12:11.284Z
-Stopped at: Completed 04-02-PLAN.md
+Last session: 2026-07-07T03:25:58.400Z
+Stopped at: Completed 04-03-PLAN.md
 Resume file: None
