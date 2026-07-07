@@ -5,16 +5,16 @@ milestone_name: milestone
 current_phase: 04
 current_phase_name: public-content-library
 status: executing
-stopped_at: Phase 4 planned; ready for Phase 4 execution
-last_updated: "2026-07-07T02:44:09.728Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-07-07T02:49:34.970Z"
 last_activity: 2026-07-07
 last_activity_desc: Phase 04 execution started
 progress:
   total_phases: 5
   completed_phases: 3
   total_plans: 24
-  completed_plans: 13
-  percent: 54
+  completed_plans: 14
+  percent: 58
 ---
 
 # Project State
@@ -29,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 ## Current Position
 
 Phase: 04 (public-content-library) — EXECUTING
-Plan: 1 of 11
-Status: Executing Phase 04
+Plan: 2 of 11
+Status: Ready to execute
 Last activity: 2026-07-07 — Phase 04 execution started
 
 Overall progress: [█████░░░░░] 48%
@@ -70,6 +70,7 @@ Overall progress: [█████░░░░░] 48%
 | Phase 03 P01 | 30min | 3 tasks | 15 files |
 | Phase 03 P02 | 45min | 3 tasks | 8 files |
 | Phase 03 P03 | 15min | 3 tasks | 11 files |
+| Phase 04 P06 | 3min | 1 tasks | 8 files |
 
 ## Quick Tasks Completed
 
@@ -112,6 +113,8 @@ Recent decisions affecting current work:
 - [Phase 03]: Plan 03-03 resolves or creates taxonomy records inside guarded post save transactions, replaces PostTag rows on edit, and rejects duplicate series order with field-level errors.
 - [Phase 03]: Phase 3 is complete; publish/unpublish remains authorization-boundary-only and must become real public visibility behavior in Phase 4.
 - [Phase 04]: Planning split the public content library into 11 execution plans across 9 waves, with Shiki human verification, featured schema gate, published-only public queries, safe Markdown rendering, taxonomy/archive/series routes, search, related articles, homepage featured modules, publish/unpublish visibility, and final no-draft-leakage checks.
+- [Phase 04]: Added Post.featured as a non-null Boolean with @default(false), so existing posts are not accidentally featured.
+- [Phase 04]: Kept generated Prisma files generated-only via npm run db:generate; no manual generated-client edits were made.
 
 ### Pending Todos
 
@@ -138,6 +141,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T10:07:30+08:00
-Stopped at: Phase 4 planned; ready for Phase 4 execution
-Resume file: .planning/phases/04-public-content-library/04-01-PLAN.md
+Last session: 2026-07-07T02:49:34.961Z
+Stopped at: Completed 04-06-PLAN.md
+Resume file: None

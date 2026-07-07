@@ -53,8 +53,8 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **CMS-02**: Administrator can edit an existing article.
 - [ ] **CMS-03**: Administrator can delete or remove an article from public visibility.
 - [ ] **CMS-04**: Administrator can save an article as draft.
-- [ ] **CMS-05**: Administrator can publish an article so it becomes visible on public article, list, tag, category, archive, series, search, and related-post surfaces.
-- [ ] **CMS-06**: Administrator can unpublish an article so it is removed from all public surfaces.
+- [x] **CMS-05**: Administrator can publish an article so it becomes visible on public article, list, tag, category, archive, series, search, and related-post surfaces.
+- [x] **CMS-06**: Administrator can unpublish an article so it is removed from all public surfaces.
 - [ ] **CMS-07**: Administrator receives validation for required fields, invalid slugs, and duplicate slugs before an article is saved or published.
 
 ### Markdown Authoring
@@ -156,8 +156,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CMS-02 | Phase 3 | Pending |
 | CMS-03 | Phase 3 | Pending |
 | CMS-04 | Phase 3 | Pending |
-| CMS-05 | Phase 4 | Pending |
-| CMS-06 | Phase 4 | Pending |
+| CMS-05 | Phase 4 | Complete |
+| CMS-06 | Phase 4 | Complete |
 | CMS-07 | Phase 3 | Pending |
 | EDIT-01 | Phase 3 | Pending |
 | EDIT-02 | Phase 3 | Pending |
