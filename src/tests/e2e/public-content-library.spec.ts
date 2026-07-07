@@ -195,12 +195,12 @@ async function seedPhase4ArticleDetailFixtures() {
     "",
     "| 阶段 | 说明 |",
     "| --- | --- |",
-    "| render | phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks |",
+    "| render | phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks-phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks |",
     "",
     "### 渲染边界",
     "",
     "```ts",
-    "const stablePipelineIdentifier = 'phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block';",
+    "const stablePipelineIdentifier = 'phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block-phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block';",
     "```",
     "",
     "<strong>raw-html-fixture</strong><script>window.__phase4_article_xss = true</script>",
@@ -523,8 +523,10 @@ test.describe("public content library foundation", () => {
       const response = await page.goto(`/notes/${slug}`);
 
       expect(response?.status()).toBe(404);
-      await expect(page.getByText(/404|This page could not be found/)).toBeVisible();
-      await expect(page.getByText(/第四阶段详情草稿|第四阶段详情归档|第四阶段详情未发布/)).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      await expect(
+        page.getByText(/第四阶段详情草稿|第四阶段详情归档|第四阶段详情未发布/),
+      ).toHaveCount(0);
       pageTexts.push(normalizePageText(await page.locator("body").innerText()));
     }
 

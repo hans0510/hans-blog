@@ -353,6 +353,17 @@ body::before {
   border-bottom: 0;
 }
 
+.lab-article-markdown {
+  margin-top: 0;
+}
+
+.lab-markdown-preview img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--lab-border-hairline);
+  border-radius: 8px;
+}
+
 @keyframes lab-scanline {
   0% {
     transform: translateY(-22%);
