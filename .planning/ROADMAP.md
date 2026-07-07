@@ -139,7 +139,7 @@ Plans:
   4. Article pages show related published articles and series previous/next navigation when applicable.
   5. Publishing, unpublishing, and editing update affected public pages, indexes, and taxonomy surfaces.
 
-**Plans:** 8 plans
+**Plans:** 11 plans
 
 Plans:
 
@@ -154,20 +154,32 @@ Plans:
 
 **Wave 3** *(blocked on 04-02 completion)*
 
-- [ ] 04-03-PLAN.md — Build the public notes list/detail routes with Markdown, code highlighting, TOC, reading time, and metadata.
+- [ ] 04-03-PLAN.md — Build the public notes list route, dense note cards, fallback visuals, and list empty states.
 
 **Wave 4** *(blocked on 04-03 completion)*
 
-- [ ] 04-04-PLAN.md — Build tag, category, archive, and series routes with published-only filtering.
+- [ ] 04-09-PLAN.md — Build the public article detail route with Markdown, code highlighting, TOC, reading time, and metadata.
 
-**Wave 5** *(blocked on 04-04 and 04-06 completion)*
+**Wave 5** *(blocked on 04-09 completion)*
+
+- [ ] 04-04-PLAN.md — Add organization browsing coverage and shared tag/category/archive/series display components.
+
+**Wave 6** *(blocked on 04-04 completion)*
+
+- [ ] 04-10-PLAN.md — Wire tag, category, archive, series index, and series detail routes with published-only filtering.
+
+**Wave 7** *(blocked on 04-10 and 04-06 completion as applicable)*
 
 - [ ] 04-05-PLAN.md — Wire previous/next series navigation into article detail pages.
 - [ ] 04-07-PLAN.md — Implement protected publish/unpublish/featured controls and public revalidation.
 
-**Wave 6** *(blocked on 04-05 and 04-07 completion)*
+**Wave 8** *(blocked on 04-05 and 04-07 completion)*
 
-- [ ] 04-08-PLAN.md — Add public search, related articles, homepage featured modules, and final visibility verification.
+- [ ] 04-08-PLAN.md — Add public search and homepage featured modules with published-only visibility checks.
+
+**Wave 9** *(blocked on 04-08 completion)*
+
+- [ ] 04-11-PLAN.md — Add related articles and final cross-surface public visibility verification.
 
 ### Phase 5: Interaction Polish and Verification
 
@@ -202,7 +214,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 1. Visual Foundation and Public Shell | 7/7 | Complete    | 2026-07-01 |
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
-| 4. Public Content Library | 0/8 | Not started | - |
+| 4. Public Content Library | 0/11 | Not started | - |
 | 5. Interaction Polish and Verification | 0/3 | Not started | - |
 
 ## Coverage
