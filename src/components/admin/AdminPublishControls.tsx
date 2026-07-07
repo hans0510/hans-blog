@@ -8,6 +8,7 @@ type PublishOperation = "publish" | "unpublish" | "feature" | "unfeature";
 
 type AdminPublishControlsProps = {
   postId: string;
+  title: string;
   status: string;
   featured: boolean;
   compact?: boolean;
@@ -41,6 +42,7 @@ function buttonClass(primary = false) {
 
 export function AdminPublishControls({
   postId,
+  title,
   status,
   featured,
   compact = false,
@@ -62,6 +64,20 @@ export function AdminPublishControls({
       status,
     });
   }, [featured, status]);
+
+  function confirmUnpublish() {
+    return window.confirm(
+      `取消发布文章：这会将「${title}」从公开笔记、搜索、标签、分类、归档、系列和相关文章中移除。`,
+    );
+  }
+
+  function handleVisibilityToggle() {
+    if (isPublished && !confirmUnpublish()) {
+      return;
+    }
+
+    void runMutation(isPublished ? "unpublish" : "publish");
+  }
 
   async function runMutation(operation: PublishOperation) {
     setError(null);
@@ -102,7 +118,7 @@ export function AdminPublishControls({
         type="button"
         className={buttonClass(!isPublished)}
         disabled={pendingOperation !== null}
-        onClick={() => runMutation(isPublished ? "unpublish" : "publish")}
+        onClick={handleVisibilityToggle}
       >
         {isPublished ? (
           <EyeOff aria-hidden="true" className="h-4 w-4" />

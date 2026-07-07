@@ -127,6 +127,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                 <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                   <AdminPublishControls
                     postId={post.id}
+                    title={post.title}
                     status={post.status}
                     featured={post.featured}
                     compact

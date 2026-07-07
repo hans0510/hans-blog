@@ -387,6 +387,7 @@ export function PostEditorShell({
           {savedPostId ? (
             <AdminPublishControls
               postId={savedPostId}
+              title={publicationState.title}
               status={publicationState.status}
               featured={publicationState.featured}
               onMutated={handlePublicationMutation}

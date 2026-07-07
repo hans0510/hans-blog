@@ -510,6 +510,44 @@ test.describe("admin authoring workflow", () => {
     });
   });
 
+  test("requires destructive confirmation before unpublishing from protected controls", async ({
+    page,
+  }) => {
+    const post = await seedPhase4AuthoringPost({
+      title: "第四阶段取消发布确认",
+      slug: "phase-4-authoring-unpublish-confirm",
+      status: "PUBLISHED",
+      publishedAt: new Date(),
+    });
+    await signInAdmin(page);
+
+    await page.goto(`/admin/posts/${post.id}`);
+    await expect(
+      page.getByRole("button", { name: "取消发布" }),
+    ).toBeVisible();
+
+    const dialogPromise = page
+      .waitForEvent("dialog", { timeout: 1000 })
+      .then(async (dialog) => {
+        const message = dialog.message();
+        await dialog.dismiss();
+
+        return message;
+      });
+    await page.getByRole("button", { name: "取消发布" }).click();
+
+    expect(await dialogPromise).toBe(
+      `取消发布文章：这会将「${post.title}」从公开笔记、搜索、标签、分类、归档、系列和相关文章中移除。`,
+    );
+
+    await expect(
+      page.getByRole("button", { name: "取消发布" }),
+    ).toBeVisible();
+    expect(await findPhase4AuthoringPostById(post.id)).toMatchObject({
+      status: "PUBLISHED",
+    });
+  });
+
   test("creates, edits, lists, and hard-deletes a draft", async ({ page }) => {
     await seedPhase3Post({
       title: "第三阶段较早草稿",

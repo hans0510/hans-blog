@@ -1028,7 +1028,12 @@ test.describe("public content library foundation", () => {
       const response = await page.goto(`/notes/${slug}`);
 
       expect(response?.status()).toBe(404);
-      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      await expect(
+        page.getByText("内容暂时无法加载。请刷新页面或稍后再试。"),
+      ).toBeVisible();
+      await expect(
+        page.locator("#main-content").getByRole("link", { name: "返回首页" }),
+      ).toHaveAttribute("href", "/");
       await expect(
         page.getByText(/第四阶段详情草稿|第四阶段详情归档|第四阶段详情未发布/),
       ).toHaveCount(0);
@@ -1282,10 +1287,22 @@ test.describe("public content library foundation", () => {
       const response = await page.goto(route);
 
       expect(response?.status()).toBe(404);
-      await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+      await expect(
+        page.getByText("内容暂时无法加载。请刷新页面或稍后再试。"),
+      ).toBeVisible();
+      await expect(
+        page.locator("#main-content").getByRole("link", { name: "返回首页" }),
+      ).toHaveAttribute("href", "/");
       await expect(page.getByText(privateDraftPost.title)).toHaveCount(0);
       await expect(page.getByText(privateDraftPost.excerpt)).toHaveCount(0);
     }
+  });
+
+  test("keeps article Markdown heading sizes on the approved typography scale", async () => {
+    const css = await readFile("src/app/globals.css", "utf8");
+
+    expect(css).not.toContain("font-size: 20px;");
+    expect(css).not.toContain("font-size: 18px;");
   });
 
   test("renders article series navigation with published previous and next neighbors only", async ({
