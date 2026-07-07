@@ -139,6 +139,10 @@ test.describe("public content library foundation", () => {
     await cleanupPhase4Fixtures();
   });
 
+  test.beforeEach(async () => {
+    await cleanupPhase4Fixtures();
+  });
+
   test.afterAll(async () => {
     await cleanupPhase4Fixtures();
     const prisma = await getPrisma();
