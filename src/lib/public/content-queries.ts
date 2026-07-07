@@ -9,10 +9,18 @@ export type PublicTaxonomy = {
   slug: string;
 };
 
+export type PublicTaxonomyDetail = PublicTaxonomy & {
+  description: string | null;
+};
+
 export type PublicSeries = {
   id: string;
   title: string;
   slug: string;
+};
+
+export type PublicSeriesDetail = PublicSeries & {
+  description: string | null;
 };
 
 export type PublicPostSummary = {
@@ -25,12 +33,36 @@ export type PublicPostSummary = {
   publishedAt: string;
   category: PublicTaxonomy | null;
   series: PublicSeries | null;
+  seriesOrder: number | null;
   tags: PublicTaxonomy[];
   readingTime: ReadTimeResults;
 };
 
 export type PublicPostDetail = PublicPostSummary & {
   bodyMarkdown: string;
+};
+
+export type PublicTaxonomyPosts = {
+  taxonomy: PublicTaxonomyDetail;
+  posts: PublicPostSummary[];
+};
+
+export type PublicArchiveMonthGroup = {
+  key: string;
+  label: string;
+  posts: PublicPostSummary[];
+};
+
+export type PublicArchiveYearGroup = {
+  year: number;
+  months: PublicArchiveMonthGroup[];
+};
+
+export type PublicSeriesIndexEntry = PublicSeriesDetail;
+
+export type PublicSeriesPosts = {
+  series: PublicSeriesDetail;
+  posts: PublicPostSummary[];
 };
 
 const publishedPostWhere = {
@@ -79,6 +111,7 @@ type PublicPostRecord = {
   publishedAt: Date | null;
   category: PublicTaxonomy | null;
   series: PublicSeries | null;
+  seriesOrder: number | null;
   tags: { tag: PublicTaxonomy }[];
 };
 
@@ -97,6 +130,7 @@ function mapPublicPostSummary(post: PublicPostRecord): PublicPostSummary {
     publishedAt: post.publishedAt.toISOString(),
     category: post.category,
     series: post.series,
+    seriesOrder: post.seriesOrder,
     tags: post.tags
       .map(({ tag }) => tag)
       .sort((left, right) => left.name.localeCompare(right.name)),
@@ -109,6 +143,65 @@ function mapPublicPostDetail(post: PublicPostRecord): PublicPostDetail {
     ...mapPublicPostSummary(post),
     bodyMarkdown: post.bodyMarkdown,
   };
+}
+
+function sortPublishedPostsByDate(posts: PublicPostSummary[]) {
+  return [...posts].sort(
+    (left, right) =>
+      new Date(right.publishedAt).getTime() -
+      new Date(left.publishedAt).getTime(),
+  );
+}
+
+function sortPublishedSeriesPosts(posts: PublicPostSummary[]) {
+  return [...posts].sort((left, right) => {
+    const leftOrder = left.seriesOrder ?? Number.POSITIVE_INFINITY;
+    const rightOrder = right.seriesOrder ?? Number.POSITIVE_INFINITY;
+
+    if (leftOrder !== rightOrder) {
+      return leftOrder - rightOrder;
+    }
+
+    return (
+      new Date(right.publishedAt).getTime() -
+      new Date(left.publishedAt).getTime()
+    );
+  });
+}
+
+function getUtcMonthLabel(value: string) {
+  return `${new Date(value).getUTCMonth() + 1}月`;
+}
+
+function groupPublishedPostsByArchiveMonth(
+  posts: PublicPostSummary[],
+): PublicArchiveYearGroup[] {
+  const years = new Map<number, Map<number, PublicPostSummary[]>>();
+
+  for (const post of sortPublishedPostsByDate(posts)) {
+    const publishedAt = new Date(post.publishedAt);
+    const year = publishedAt.getUTCFullYear();
+    const month = publishedAt.getUTCMonth();
+    const months = years.get(year) ?? new Map<number, PublicPostSummary[]>();
+    const monthPosts = months.get(month) ?? [];
+
+    monthPosts.push(post);
+    months.set(month, monthPosts);
+    years.set(year, months);
+  }
+
+  return [...years.entries()]
+    .sort(([leftYear], [rightYear]) => rightYear - leftYear)
+    .map<PublicArchiveYearGroup>(([year, months]) => ({
+      year,
+      months: [...months.entries()]
+        .sort(([leftMonth], [rightMonth]) => rightMonth - leftMonth)
+        .map(([month, monthPosts]) => ({
+          key: `${year}-${month}`,
+          label: getUtcMonthLabel(monthPosts[0].publishedAt),
+          posts: monthPosts,
+        })),
+    }));
 }
 
 export async function getPublishedPostList(): Promise<PublicPostSummary[]> {
@@ -133,4 +226,178 @@ export async function getPublishedPostBySlug(
   });
 
   return post ? mapPublicPostDetail(post) : null;
+}
+
+export async function getPublishedPostsByTag(
+  slug: string,
+): Promise<PublicTaxonomyPosts | null> {
+  const tag = await prisma.tag.findFirst({
+    where: {
+      slug,
+      posts: {
+        some: {
+          post: publishedPostWhere,
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      posts: {
+        where: {
+          post: publishedPostWhere,
+        },
+        select: {
+          post: {
+            include: publicPostInclude,
+          },
+        },
+      },
+    },
+  });
+
+  if (!tag) {
+    return null;
+  }
+
+  const posts = sortPublishedPostsByDate(
+    tag.posts.map(({ post }) => mapPublicPostSummary(post)),
+  );
+
+  if (posts.length === 0) {
+    return null;
+  }
+
+  return {
+    taxonomy: {
+      id: tag.id,
+      name: tag.name,
+      slug: tag.slug,
+      description: tag.description,
+    },
+    posts,
+  };
+}
+
+export async function getPublishedPostsByCategory(
+  slug: string,
+): Promise<PublicTaxonomyPosts | null> {
+  const category = await prisma.category.findFirst({
+    where: {
+      slug,
+      posts: {
+        some: publishedPostWhere,
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      posts: {
+        where: publishedPostWhere,
+        include: publicPostInclude,
+      },
+    },
+  });
+
+  if (!category) {
+    return null;
+  }
+
+  const posts = sortPublishedPostsByDate(
+    category.posts.map(mapPublicPostSummary),
+  );
+
+  if (posts.length === 0) {
+    return null;
+  }
+
+  return {
+    taxonomy: {
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+    },
+    posts,
+  };
+}
+
+export async function getPublishedArchiveGroups(): Promise<
+  PublicArchiveYearGroup[]
+> {
+  const posts = await prisma.post.findMany({
+    where: publishedPostWhere,
+    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+    include: publicPostInclude,
+  });
+
+  return groupPublishedPostsByArchiveMonth(posts.map(mapPublicPostSummary));
+}
+
+export async function getPublishedSeriesIndex(): Promise<
+  PublicSeriesIndexEntry[]
+> {
+  return prisma.series.findMany({
+    where: {
+      posts: {
+        some: publishedPostWhere,
+      },
+    },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      description: true,
+    },
+    orderBy: {
+      title: "asc",
+    },
+  });
+}
+
+export async function getPublishedSeriesBySlug(
+  slug: string,
+): Promise<PublicSeriesPosts | null> {
+  const series = await prisma.series.findFirst({
+    where: {
+      slug,
+      posts: {
+        some: publishedPostWhere,
+      },
+    },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      description: true,
+      posts: {
+        where: publishedPostWhere,
+        include: publicPostInclude,
+      },
+    },
+  });
+
+  if (!series) {
+    return null;
+  }
+
+  const posts = sortPublishedSeriesPosts(series.posts.map(mapPublicPostSummary));
+
+  if (posts.length === 0) {
+    return null;
+  }
+
+  return {
+    series: {
+      id: series.id,
+      title: series.title,
+      slug: series.slug,
+      description: series.description,
+    },
+    posts,
+  };
 }
