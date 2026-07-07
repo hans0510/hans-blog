@@ -530,6 +530,100 @@ async function seedPhase4SeriesNavigationFixtures() {
   return { draftPost, firstPost, lastPost, middlePost, series };
 }
 
+async function seedPhase4SearchHomepageFixtures() {
+  const prisma = await getPrisma();
+  const category = await prisma.category.create({
+    data: {
+      name: "第四阶段检索分类",
+      slug: `${phase4Prefix}search-category`,
+      description: "用于验证公开搜索分类匹配。",
+    },
+  });
+  const tag = await prisma.tag.create({
+    data: {
+      name: "第四阶段检索标签",
+      slug: `${phase4Prefix}search-tag`,
+      description: "用于验证公开搜索标签匹配。",
+    },
+  });
+  const series = await prisma.series.create({
+    data: {
+      title: "第四阶段检索系列",
+      slug: `${phase4Prefix}search-series`,
+      description: "用于验证首页公开统计。",
+    },
+  });
+  const searchableBody = [
+    "## 数据库侧检索",
+    "",
+    "检索唯一词只应该命中已经发布的公开笔记。",
+  ].join("\n");
+  const createPost = (data: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    status: PublicationStatus;
+    publishedAt?: Date | null;
+    featured?: boolean;
+    bodyMarkdown?: string;
+  }) =>
+    prisma.post.create({
+      data: {
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt,
+        bodyMarkdown: data.bodyMarkdown ?? searchableBody,
+        status: data.status,
+        publishedAt: data.publishedAt,
+        featured: data.featured ?? false,
+        categoryId: category.id,
+        seriesId: series.id,
+        seriesOrder:
+          data.featured && data.status === PublicationStatus.PUBLISHED
+            ? 1
+            : null,
+        tags: {
+          create: [
+            {
+              tag: {
+                connect: {
+                  id: tag.id,
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+
+  const featuredPost = await createPost({
+    title: "第四阶段精选检索笔记",
+    slug: `${phase4Prefix}search-featured`,
+    excerpt: "检索唯一词会出现在公开结果摘要中。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-07T07:00:00.000Z"),
+    featured: true,
+  });
+  const normalPost = await createPost({
+    title: "第四阶段普通公开笔记",
+    slug: `${phase4Prefix}search-normal`,
+    excerpt: "这篇公开笔记用于验证真实首页统计。",
+    status: PublicationStatus.PUBLISHED,
+    publishedAt: new Date("2026-07-06T07:00:00.000Z"),
+  });
+  const draftPost = await createPost({
+    title: "第四阶段检索草稿不应公开",
+    slug: `${phase4Prefix}search-draft`,
+    excerpt: "检索唯一词即使命中草稿也不能出现在公开搜索或首页精选。",
+    status: PublicationStatus.DRAFT,
+    publishedAt: null,
+    featured: true,
+    bodyMarkdown: `${searchableBody}\n\n检索唯一词草稿正文。`,
+  });
+
+  return { category, draftPost, featuredPost, normalPost, series, tag };
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const hasHorizontalOverflow = await page.evaluate(
     () =>
@@ -1136,6 +1230,107 @@ test.describe("public content library foundation", () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test("renders /search with contextual published results and no draft leakage", async ({
+    page,
+  }) => {
+    const { category, draftPost, featuredPost, tag } =
+      await seedPhase4SearchHomepageFixtures();
+
+    await page.goto("/search?q=检索唯一词");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "搜索" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("搜索公开笔记")).toHaveValue("检索唯一词");
+    await expect(
+      page.getByRole("button", { name: "搜索" }),
+    ).toBeVisible();
+
+    const results = page.getByTestId("search-results");
+    await expect(results).toBeVisible();
+    const row = page.getByTestId(`search-result-${featuredPost.slug}`);
+    await expect(
+      row.getByRole("link", { name: featuredPost.title }),
+    ).toHaveAttribute("href", `/notes/${featuredPost.slug}`);
+    await expect(row).toContainText(featuredPost.excerpt);
+    await expect(row).toContainText("2026/07/07");
+    await expect(row).toContainText(category.name);
+    await expect(row).toContainText(tag.name);
+    await expect(row).toContainText(/预计阅读\s+1\s+分钟/);
+
+    await expect(page.getByText(draftPost.title)).toHaveCount(0);
+    await expect(page.getByText(draftPost.excerpt)).toHaveCount(0);
+    await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+    await expect(page.getByText(/后台|管理|草稿|发布流程/)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("renders Chinese no-query and no-result search states without admin instructions", async ({
+    page,
+  }) => {
+    await seedPhase4SearchHomepageFixtures();
+
+    await page.goto("/search");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "搜索" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("输入关键词后，公开笔记中的相关结果会显示在这里。"),
+    ).toBeVisible();
+    await expect(page.getByTestId("search-results")).toHaveCount(0);
+    await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+    await expect(page.getByText(/后台|管理|草稿|发布流程/)).toHaveCount(0);
+
+    await page.goto("/search?q=没有命中的关键词");
+    await expect(
+      page.getByText("没有找到匹配的公开笔记。换一个关键词再试。"),
+    ).toBeVisible();
+    await expect(page.getByTestId("search-results")).toHaveCount(0);
+    await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+    await expect(page.getByText(/后台|管理|草稿|发布流程/)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("renders homepage featured posts from explicit flags and real public statistics", async ({
+    page,
+  }) => {
+    const { category, draftPost, featuredPost, normalPost, series, tag } =
+      await seedPhase4SearchHomepageFixtures();
+
+    await page.goto("/");
+
+    const featuredModule = page.getByTestId("featured-notes-module");
+    await expect(
+      featuredModule.getByRole("heading", { name: "精选笔记" }),
+    ).toBeVisible();
+    await expect(
+      featuredModule.getByRole("link", { name: featuredPost.title }),
+    ).toHaveAttribute("href", `/notes/${featuredPost.slug}`);
+    await expect(featuredModule).toContainText(featuredPost.excerpt);
+    await expect(featuredModule).toContainText(category.name);
+    await expect(featuredModule).toContainText(tag.name);
+    await expect(featuredModule).toContainText(/预计阅读\s+1\s+分钟/);
+    await expect(featuredModule.getByText(normalPost.title)).toHaveCount(0);
+    await expect(featuredModule.getByText(draftPost.title)).toHaveCount(0);
+
+    const stats = page.getByTestId("homepage-public-stats");
+    await expect(stats).toContainText("公开笔记");
+    await expect(stats).toContainText("2");
+    await expect(stats).toContainText("精选笔记");
+    await expect(stats).toContainText("1");
+    await expect(stats).toContainText("分类");
+    await expect(stats).toContainText(category.name);
+    await expect(stats).toContainText("标签");
+    await expect(stats).toContainText(tag.name);
+    await expect(stats).toContainText("系列");
+    await expect(stats).toContainText(series.title);
+
+    await expect(page.getByText(/内容系统待接入|系列模型待接入|归档数据待接入/)).toHaveCount(0);
+    await expect(page.locator('main a[href^="/admin"]')).toHaveCount(0);
+    await expect(page.getByText(/后台|管理|草稿|发布流程/)).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("defines organization display components with Chinese public copy", async () => {
     const [
       taxonomySource,
@@ -1143,6 +1338,9 @@ test.describe("public content library foundation", () => {
       seriesIndexSource,
       seriesDetailSource,
       seriesNavigationSource,
+      searchFormSource,
+      searchResultsSource,
+      featuredModuleSource,
       emptyStateSource,
     ] = await Promise.all([
       readPublicContentComponentSource("TaxonomyPageHeader"),
@@ -1150,6 +1348,9 @@ test.describe("public content library foundation", () => {
       readPublicContentComponentSource("SeriesIndex"),
       readPublicContentComponentSource("SeriesDetailList"),
       readPublicContentComponentSource("SeriesNavigation"),
+      readPublicContentComponentSource("SearchForm"),
+      readPublicContentComponentSource("SearchResults"),
+      readPublicContentComponentSource("FeaturedNotesModule"),
       readPublicContentComponentSource("PublicEmptyState"),
     ]);
 
@@ -1183,6 +1384,21 @@ test.describe("public content library foundation", () => {
     expect(seriesNavigationSource).toContain("下一篇");
     expect(seriesNavigationSource).toContain("return null");
     expect(seriesNavigationSource).not.toMatch(/后台|草稿|发布流程|admin/);
+
+    expect(searchFormSource).toContain("搜索公开笔记");
+    expect(searchFormSource).toContain("搜索标题、正文、标签或分类");
+    expect(searchFormSource).toContain('method="get"');
+    expect(searchFormSource).not.toMatch(/Fuse|client index|后台|草稿|发布流程|admin/);
+
+    expect(searchResultsSource).toContain('data-testid="search-results"');
+    expect(searchResultsSource).toContain("输入关键词后，公开笔记中的相关结果会显示在这里。");
+    expect(searchResultsSource).toContain("没有找到匹配的公开笔记。换一个关键词再试。");
+    expect(searchResultsSource).not.toMatch(/Fuse|client index|后台|草稿|发布流程|admin/);
+
+    expect(featuredModuleSource).toContain('data-testid="featured-notes-module"');
+    expect(featuredModuleSource).toContain('data-testid="homepage-public-stats"');
+    expect(featuredModuleSource).toContain("精选笔记");
+    expect(featuredModuleSource).not.toMatch(/内容系统待接入|系列模型待接入|归档数据待接入|后台|草稿|发布流程|admin/);
 
     expect(emptyStateSource).not.toMatch(/\/admin|后台|草稿|发布流程/);
   });
