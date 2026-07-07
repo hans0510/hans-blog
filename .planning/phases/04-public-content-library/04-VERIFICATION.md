@@ -86,7 +86,7 @@ review_warnings:
 | --- | --- | --- | --- |
 | Relevant public tests exist | `npx playwright test --list src/tests/e2e/public-content-library.spec.ts --project=desktop` | 24 Phase 04 public tests listed, including published-only boundary, detail 404, organization routes, search, homepage, related, freshness. | PASS |
 | Relevant admin publication tests exist | `npx playwright test --list src/tests/e2e/admin-mutations.spec.ts src/tests/e2e/admin-authoring.spec.ts --project=desktop` | 26 admin tests listed, including publish/unpublish, edit published, feature controls, revalidation wiring, guard-first boundary. | PASS |
-| Full automated matrix | Orchestrator evidence after implementation: `npm run build`, `npm test`, schema/codebase drift gates, UI safety gate, and Playwright desktop/mobile/min-mobile/reduced-motion. | Final Playwright result: 349 passed, 23 skipped. | PASS |
+| Full automated matrix | Orchestrator evidence after implementation: `npm run build`, `npm test`, schema/codebase drift gates, UI safety gate, and Playwright desktop/mobile/min-mobile/reduced-motion. | Initial final Playwright result: 349 passed, 23 skipped. Post-UI-remediation full matrix: 357 passed, 23 skipped. | PASS |
 
 ### Probe Execution
 
@@ -134,6 +134,15 @@ None. The only human checkpoint was the 04-01 Shiki package approval before depe
 ### Gaps Summary
 
 No blocking gaps found. Phase 04 delivers the public content library end to end: published-only public surfaces, safe Markdown rendering, organization routes, search, related/series navigation, featured homepage content, and admin-driven publication freshness.
+
+### Post-Verification Addendum
+
+After UI review, three small polish fixes were added: public error/404 recovery copy, destructive unpublish confirmation, and Markdown heading scale normalization. Follow-up verification passed:
+
+- `npm run build`
+- `npm test`
+- `npx playwright test src/tests/e2e/public-content-library.spec.ts src/tests/e2e/admin-authoring.spec.ts --project=desktop --project=mobile --project=min-mobile --project=reduced-motion` — 152 passed
+- `timeout 900 npx playwright test --project=desktop --project=mobile --project=min-mobile --project=reduced-motion` — 357 passed, 23 skipped
 
 ---
 

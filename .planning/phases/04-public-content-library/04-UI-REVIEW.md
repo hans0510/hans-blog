@@ -88,6 +88,7 @@
 - `npm run build`: passed after the UI fixes.
 - `npm test`: passed after the UI fixes.
 - `npx playwright test src/tests/e2e/public-content-library.spec.ts src/tests/e2e/admin-authoring.spec.ts --project=desktop --project=mobile --project=min-mobile --project=reduced-motion`: 152 passed after the UI fixes.
+- Final full matrix after the UI fixes: `timeout 900 npx playwright test --project=desktop --project=mobile --project=min-mobile --project=reduced-motion`: 357 passed, 23 skipped.
 - Earlier full matrix before these UI fixes: 349 passed, 23 skipped.
 - Phase verifier status before UI fixes: 45/45 must-haves verified.
 - Security status: 26/26 threats closed, 0 blocking open threats.
