@@ -226,7 +226,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     for (const route of contentRoutes) {
       await page.goto(route.path);
 
-      await expect(page.locator("header")).toBeVisible();
+      await expect(page.getByRole("banner")).toBeVisible();
       await expect(page.locator("footer")).toBeVisible();
       await expect(
         page.getByRole("heading", { level: 1, name: route.heading }),
