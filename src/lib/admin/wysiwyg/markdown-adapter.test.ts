@@ -19,10 +19,17 @@ describe("markdown adapter", () => {
       "",
       "段落里有 `inline`。",
       "",
+      "**加粗** 和 *斜体*，还有 [链接](https://example.com)。",
+      "",
       "> 引用块",
       "",
       "- 列表项一",
       "- 列表项二",
+      "",
+      "1. 第一步",
+      "2. 第二步",
+      "",
+      "![架构图](/images/arch.png)",
       "",
       "```ts",
       "const answer = 42;",
@@ -37,10 +44,17 @@ describe("markdown adapter", () => {
       "",
       "段落里有 `inline`。",
       "",
+      "**加粗** 和 *斜体*，还有 [链接](https://example.com)。",
+      "",
       "> 引用块",
       "",
       "- 列表项一",
       "- 列表项二",
+      "",
+      "1. 第一步",
+      "2. 第二步",
+      "",
+      "![架构图](/images/arch.png)",
       "",
       "```ts",
       "const answer = 42;",
@@ -61,6 +75,7 @@ describe("markdown adapter", () => {
         "heading",
         "blockquote",
         "bulletList",
+        "orderedList",
         "codeBlock",
         "table",
       ]),
@@ -78,5 +93,66 @@ describe("markdown adapter", () => {
       attrs: expect.objectContaining({ language: "ts" }),
     });
     expect(normalizeMarkdownRoundTrip(serialized)).toBe(canonicalMarkdown);
+  });
+
+  it("normalizes confirmed table padding and separator widths", () => {
+    const markdown = [
+      "| 左   | 右   | 中   | 普通   |",
+      "| :----- | ----: | :-----: | ----- |",
+      "| a  b   | c   | d   | e   |",
+    ].join("\n");
+
+    expect(normalizeMarkdownRoundTrip(markdown)).toBe(
+      [
+        "| 左 | 右 | 中 | 普通 |",
+        "| :--- | ---: | :---: | --- |",
+        "| a  b | c | d | e |",
+      ].join("\n"),
+    );
+  });
+
+  it("normalizes confirmed one-column tables", () => {
+    const markdown = ["| a   |", "| ----- |", "| b   |"].join("\n");
+
+    expect(normalizeMarkdownRoundTrip(markdown)).toBe(
+      ["| a |", "| --- |", "| b |"].join("\n"),
+    );
+  });
+
+  it("preserves escaped pipes inside confirmed table cells", () => {
+    const markdown = ["| 列 | 值 |", "| ----- | --- |", "| a \\| b | c |"].join(
+      "\n",
+    );
+
+    expect(normalizeMarkdownRoundTrip(markdown)).toBe(
+      ["| 列 | 值 |", "| --- | --- |", "| a \\| b | c |"].join("\n"),
+    );
+  });
+
+  it("does not normalize standalone pipe-delimited paragraphs", () => {
+    expect(normalizeMarkdownRoundTrip("|x|")).toBe("|x|");
+  });
+
+  it("normalizes confirmed tables without outer pipes", () => {
+    expect(normalizeMarkdownRoundTrip("a | b\n--- | ---\n1 | 2")).toBe(
+      ["| a | b |", "| --- | --- |", "| 1 | 2 |"].join("\n"),
+    );
+  });
+
+  it("does not normalize table-looking lines inside fenced code blocks", () => {
+    const markdown = [
+      "```",
+      "```js",
+      "| a   | b   |",
+      "| ----- | --- |",
+      "| 1   | 2   |",
+      "```",
+    ].join("\n");
+
+    expect(normalizeMarkdownRoundTrip(markdown)).toBe(markdown);
+  });
+
+  it("normalizes repeated blank lines to the editor canonical form", () => {
+    expect(normalizeMarkdownRoundTrip("a\n\n\nb")).toBe("a\n\nb");
   });
 });

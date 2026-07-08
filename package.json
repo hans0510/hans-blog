@@ -20,6 +20,7 @@
     "@node-rs/argon2": "2.0.2",
     "@prisma/adapter-pg": "7.8.0",
     "@prisma/client": "7.8.0",
+    "@tiptap/core": "3.27.3",
     "@tiptap/extension-image": "3.27.3",
     "@tiptap/extension-link": "3.27.3",
     "@tiptap/extension-placeholder": "3.27.3",
