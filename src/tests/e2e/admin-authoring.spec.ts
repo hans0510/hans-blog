@@ -783,6 +783,20 @@ test.describe("admin authoring workflow", () => {
     await expect(page.getByText("草稿已保存")).toHaveCount(0);
   });
 
+  test("renders the WYSIWYG canvas without the legacy Markdown preview", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await expect(
+      page.getByRole("region", { name: "正文画布" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "预览" })).toHaveCount(0);
+    await expect(page.getByLabel("正文预览")).toHaveCount(0);
+    await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
+  });
+
   test("gives the Markdown source and preview comfortable desktop width", async ({
     page,
   }) => {
