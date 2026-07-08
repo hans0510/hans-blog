@@ -1,24 +1,24 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, Save, SquarePen } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 
 import { AdminPublishControls } from "@/components/admin/AdminPublishControls";
-import { MarkdownEditorClient } from "@/components/admin/MarkdownEditorClient";
 import { SeriesOrderInput } from "@/components/admin/SeriesOrderInput";
 import {
   TaxonomyPicker,
   type TaxonomyPickerOption,
 } from "@/components/admin/TaxonomyPicker";
+import { UnsupportedEditorContentNotice } from "@/components/admin/UnsupportedEditorContentNotice";
 import { AdminWysiwygEditorClient } from "@/components/admin/wysiwyg/AdminWysiwygEditorClient";
-import { MarkdownPreview } from "@/components/markdown/MarkdownPreview";
 import type {
   AdminPostEditorPost,
   AdminSeriesOption,
   AdminTaxonomyOption,
 } from "@/lib/admin/post-queries";
+import { scanMarkdownCompatibility } from "@/lib/admin/wysiwyg/compatibility";
 
 type PostEditorShellProps = {
   mode: "create" | "edit";
@@ -230,11 +230,16 @@ export function PostEditorShell({
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(mode === "edit");
   const [errors, setErrors] = useState<DraftFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
   const hasSeries = Boolean(form.seriesId || form.newSeriesName.trim());
   const categoryOptions = taxonomyOptions(categories);
   const tagOptions = taxonomyOptions(tags);
   const seriesPickerOptions = seriesOptions(series);
+  const compatibility = useMemo(
+    () =>
+      scanMarkdownCompatibility(mode === "edit" ? post?.bodyMarkdown ?? "" : ""),
+    [mode, post?.bodyMarkdown],
+  );
+  const showVisualEditor = mode === "create" || compatibility.compatible;
 
   function updateForm(patch: Partial<DraftFormState>) {
     setForm((current) => ({
@@ -252,6 +257,14 @@ export function PostEditorShell({
   }
 
   async function saveDraft() {
+    if (!showVisualEditor) {
+      setStatus(null);
+      setErrors({
+        form: "当前正文无法进入可视化编辑，不能保存。",
+      });
+      return;
+    }
+
     const nextForm = {
       ...form,
       slug: form.slug.trim().toLowerCase(),
@@ -397,7 +410,7 @@ export function PostEditorShell({
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text disabled:cursor-not-allowed disabled:opacity-70"
-            disabled={isPending}
+            disabled={isPending || !showVisualEditor}
             onClick={saveDraft}
           >
             <Save aria-hidden="true" className="h-4 w-4" />
@@ -451,67 +464,14 @@ export function PostEditorShell({
             />
           </div>
 
-          {mode === "create" ? (
+          {showVisualEditor ? (
             <AdminWysiwygEditorClient
               value={form.bodyMarkdown}
               error={errors.bodyMarkdown}
               onMarkdownChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
             />
           ) : (
-            <>
-              <div className="flex rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-1 lg:hidden">
-                <button
-                  type="button"
-                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
-                    activeTab === "edit"
-                      ? "bg-lab-surface-strong text-lab-accent"
-                      : "text-lab-text-muted"
-                  }`}
-                  onClick={() => setActiveTab("edit")}
-                >
-                  <SquarePen aria-hidden="true" className="h-4 w-4" />
-                  编辑
-                </button>
-                <button
-                  type="button"
-                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
-                    activeTab === "preview"
-                      ? "bg-lab-surface-strong text-lab-accent"
-                      : "text-lab-text-muted"
-                  }`}
-                  onClick={() => setActiveTab("preview")}
-                >
-                  <Eye aria-hidden="true" className="h-4 w-4" />
-                  预览
-                </button>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-2">
-                <div
-                  className={`min-w-0 ${activeTab === "edit" ? "block" : "hidden lg:block"}`}
-                >
-                  <MarkdownEditorClient
-                    id="post-body-markdown"
-                    label="正文"
-                    value={form.bodyMarkdown}
-                    error={errors.bodyMarkdown}
-                    onChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
-                  />
-                </div>
-
-                <section
-                  aria-label="正文预览"
-                  className={`min-h-[520px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
-                    activeTab === "preview" ? "block" : "hidden lg:block"
-                  }`}
-                >
-                  <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
-                    预览
-                  </p>
-                  <MarkdownPreview markdown={form.bodyMarkdown} />
-                </section>
-              </div>
-            </>
+            <UnsupportedEditorContentNotice issues={compatibility.issues} />
           )}
         </section>
 

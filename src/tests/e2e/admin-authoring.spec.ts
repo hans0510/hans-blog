@@ -148,6 +148,13 @@ function slugifyFixtureName(value: string) {
   return fallback ? `u-${fallback}` : "";
 }
 
+function normalizeMarkdownForAssertion(markdown: string) {
+  return markdown
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 async function seedPhase3Post({
   title,
   slug,
@@ -376,24 +383,6 @@ async function expectDraftEditorToContain(page: Page, text: string) {
   await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
     new RegExp(text),
   );
-}
-
-async function showPreviewPane(page: Page) {
-  const viewport = page.viewportSize();
-
-  if (viewport && viewport.width < 1024) {
-    await page.getByRole("button", { name: "预览" }).click();
-  }
-}
-
-async function assertNoHorizontalOverflow(page: Page) {
-  const hasHorizontalOverflow = await page.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth,
-  );
-
-  expect(hasHorizontalOverflow).toBe(false);
 }
 
 function collectSourceFiles(directory: string): string[] {
@@ -638,9 +627,11 @@ test.describe("admin authoring workflow", () => {
     );
     expect(editedPost).toMatchObject({
       title: "第三阶段草稿冒烟已编辑",
-      bodyMarkdown: "# 草稿冒烟已编辑\n\n已编辑的写作正文。",
       status: "DRAFT",
     });
+    expect(normalizeMarkdownForAssertion(editedPost?.bodyMarkdown ?? "")).toBe(
+      "# 草稿冒烟已编辑\n\n已编辑的写作正文。",
+    );
 
     await page.goto("/admin/posts");
     await page
@@ -700,65 +691,33 @@ test.describe("admin authoring workflow", () => {
     ).toBeVisible();
   });
 
-  test("renders safe Markdown preview without raw HTML execution or page overflow", async ({
+  test("blocks editing incompatible legacy markdown", async ({
     page,
   }) => {
-    const post = await seedPhase3Post({
-      title: "第三阶段预览样例",
-      slug: "phase-3-preview-sample",
+    const blockedPost = await seedPhase3Post({
+      title: "第三阶段不兼容正文",
+      slug: "phase-3-incompatible-body",
       bodyMarkdown: [
-        "# 第三阶段预览样例",
+        "# 不兼容正文",
         "",
-        "[safe link](https://example.com/docs)",
-        "",
-        "- unordered item",
-        "- another unordered item",
-        "",
-        "1. ordered item",
-        "2. another ordered item",
-        "",
-        "| Key | Value |",
-        "| --- | --- |",
-        "| phase | 03-02-preview-overflow-proof-with-a-long-table-cell |",
-        "",
-        "`inlineCode`",
-        "",
-        "```ts",
-        'const veryLongPhase3Identifier = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz";',
-        "```",
-        "",
-        '<script>window.__phase3_xss = true</script><strong>raw-html-fixture</strong>',
+        "<div>legacy html</div>",
       ].join("\n"),
     });
     await signInAdmin(page);
-    await page.goto(`/admin/posts/${post.id}`);
-    await showPreviewPane(page);
+    await page.goto(`/admin/posts/${blockedPost.id}`);
 
-    const preview = page.getByLabel("正文预览");
     await expect(
-      preview.getByRole("heading", { name: "第三阶段预览样例" }),
+      page.getByRole("region", { name: "正文无法进入可视化编辑" }),
     ).toBeVisible();
+    await expect(page.getByText("包含 raw HTML。")).toBeVisible();
+    await expect(page.getByRole("button", { name: "保存草稿" })).toBeDisabled();
     await expect(
-      preview.getByRole("link", { name: "safe link" }),
-    ).toHaveAttribute("href", "https://example.com/docs");
-    await expect(preview.getByText("unordered item", { exact: true })).toBeVisible();
-    await expect(preview.getByText("ordered item", { exact: true })).toBeVisible();
-    await expect(preview.locator("table")).toBeVisible();
-    await expect(preview.locator("code").filter({ hasText: "inlineCode" })).toBeVisible();
-    await expect(
-      preview.locator("pre code").filter({
-        hasText: "veryLongPhase3Identifier",
-      }),
-    ).toBeVisible();
-    await expect(preview.locator("script")).toHaveCount(0);
-    await expect(preview.locator("strong").filter({ hasText: "raw-html-fixture" })).toHaveCount(0);
-    await expect(
-      page.evaluate(() => Reflect.get(window, "__phase3_xss")),
-    ).resolves.toBeUndefined();
-    await assertNoHorizontalOverflow(page);
+      page.getByRole("region", { name: "正文画布" }),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
   });
 
-  test("keeps the UIW Markdown editor import isolated to the admin editor client", () => {
+  test("does not import the legacy UIW Markdown editor in source", () => {
     const sourceFiles = collectSourceFiles("src").filter(
       (file) => !file.replaceAll("\\", "/").startsWith("src/tests/"),
     );
@@ -768,9 +727,7 @@ test.describe("admin authoring workflow", () => {
       )
       .map((file) => file.replaceAll("\\", "/"));
 
-    expect(editorImportFiles).toEqual([
-      "src/components/admin/MarkdownEditorClient.tsx",
-    ]);
+    expect(editorImportFiles).toEqual([]);
 
     const publicReachableFiles = [
       ...collectSourceFiles("src/app/(public)"),
@@ -786,29 +743,55 @@ test.describe("admin authoring workflow", () => {
     }
   });
 
-  test("uses the admin Markdown editor and updates preview before saving on edit pages", async ({
+  test("reopens compatible posts in the WYSIWYG editor and saves Markdown", async ({
     page,
   }) => {
     const post = await seedPhase3Post({
-      title: "第三阶段实时编辑器",
-      slug: "phase-3-live-editor",
+      title: "第三阶段可视化编辑器",
+      slug: "phase-3-visual-editor",
     });
     await signInAdmin(page);
     await page.goto(`/admin/posts/${post.id}`);
 
-    await expect(page.getByTestId("markdown-editor-client")).toBeVisible();
-    await page.getByLabel("标题", { exact: true }).fill("第三阶段实时编辑器");
-    await page
-      .getByRole("textbox", { name: "正文" })
-      .fill("# 实时预览检查\n\n保存前已经更新。");
-    await showPreviewPane(page);
-
-    const preview = page.getByLabel("正文预览");
     await expect(
-      preview.getByRole("heading", { name: "实时预览检查" }),
+      page.getByRole("region", { name: "正文画布" }),
     ).toBeVisible();
-    await expect(preview.getByText("保存前已经更新。")).toBeVisible();
-    await expect(page.getByText("草稿已保存")).toHaveCount(0);
+    await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
+    await fillDraftEditor(page, {
+      title: "第三阶段可视化编辑器",
+      slug: "phase-3-visual-editor",
+      bodyMarkdown: "# 可视化编辑检查\n\n保存后仍是 Markdown。",
+    });
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const editedPost = await findPhase3PostById(post.id);
+
+    expect(editedPost?.bodyMarkdown).toContain("保存后仍是 Markdown。");
+  });
+
+  test("persists markdown after visual code-block editing", async ({ page }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await page.getByLabel("标题", { exact: true }).fill("第三阶段可视化公开回归");
+    await page.getByLabel("URL 路径").fill("phase-3-visual-public-regression");
+    await page.getByRole("button", { name: "插入代码块" }).click();
+    await page.getByRole("button", { name: "编辑代码块" }).click();
+    await page.locator(".lab-code-node code").click();
+    await page.keyboard.type("const publicCheck = true;");
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const createdPost = await findPhase3PostBySlug(
+      "phase-3-visual-public-regression",
+    );
+
+    expect(createdPost?.bodyMarkdown).toContain("```");
+    await expect(
+      page.getByRole("region", { name: "正文画布" }),
+    ).toBeVisible();
+    expect(createdPost?.bodyMarkdown).toContain("const publicCheck = true;");
   });
 
   test("renders the WYSIWYG canvas without the legacy Markdown preview", async ({
