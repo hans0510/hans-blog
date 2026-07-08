@@ -338,7 +338,7 @@ async function fillDraftEditor(
     bodyMarkdown: string;
   },
 ) {
-  await page.getByLabel("标题").fill(title);
+  await page.getByLabel("标题", { exact: true }).fill(title);
 
   if (slug) {
     await page.getByLabel("URL 路径").fill(slug);
@@ -352,7 +352,30 @@ async function fillDraftEditor(
     await page.getByLabel("封面图 URL").fill(coverImage);
   }
 
+  const wysiwygCanvas = page.locator(".lab-wysiwyg-canvas .ProseMirror");
+
+  if ((await wysiwygCanvas.count()) > 0 && (await wysiwygCanvas.isVisible())) {
+    await wysiwygCanvas.click();
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(bodyMarkdown);
+    return;
+  }
+
   await page.getByRole("textbox", { name: "正文" }).fill(bodyMarkdown);
+}
+
+async function expectDraftEditorToContain(page: Page, text: string) {
+  const wysiwygCanvas = page.locator(".lab-wysiwyg-canvas .ProseMirror");
+
+  if ((await wysiwygCanvas.count()) > 0 && (await wysiwygCanvas.isVisible())) {
+    await expect(wysiwygCanvas).toContainText(text);
+    return;
+  }
+
+  await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
+    new RegExp(text),
+  );
 }
 
 async function showPreviewPane(page: Page) {
@@ -680,10 +703,9 @@ test.describe("admin authoring workflow", () => {
   test("renders safe Markdown preview without raw HTML execution or page overflow", async ({
     page,
   }) => {
-    await signInAdmin(page);
-    await page.goto("/admin/posts/new");
-    await fillDraftEditor(page, {
+    const post = await seedPhase3Post({
       title: "第三阶段预览样例",
+      slug: "phase-3-preview-sample",
       bodyMarkdown: [
         "# 第三阶段预览样例",
         "",
@@ -708,6 +730,8 @@ test.describe("admin authoring workflow", () => {
         '<script>window.__phase3_xss = true</script><strong>raw-html-fixture</strong>',
       ].join("\n"),
     });
+    await signInAdmin(page);
+    await page.goto(`/admin/posts/${post.id}`);
     await showPreviewPane(page);
 
     const preview = page.getByLabel("正文预览");
@@ -762,14 +786,18 @@ test.describe("admin authoring workflow", () => {
     }
   });
 
-  test("uses the admin Markdown editor and updates preview before saving", async ({
+  test("uses the admin Markdown editor and updates preview before saving on edit pages", async ({
     page,
   }) => {
+    const post = await seedPhase3Post({
+      title: "第三阶段实时编辑器",
+      slug: "phase-3-live-editor",
+    });
     await signInAdmin(page);
-    await page.goto("/admin/posts/new");
+    await page.goto(`/admin/posts/${post.id}`);
 
     await expect(page.getByTestId("markdown-editor-client")).toBeVisible();
-    await page.getByLabel("标题").fill("第三阶段实时编辑器");
+    await page.getByLabel("标题", { exact: true }).fill("第三阶段实时编辑器");
     await page
       .getByRole("textbox", { name: "正文" })
       .fill("# 实时预览检查\n\n保存前已经更新。");
@@ -792,29 +820,44 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByRole("region", { name: "正文画布" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入标题" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入引用" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入列表" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入代码块" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入表格" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "插入图片" }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "预览" })).toHaveCount(0);
     await expect(page.getByLabel("正文预览")).toHaveCount(0);
     await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
   });
 
-  test("gives the Markdown source and preview comfortable desktop width", async ({
+  test("gives the WYSIWYG canvas comfortable desktop width", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInAdmin(page);
     await page.goto("/admin/posts/new");
 
-    const editorPane = page.getByTestId("markdown-editor-client");
-    const previewPane = page.getByLabel("正文预览");
+    const canvas = page.locator(".lab-wysiwyg-canvas .ProseMirror");
 
-    await expect(editorPane).toBeVisible();
-    await expect(previewPane).toBeVisible();
+    await expect(canvas).toBeVisible();
+    await expect(page.getByLabel("正文预览")).toHaveCount(0);
 
-    const editorBox = await editorPane.boundingBox();
-    const previewBox = await previewPane.boundingBox();
+    const canvasBox = await canvas.boundingBox();
 
-    expect(editorBox?.width ?? 0).toBeGreaterThanOrEqual(560);
-    expect(previewBox?.width ?? 0).toBeGreaterThanOrEqual(560);
+    expect(canvasBox?.width ?? 0).toBeGreaterThanOrEqual(760);
   });
 
   test("creates and persists inline taxonomy and series metadata", async ({
@@ -900,9 +943,7 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByText("这个分类已存在，请直接选择。"),
     ).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
-      "# 冲突正文\n\n这段正文必须保留在编辑器中。",
-    );
+    await expectDraftEditorToContain(page, "这段正文必须保留在编辑器中。");
 
     await page.getByLabel("新建分类").fill("");
     await page
@@ -914,9 +955,7 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByText("这个系列排序已被使用。"),
     ).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "正文" })).toHaveValue(
-      "# 冲突正文\n\n这段正文必须保留在编辑器中。",
-    );
+    await expectDraftEditorToContain(page, "这段正文必须保留在编辑器中。");
   });
 
   test("does not add standalone taxonomy management routes", async ({

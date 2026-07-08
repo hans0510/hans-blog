@@ -12,6 +12,7 @@ import {
   TaxonomyPicker,
   type TaxonomyPickerOption,
 } from "@/components/admin/TaxonomyPicker";
+import { AdminWysiwygEditorClient } from "@/components/admin/wysiwyg/AdminWysiwygEditorClient";
 import { MarkdownPreview } from "@/components/markdown/MarkdownPreview";
 import type {
   AdminPostEditorPost,
@@ -450,58 +451,68 @@ export function PostEditorShell({
             />
           </div>
 
-          <div className="flex rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-1 lg:hidden">
-            <button
-              type="button"
-              className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
-                activeTab === "edit"
-                  ? "bg-lab-surface-strong text-lab-accent"
-                  : "text-lab-text-muted"
-              }`}
-              onClick={() => setActiveTab("edit")}
-            >
-              <SquarePen aria-hidden="true" className="h-4 w-4" />
-              编辑
-            </button>
-            <button
-              type="button"
-              className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
-                activeTab === "preview"
-                  ? "bg-lab-surface-strong text-lab-accent"
-                  : "text-lab-text-muted"
-              }`}
-              onClick={() => setActiveTab("preview")}
-            >
-              <Eye aria-hidden="true" className="h-4 w-4" />
-              预览
-            </button>
-          </div>
+          {mode === "create" ? (
+            <AdminWysiwygEditorClient
+              value={form.bodyMarkdown}
+              error={errors.bodyMarkdown}
+              onMarkdownChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
+            />
+          ) : (
+            <>
+              <div className="flex rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-1 lg:hidden">
+                <button
+                  type="button"
+                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
+                    activeTab === "edit"
+                      ? "bg-lab-surface-strong text-lab-accent"
+                      : "text-lab-text-muted"
+                  }`}
+                  onClick={() => setActiveTab("edit")}
+                >
+                  <SquarePen aria-hidden="true" className="h-4 w-4" />
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lab px-3 text-[14px] leading-[1.4] ${
+                    activeTab === "preview"
+                      ? "bg-lab-surface-strong text-lab-accent"
+                      : "text-lab-text-muted"
+                  }`}
+                  onClick={() => setActiveTab("preview")}
+                >
+                  <Eye aria-hidden="true" className="h-4 w-4" />
+                  预览
+                </button>
+              </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div
-              className={`min-w-0 ${activeTab === "edit" ? "block" : "hidden lg:block"}`}
-            >
-              <MarkdownEditorClient
-                id="post-body-markdown"
-                label="正文"
-                value={form.bodyMarkdown}
-                error={errors.bodyMarkdown}
-                onChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
-              />
-            </div>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div
+                  className={`min-w-0 ${activeTab === "edit" ? "block" : "hidden lg:block"}`}
+                >
+                  <MarkdownEditorClient
+                    id="post-body-markdown"
+                    label="正文"
+                    value={form.bodyMarkdown}
+                    error={errors.bodyMarkdown}
+                    onChange={(bodyMarkdown) => updateForm({ bodyMarkdown })}
+                  />
+                </div>
 
-            <section
-              aria-label="正文预览"
-              className={`min-h-[520px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
-                activeTab === "preview" ? "block" : "hidden lg:block"
-              }`}
-            >
-              <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
-                预览
-              </p>
-              <MarkdownPreview markdown={form.bodyMarkdown} />
-            </section>
-          </div>
+                <section
+                  aria-label="正文预览"
+                  className={`min-h-[520px] min-w-0 overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base p-4 ${
+                    activeTab === "preview" ? "block" : "hidden lg:block"
+                  }`}
+                >
+                  <p className="font-mono text-[13px] leading-[1.4] text-lab-accent">
+                    预览
+                  </p>
+                  <MarkdownPreview markdown={form.bodyMarkdown} />
+                </section>
+              </div>
+            </>
+          )}
         </section>
 
         <aside className="grid gap-5 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 sm:p-6 xl:grid-cols-2 2xl:block 2xl:space-y-5">
