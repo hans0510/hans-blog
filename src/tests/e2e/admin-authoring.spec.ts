@@ -778,7 +778,7 @@ test.describe("admin authoring workflow", () => {
     await page.getByLabel("URL 路径").fill("phase-3-visual-public-regression");
     await page.getByRole("button", { name: "插入代码块" }).click();
     await page.getByRole("button", { name: "编辑代码块" }).click();
-    await page.locator(".lab-code-node code").click();
+    await page.locator(".lab-code-node-content").click();
     await page.keyboard.type("const publicCheck = true;");
     await page.getByRole("button", { name: "保存草稿" }).click();
     await expect(page.getByText("草稿已保存")).toBeVisible();
@@ -851,7 +851,7 @@ test.describe("admin authoring workflow", () => {
 
     await page.getByRole("button", { name: "插入代码块" }).click();
     await page.getByRole("button", { name: "编辑代码块" }).click();
-    await page.locator(".lab-code-node code").click();
+    await page.locator(".lab-code-node-content").click();
     await page.keyboard.type("const answer = 42;");
     await expect(page.locator(".lab-code-node")).toContainText(
       "const answer = 42;",

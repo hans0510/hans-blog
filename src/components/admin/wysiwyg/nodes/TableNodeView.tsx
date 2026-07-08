@@ -19,7 +19,7 @@ export function TableNodeView() {
           isEditing ? "lab-table-node-grid is-editing" : "lab-table-node-grid"
         }
       >
-        <NodeViewContent as="table" />
+        <NodeViewContent<"table"> as="table" />
       </div>
     </NodeViewWrapper>
   );

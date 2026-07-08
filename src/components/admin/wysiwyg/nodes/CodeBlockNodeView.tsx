@@ -24,7 +24,7 @@ export function CodeBlockNodeView() {
         </button>
       </div>
       <pre>
-        <NodeViewContent as="code" />
+        <NodeViewContent<"code"> as="code" className="lab-code-node-content" />
       </pre>
     </NodeViewWrapper>
   );

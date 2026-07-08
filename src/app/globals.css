@@ -599,7 +599,7 @@ body::before {
   border-radius: 0;
 }
 
-.lab-wysiwyg-canvas .ProseMirror .lab-code-node code {
+.lab-wysiwyg-canvas .ProseMirror .lab-code-node-content {
   outline: none;
 }
 
