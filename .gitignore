@@ -1,4 +1,6 @@
 .planning/research/.cache/
+.superpowers/
+.worktrees/
 
 # Dependencies
 node_modules/
