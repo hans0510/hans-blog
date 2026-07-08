@@ -552,6 +552,67 @@ body::before {
   pointer-events: none;
 }
 
+.lab-code-node,
+.lab-table-node {
+  overflow: hidden;
+  border: 1px solid var(--lab-border-hairline);
+  border-radius: 8px;
+  background: #05070b;
+}
+
+.lab-code-node-toolbar,
+.lab-table-node-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--lab-border-hairline);
+  background: rgba(17, 24, 34, 0.88);
+  padding: 8px 10px;
+  color: #a8b3c2;
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.lab-code-node-toolbar button,
+.lab-table-node-toolbar button {
+  min-height: 30px;
+  border: 1px solid var(--lab-border-hairline);
+  border-radius: 8px;
+  background: rgba(46, 242, 181, 0.08);
+  padding: 0 10px;
+  color: #2ef2b5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lab-code-node.is-editing,
+.lab-table-node-grid.is-editing {
+  border-color: var(--lab-border-active);
+  box-shadow: 0 0 0 1px rgba(46, 242, 181, 0.16);
+}
+
+.lab-wysiwyg-canvas .ProseMirror .lab-code-node pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.lab-wysiwyg-canvas .ProseMirror .lab-code-node code {
+  outline: none;
+}
+
+.lab-table-node-grid {
+  overflow-x: auto;
+}
+
+.lab-wysiwyg-canvas .ProseMirror .lab-table-node table {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .lab-field-error {
   margin: 8px 0 0;
   padding: 0 8px 10px;

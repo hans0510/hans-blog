@@ -860,6 +860,31 @@ test.describe("admin authoring workflow", () => {
     expect(canvasBox?.width ?? 0).toBeGreaterThanOrEqual(760);
   });
 
+  test("edits code blocks and tables through dedicated edit states", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await page.getByRole("button", { name: "插入代码块" }).click();
+    await page.getByRole("button", { name: "编辑代码块" }).click();
+    await page.locator(".lab-code-node code").click();
+    await page.keyboard.type("const answer = 42;");
+    await expect(page.locator(".lab-code-node")).toContainText(
+      "const answer = 42;",
+    );
+    await page.getByRole("button", { name: "完成代码编辑" }).click();
+    await expect(
+      page.getByRole("button", { name: "编辑代码块" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "插入表格" }).click();
+    await page.getByRole("button", { name: "编辑表格" }).click();
+    await page.locator(".lab-table-node td").first().click();
+    await page.keyboard.type("alpha");
+    await expect(page.locator(".lab-table-node")).toContainText("alpha");
+  });
+
   test("creates and persists inline taxonomy and series metadata", async ({
     page,
   }) => {

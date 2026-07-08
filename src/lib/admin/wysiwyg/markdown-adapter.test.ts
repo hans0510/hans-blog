@@ -155,4 +155,22 @@ describe("markdown adapter", () => {
   it("normalizes repeated blank lines to the editor canonical form", () => {
     expect(normalizeMarkdownRoundTrip("a\n\n\nb")).toBe("a\n\nb");
   });
+
+  it("preserves fenced code blocks and gfm tables during round-trip", () => {
+    const markdown = [
+      "```ts",
+      "const value = 1;",
+      "```",
+      "",
+      "| 名称 | 数值 |",
+      "| --- | --- |",
+      "| alpha | 1 |",
+    ].join("\n");
+
+    const serialized = documentToMarkdown(markdownToDocument(markdown));
+
+    expect(normalizeMarkdownRoundTrip(serialized)).toBe(
+      normalizeMarkdownRoundTrip(markdown),
+    );
+  });
 });
