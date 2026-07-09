@@ -49,32 +49,32 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Article Management
 
-- [ ] **CMS-01**: Administrator can create a new article with title, slug, excerpt, Markdown body, cover, tags, category, optional series, and publication status.
-- [ ] **CMS-02**: Administrator can edit an existing article.
-- [ ] **CMS-03**: Administrator can delete or remove an article from public visibility.
-- [ ] **CMS-04**: Administrator can save an article as draft.
+- [x] **CMS-01**: Administrator can create a new article with title, slug, excerpt, Markdown body, cover, tags, category, optional series, and publication status.
+- [x] **CMS-02**: Administrator can edit an existing article.
+- [x] **CMS-03**: Administrator can delete or remove an article from public visibility.
+- [x] **CMS-04**: Administrator can save an article as draft.
 - [x] **CMS-05**: Administrator can publish an article so it becomes visible on public article, list, tag, category, archive, series, search, and related-post surfaces.
 - [x] **CMS-06**: Administrator can unpublish an article so it is removed from all public surfaces.
-- [ ] **CMS-07**: Administrator receives validation for required fields, invalid slugs, and duplicate slugs before an article is saved or published.
+- [x] **CMS-07**: Administrator receives validation for required fields, invalid slugs, and duplicate slugs before an article is saved or published.
 
 ### Markdown Authoring
 
-- [ ] **EDIT-01**: Administrator can write article content in a Markdown editor.
-- [ ] **EDIT-02**: Administrator can preview Markdown while editing.
-- [ ] **EDIT-03**: Editor preview uses article typography and code styling close enough to the public article page to make writing decisions reliable.
-- [ ] **EDIT-04**: Public Markdown rendering prevents unsafe raw HTML or sanitizes it before display.
+- [x] **EDIT-01**: Administrator can write article content in a Markdown-backed editor.
+- [x] **EDIT-02**: Administrator can see the rendered article shape while editing in the WYSIWYG canvas.
+- [x] **EDIT-03**: The editor canvas uses article-like typography and code/table styling close enough to make writing decisions reliable.
+- [x] **EDIT-04**: Public Markdown rendering prevents unsafe raw HTML or sanitizes it before display.
 
 ### Taxonomy and Series Management
 
-- [ ] **TAX-01**: Administrator can assign tags to an article.
-- [ ] **TAX-02**: Administrator can assign one category to an article.
-- [ ] **TAX-03**: Administrator can assign an article to a series.
-- [ ] **TAX-04**: Administrator can control article order inside a series.
+- [x] **TAX-01**: Administrator can assign tags to an article.
+- [x] **TAX-02**: Administrator can assign one category to an article.
+- [x] **TAX-03**: Administrator can assign an article to a series.
+- [x] **TAX-04**: Administrator can control article order inside a series.
 - [x] **TAX-05**: Public taxonomy and series pages only include published posts.
 
 ### Performance and Quality
 
-- [ ] **QUAL-01**: Public pages avoid loading admin-only editor code.
+- [x] **QUAL-01**: Public pages avoid loading admin-only editor code.
 - [x] **QUAL-02**: Public article pages are readable before nonessential visual effects hydrate.
 - [x] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
 - [x] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
@@ -115,7 +115,7 @@ Explicitly excluded from v1. Documented to prevent scope creep.
 |---------|--------|
 | Public comments and reactions | Adds moderation, spam prevention, and notification concerns that do not support the v1 writing/reading loop. |
 | Multi-author accounts and role permissions | The product is a personal blog; single-admin workflow is sufficient for v1. |
-| MDX interactive demos | The selected authoring experience is Markdown editor plus preview; MDX can be added later once the base blog is stable. |
+| MDX interactive demos | The selected authoring experience is Markdown-backed WYSIWYG authoring; MDX can be added later once the base blog is stable. |
 | External content-source sync | v1 owns content in the app/backend to avoid sync complexity. |
 | Dedicated search engine | Fuse.js or simple database-backed search is enough for a personal blog v1; dedicated infrastructure can wait. |
 | Native mobile app | Responsive web covers mobile needs for v1. |
@@ -152,23 +152,23 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-02 | Phase 2 | Complete |
 | AUTH-03 | Phase 2 | Complete |
 | AUTH-04 | Phase 2 | Complete |
-| CMS-01 | Phase 3 | Pending |
-| CMS-02 | Phase 3 | Pending |
-| CMS-03 | Phase 3 | Pending |
-| CMS-04 | Phase 3 | Pending |
+| CMS-01 | Phase 3 | Complete |
+| CMS-02 | Phase 3 | Complete |
+| CMS-03 | Phase 3 | Complete |
+| CMS-04 | Phase 3 | Complete |
 | CMS-05 | Phase 4 | Complete |
 | CMS-06 | Phase 4 | Complete |
-| CMS-07 | Phase 3 | Pending |
-| EDIT-01 | Phase 3 | Pending |
-| EDIT-02 | Phase 3 | Pending |
-| EDIT-03 | Phase 3 | Pending |
-| EDIT-04 | Phase 3 | Pending |
-| TAX-01 | Phase 3 | Pending |
-| TAX-02 | Phase 3 | Pending |
-| TAX-03 | Phase 3 | Pending |
-| TAX-04 | Phase 3 | Pending |
+| CMS-07 | Phase 3 | Complete |
+| EDIT-01 | Phase 3 | Complete |
+| EDIT-02 | Phase 3 | Complete |
+| EDIT-03 | Phase 3 | Complete |
+| EDIT-04 | Phase 3 | Complete |
+| TAX-01 | Phase 3 | Complete |
+| TAX-02 | Phase 3 | Complete |
+| TAX-03 | Phase 3 | Complete |
+| TAX-04 | Phase 3 | Complete |
 | TAX-05 | Phase 4 | Complete |
-| QUAL-01 | Phase 3 | Pending |
+| QUAL-01 | Phase 3 | Complete |
 | QUAL-02 | Phase 1 | Complete |
 | QUAL-03 | Phase 1 | Complete |
 | QUAL-04 | Phase 4 | Complete |
@@ -182,4 +182,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-06-30*
-*Last updated: 2026-06-30 after roadmap creation*
+*Last updated: 2026-07-09 after WYSIWYG editor cutover and Phase 4 completion*

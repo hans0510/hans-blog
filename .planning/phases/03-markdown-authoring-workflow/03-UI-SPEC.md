@@ -65,9 +65,9 @@ Exceptions: none.
 | Surface | Width Contract |
 |---------|----------------|
 | Admin shell | Keep current `max-w-[1120px]` for dashboard and list views. |
-| Editor route | May expand to `max-w-[1440px]` to support split editor/preview, but must keep `px-4 sm:px-6`. |
+| Editor route | May expand to `max-w-[1440px]` to support a comfortable WYSIWYG writing canvas, but must keep `px-4 sm:px-6`. |
 | Form metadata rail | Desktop `320px-384px`; collapses below editor on tablets/mobile. |
-| Markdown edit/preview panes | Desktop use stable grid tracks such as `minmax(0, 1fr) minmax(0, 1fr)`. No pane content may resize the page horizontally. |
+| WYSIWYG canvas | Main writing surface uses `minmax(0, 1fr)` with stable min/max constraints. Code blocks, tables, and images must not resize the page horizontally. |
 
 ---
 
@@ -80,9 +80,8 @@ Exceptions: none.
 | Small mono | 13-14px | 400 | 1.4 | Slugs, status tokens, route hints, code language labels |
 | Heading | 20px | 600 | 1.2 | Panel headings, section titles |
 | Page title | 28px | 600 | 1.2 | Dashboard/editor route title; reduce to 20px below 360px |
-| Editor text | 15-16px | 400 | 1.55 | Markdown source editor |
-| Preview prose | 16px | 400 | 1.65 | Live article preview |
-| Code block | 14px | 400 | 1.5 | Preview code blocks with horizontal scrolling inside the block only |
+| Editor prose | 16px | 400 | 1.65 | WYSIWYG article canvas |
+| Code block | 14px | 400 | 1.5 | WYSIWYG/public code blocks with horizontal scrolling inside the block only |
 
 Rules:
 - Letter spacing is `0`.
@@ -104,7 +103,7 @@ Rules:
 
 Accent reserved for:
 - `New article` / `Save draft` primary buttons
-- Active editor/preview tab
+- Active editor toolbar control
 - Focus ring and selected taxonomy chips
 - Dashboard draft/live status accents
 - Inline links inside admin helper copy
@@ -160,20 +159,19 @@ Required regions:
 - Slug field with "generated from title, editable" behavior.
 - Excerpt textarea.
 - Cover image URL field.
-- Markdown editor.
-- Live preview.
+- Markdown-backed WYSIWYG editor.
 - Metadata rail or collapsible section for category, tags, series, and `seriesOrder`.
 
 Desktop layout:
 - Use a two-zone workbench:
-  - Main authoring area: title/slug/excerpt plus split Markdown editor and preview.
+  - Main authoring area: title/slug/excerpt plus one rendered WYSIWYG article canvas.
   - Metadata rail: cover URL, category, tags, series, series order, validation summary.
-- The editor and preview must be side by side at desktop widths.
-- The preview surface uses article-like typography and code styling, not a generic raw editor preview.
+- The editor canvas must be the primary writing surface at desktop widths.
+- The canvas uses article-like typography and code styling, not a generic raw textarea.
 
 Mobile layout:
 - Editor route becomes single column.
-- Markdown editor and preview are controlled by tabs: `Edit` and `Preview`.
+- WYSIWYG canvas remains a single writing surface; there are no `Edit`/`Preview` tabs.
 - Metadata appears below the main writing fields in collapsible or stacked groups.
 - Save action remains visible near the top and bottom, or a sticky footer may be used if it does not cover fields.
 
@@ -188,8 +186,8 @@ Mobile layout:
 | `AdminPostListItem` | Shows title, slug, status, updated time, category/tags/series metadata, edit, delete. |
 | `PostEditorShell` | Route-level layout for create/edit. Owns high-level editor spacing and responsive zones. |
 | `PostMetadataFields` | Title, slug, excerpt, cover URL, status display. Save-draft requirements are title + body. |
-| `MarkdownEditorClient` | Client-only dynamically loaded editor UI. Must not be imported by public routes. |
-| `MarkdownPreview` | Article-like live preview. Can share renderer/styles with future public article rendering, but not admin editor package code. |
+| `AdminWysiwygEditorClient` | Client-only Tiptap editor UI. Must not be imported by public routes. |
+| `WysiwygToolbar` | Compact editor toolbar for headings, quote/list, code block, table, image URL insertion, and compatible inline formatting. |
 | `TaxonomyPicker` | Reusable picker for category, tags, and series with inline creation affordance. |
 | `SeriesOrderInput` | Numeric input shown only when a series is selected. |
 | `ValidationSummary` | Field-level and form-level validation messages with direct links/focus targets where possible. |
@@ -200,7 +198,7 @@ Use lucide icons for actions:
 - `Save` for save draft
 - `Trash2` for delete
 - `Tag`, `Folder`, `ListOrdered` for taxonomy/series
-- `Eye` for preview
+- `Image`, `Table`, `Code`, and text-format icons for editor tools
 - `AlertTriangle` for validation/destructive warnings
 
 ---
@@ -242,13 +240,13 @@ Use lucide icons for actions:
 - Inline creation should normalize names and generate slugs consistently with article slug rules.
 - Duplicate taxonomy names/slugs must surface a clear inline error.
 
-### Markdown Preview
+### WYSIWYG Markdown Canvas
 
-- Desktop preview updates alongside the editor.
-- Mobile preview is available through the `Preview` tab.
-- Raw HTML is disabled. The preview should not render arbitrary HTML as executable markup.
+- Desktop and mobile use the same rendered writing canvas.
+- Raw HTML is disabled. Unsupported Markdown should show a compatibility notice instead of opening a lossy editor.
 - Code blocks must scroll horizontally inside the code surface and never expand the page width.
 - Tables must remain readable with internal overflow handling on mobile.
+- Image URL insertion is available from the toolbar and persists as Markdown image syntax.
 
 ---
 
@@ -256,9 +254,9 @@ Use lucide icons for actions:
 
 | Breakpoint | Layout |
 |------------|--------|
-| `< 640px` | Single-column admin surfaces. Dashboard panels stack. Editor uses `Edit`/`Preview` tabs. Metadata stacks below writing fields. |
-| `640px-1023px` | Dashboard may use 2-column metric cards. Editor remains mostly single column or uses preview tabs if split panes become cramped. |
-| `>= 1024px` | Dashboard uses dashboard grid. Editor uses side-by-side Markdown/preview panes and optional metadata rail. |
+| `< 640px` | Single-column admin surfaces. Dashboard panels stack. Editor keeps one WYSIWYG canvas. Metadata stacks below writing fields. |
+| `640px-1023px` | Dashboard may use 2-column metric cards. Editor remains mostly single column with the WYSIWYG canvas above metadata. |
+| `>= 1024px` | Dashboard uses dashboard grid. Editor uses WYSIWYG canvas plus optional metadata rail. |
 | `>= 1280px` | Editor route may expand to `max-w-[1440px]`; dashboard/list stay around existing admin width unless planner has a strong reason. |
 
 Hard requirements:
@@ -281,13 +279,13 @@ Allowed:
 
 Avoid:
 - Particle/canvas backgrounds in admin editor.
-- Animated backgrounds behind editor or preview text.
+- Animated backgrounds behind editor text.
 - Large gradient orbs, bokeh blobs, or heavy blur decoration.
 - Motion that carries meaning or hides content until hydration.
 
 Reduced motion:
 - All nonessential transitions must be disabled or simplified by the existing `prefers-reduced-motion` rule.
-- Editor/preview tabs must remain usable without animation.
+- Editor toolbar controls must remain usable without animation.
 
 ---
 
@@ -321,7 +319,7 @@ Tone:
 - Every input has a visible label.
 - Field errors are programmatically associated with fields.
 - Dialog focus is trapped while open and returns to the delete trigger on close.
-- Editor/preview tabs use real tab semantics or equivalent accessible button state.
+- Editor toolbar controls have stable accessible names and do not collide with field labels.
 - Focus outlines use `#2ef2b5` and remain visible on dark surfaces.
 - Icon-only buttons require accessible names and tooltips when meaning is not obvious.
 - Delete actions must not rely on color alone.
@@ -338,7 +336,7 @@ Tone:
 
 Bundle rules:
 - Admin Markdown editor package code must be imported only from protected admin editor client components.
-- Public routes under `(public)` must not import `@uiw/react-md-editor` or editor CSS.
+- Public routes under `(public)` must not import Tiptap editor packages, legacy `@uiw/react-md-editor`, or editor CSS.
 - Shared Markdown renderer/style utilities are allowed only if they do not import editor UI packages.
 - Add a static test or bundle/source scan proving public pages do not load admin-only editor code.
 
@@ -350,9 +348,9 @@ Bundle rules:
 - Article list defaults to `updatedAt` descending.
 - Create draft requires title and Markdown body.
 - Slug auto-generates from title and remains manually editable.
-- Editor desktop layout is split editor/preview.
-- Editor mobile layout uses `Edit`/`Preview` tabs.
-- Preview handles headings, links, lists, tables, inline code, and code blocks without page overflow.
+- Editor desktop layout uses one rendered WYSIWYG canvas with comfortable width.
+- Editor mobile layout uses one rendered WYSIWYG canvas without a split preview.
+- WYSIWYG canvas handles headings, links, lists, tables, inline code, images, and code blocks without page overflow.
 - Raw HTML fixture does not execute/render as unsafe markup.
 - Category, tags, optional series, and `seriesOrder` can be assigned in the article form.
 - Inline taxonomy creation works and handles duplicates clearly.
@@ -372,4 +370,3 @@ Bundle rules:
 - [x] Dimension 6 Registry Safety: PASS - no third-party UI registry blocks; editor bundle isolation is a hard requirement.
 
 **Approval:** approved 2026-07-06
-

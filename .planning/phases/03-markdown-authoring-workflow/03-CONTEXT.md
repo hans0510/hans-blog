@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-Phase 3 delivers the protected single-admin writing workflow for technical notes: an admin dashboard, article list, article create/edit/delete flow, draft saving, Markdown editor with live preview, required validation for draft saves, and inline taxonomy/series assignment.
+Phase 3 delivers the protected single-admin writing workflow for technical notes: an admin dashboard, article list, article create/edit/delete flow, draft saving, Markdown-backed authoring, required validation for draft saves, and inline taxonomy/series assignment. The current editor implementation is the 2026-07-09 Tiptap WYSIWYG cutover: one rendered article canvas that persists Markdown.
 
 This phase does not deliver public article pages, public search, public archive/taxonomy/series pages, public publish visibility, cache revalidation for public content, comments, MDX interactive demos, external sync, image upload/storage, multi-author roles, or standalone taxonomy management pages. Those remain later-phase or v2 scope.
 
@@ -27,11 +27,11 @@ This phase does not deliver public article pages, public search, public archive/
 - **D-07:** Saving a draft requires only a title and Markdown body. Other metadata may be incomplete while the note is still a draft.
 - **D-08:** The cover image field should be a URL input in Phase 3. Do not implement local uploads, storage buckets, image processing, or media management in this phase.
 
-### Markdown Editor and Live Preview
-- **D-09:** Desktop authoring should use a split view with Markdown editor and live preview side by side.
-- **D-10:** Mobile authoring should use editor/preview tabs rather than a side-by-side or vertically stacked layout.
-- **D-11:** Preview styling should be close to the eventual public article page: stable technical-note typography, code block styling, tables, links, and readable long-form layout.
-- **D-12:** Raw HTML in Markdown is disabled for v1. Do not support arbitrary HTML, iframe embeds, script tags, or a permissive raw HTML preview path.
+### Markdown-Backed WYSIWYG Editor
+- **D-09:** Current desktop authoring uses a single rendered WYSIWYG article canvas, not a left Markdown source/right preview split.
+- **D-10:** Current mobile authoring uses the same single writing canvas with stacked metadata; there are no edit/preview tabs.
+- **D-11:** Editor canvas styling should be close to the eventual public article page: stable technical-note typography, code block styling, tables, links, and readable long-form layout.
+- **D-12:** Raw HTML and unsupported Markdown syntax are disabled for v1. Do not support arbitrary HTML, iframe embeds, script tags, MDX component syntax, or lossy Markdown round-trips in the WYSIWYG editor.
 
 ### Tags, Categories, and Series
 - **D-13:** Each article may have one category, and the article form should allow inline category creation when no existing category fits.
@@ -42,14 +42,14 @@ This phase does not deliver public article pages, public search, public archive/
 ### Security and Phase Boundaries
 - **D-17:** Do not show or implement a publish button in Phase 3. Public publishing, public visibility, and public content revalidation are Phase 4 concerns.
 - **D-18:** Continue using the Phase 2 guard-first mutation boundary. Real create/edit/delete draft logic must attach only after `requireAdmin()` has succeeded.
-- **D-19:** Markdown editor dependencies must be isolated to protected admin editor routes and loaded dynamically where appropriate. Public bundles must not load admin-only editor code.
+- **D-19:** Markdown editor dependencies must be isolated to protected admin editor routes and loaded dynamically where appropriate. Public bundles must not load admin-only editor code. The active editor package path is Tiptap under `src/components/admin/wysiwyg/`.
 - **D-20:** Hard delete confirmation should show the article title explicitly before deleting the record.
 
 ### The Agent's Discretion
 - Choose exact route names under the protected admin route group, as long as `/admin` remains the dashboard and article editing stays protected.
 - Choose exact form layout, labels, and empty-state copy, as long as it follows the technical-lab admin visual language established in Phase 2.
 - Choose exact slug-generation rules, validation messages, and inline taxonomy creation UI patterns, as long as duplicate slug/name conflicts are handled clearly.
-- Choose the exact Markdown editor package and rendering utilities during research/planning, using `.planning/research/STACK.md` as the starting recommendation.
+- Keep the current Tiptap editor package set and Markdown adapter unless a later phase explicitly reopens the authoring model.
 
 </decisions>
 
@@ -69,7 +69,7 @@ This phase does not deliver public article pages, public search, public archive/
 - `.planning/phases/02-data-model-and-admin-access/02-CONTEXT.md` — Single-admin auth, Prisma/PostgreSQL model skeleton, guard-first mutation boundary, and protected admin routing decisions.
 
 ### Research and Architecture
-- `.planning/research/STACK.md` — Recommended stack, including `@uiw/react-md-editor`, controlled Markdown rendering, Shiki, zod, and public/admin bundle separation guidance.
+- `.planning/research/STACK.md` — Current stack notes, including Tiptap WYSIWYG authoring, controlled public Markdown rendering, Shiki, zod, custom auth, and public/admin bundle separation guidance.
 - `.planning/research/ARCHITECTURE.md` — Architecture guidance for Next.js App Router, Prisma data access, admin auth checks, and content/admin boundaries.
 - `.planning/research/PITFALLS.md` — Pitfalls around unsafe Markdown, hidden-only admin UI, visual performance, and public bundle bloat.
 
@@ -84,7 +84,7 @@ This phase does not deliver public article pages, public search, public archive/
 - `src/lib/admin/post-mutations.ts` — Existing `runGuardedPostMutation()` stub is guard-first and currently handles create/edit/delete/publish/unpublish operation names. Phase 3 should attach real draft create/edit/delete logic after `requireAdmin()`.
 - `src/app/api/admin/posts/[operation]/route.ts` — Existing CSRF-checked mutation route delegates to the guarded dispatcher and deliberately avoids body parsing before the shared guard.
 - `prisma/schema.prisma` — Existing `Post`, `Tag`, `Category`, `Series`, and `PostTag` models already cover Phase 3 fields: title, slug, excerpt, Markdown body, cover URL, status, category, tags, optional series, and series order.
-- `src/components/public/ArticlePreviewShell.tsx` and `.lab-reading-surface` styles in `src/app/globals.css` — Existing reading preview direction can guide the admin live preview typography without importing admin editor code into public pages.
+- `src/components/public/ArticlePreviewShell.tsx` and `.lab-reading-surface` styles in `src/app/globals.css` — Existing reading surface direction can guide the admin WYSIWYG canvas typography without importing admin editor code into public pages.
 - `src/tests/e2e/admin-auth.spec.ts` and `src/tests/e2e/admin-mutations.spec.ts` — Existing Playwright patterns cover protected admin routes, login, logout, CSRF, and guard-first mutation structure.
 
 ### Established Patterns
@@ -98,8 +98,8 @@ This phase does not deliver public article pages, public search, public archive/
 - Add protected dashboard/list/editor routes under `src/app/admin/(protected)/...`.
 - Replace or evolve `AdminEmptyState` / `AdminStatusPanel` into a real dashboard and content workflow, or create new admin components that keep the existing shell.
 - Add validation helpers for slugs, draft fields, taxonomy creation, and series order.
-- Add Markdown rendering utilities shared by admin preview and later public rendering, while keeping editor UI packages admin-only.
-- Add focused Playwright coverage for dashboard access, article draft create/edit/delete, Markdown preview, validation failures, taxonomy assignment, mobile editor tabs, and public bundle isolation checks.
+- Keep Markdown rendering utilities shared by public reading routes separate from admin editor UI packages.
+- Add focused Playwright coverage for dashboard access, article draft create/edit/delete, WYSIWYG editing, validation failures, taxonomy assignment, unsupported Markdown blocking, image URL insertion, and public bundle isolation checks.
 
 </code_context>
 
@@ -107,7 +107,7 @@ This phase does not deliver public article pages, public search, public archive/
 ## Specific Ideas
 
 - `/admin` should feel like a writing dashboard: recent edits, draft queue, and a clear "new article" action.
-- The article editor should feel efficient for a programmer writing technical notes: side-by-side Markdown and preview on desktop; editor/preview tabs on mobile.
+- The article editor should feel efficient for a programmer writing technical notes: a single Typora-like rendered canvas on desktop and mobile, with Markdown preserved as storage.
 - Metadata should support real content organization but should not block early drafting. Title and body are enough to save a draft.
 - Inline taxonomy creation is preferred over separate management pages because Phase 3 should preserve writing flow.
 

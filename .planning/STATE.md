@@ -5,10 +5,10 @@ milestone_name: milestone
 current_phase: 5
 current_phase_name: Interaction Polish and Verification
 status: planning
-stopped_at: Completed 04-11-PLAN.md
-last_updated: "2026-07-07T08:13:54.664Z"
-last_activity: 2026-07-07
-last_activity_desc: Phase 04 complete, transitioned to Phase 5
+stopped_at: WYSIWYG editor cutover merged; planning docs synchronized
+last_updated: "2026-07-09T15:47:37+08:00"
+last_activity: 2026-07-09
+last_activity_desc: Tiptap WYSIWYG editor cutover merged to master; planning docs synchronized to current state
 progress:
   total_phases: 5
   completed_phases: 4
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 Phase: 5 — Interaction Polish and Verification
 Plan: Not started
 Status: Phase complete; ready for Phase 5 planning and verification
-Last activity: 2026-07-07 — Phase 04 complete, transitioned to Phase 5
+Last activity: 2026-07-09 — Tiptap WYSIWYG editor cutover merged to master; planning docs synchronized to current state
 
 Overall progress: [████████░░] 80%
 
@@ -87,6 +87,7 @@ Overall progress: [████████░░] 80%
 
 | Date | Task | Summary |
 |------|------|---------|
+| 2026-07-09 | wysiwyg-editor-cutover | Replaced the admin source/preview authoring UI with a Tiptap WYSIWYG article canvas, Markdown compatibility gate, code/table/image toolbar support, and regression coverage. |
 | 2026-07-06 | chinese-ui-copy | Converted current public/admin UI copy and user-visible errors to Chinese; added Chinese taxonomy slug fallback; verified with lint, build, and full Playwright. |
 | 2026-07-06 | wider-admin-editor | Widened the admin Markdown source/preview workspace, increased editor height, and verified admin flows across desktop/mobile/reduced-motion. |
 
@@ -119,10 +120,11 @@ Recent decisions affecting current work:
 - [Phase 02]: Plan 02-03 kept post mutation routes body-free and Prisma-write-free; Phase 3 must attach real content writes only behind runGuardedPostMutation().
 - [Phase 03]: Plan 03-02 installed approved exact Markdown editor/preview direct dependencies and reran with exact pins after npm initially wrote caret ranges.
 - [Phase 03]: Plan 03-02 keeps Markdown preview on the project-owned react-markdown pipeline with skipHtml, rehype-sanitize, no source-level rehype-raw import, and no dangerouslySetInnerHTML.
-- [Phase 03]: Plan 03-02 isolates @uiw/react-md-editor to src/components/admin/MarkdownEditorClient.tsx and disables the default UIW toolbar to avoid accessible-name collisions.
+- [Phase 03]: Plan 03-02 originally isolated @uiw/react-md-editor to an admin-only wrapper; this is now historical. The active admin editor is `src/components/admin/wysiwyg/AdminWysiwygEditorClient.tsx` using Tiptap, and source scans verify no project source imports the legacy UIW editor.
 - [Phase 03]: Plan 03-03 keeps taxonomy management inline inside the article editor and adds no standalone /admin/categories, /admin/tags, or /admin/series routes.
 - [Phase 03]: Plan 03-03 resolves or creates taxonomy records inside guarded post save transactions, replaces PostTag rows on edit, and rejects duplicate series order with field-level errors.
 - [Phase 03]: Phase 3 is complete; publish/unpublish remains authorization-boundary-only and must become real public visibility behavior in Phase 4.
+- [Phase 03]: The 2026-07-09 WYSIWYG cutover selected sketch variant A. Admin article editing now uses a single rendered Tiptap canvas, persists Markdown via adapter round-trip, blocks unsupported Markdown through a compatibility notice, and does not keep a source-edit fallback.
 - [Phase 04]: Planning split the public content library into 11 execution plans across 9 waves, with Shiki human verification, featured schema gate, published-only public queries, safe Markdown rendering, taxonomy/archive/series routes, search, related articles, homepage featured modules, publish/unpublish visibility, and final no-draft-leakage checks.
 - [Phase 04]: Added Post.featured as a non-null Boolean with @default(false), so existing posts are not accidentally featured.
 - [Phase 04]: Kept generated Prisma files generated-only via npm run db:generate; no manual generated-client edits were made.
@@ -158,10 +160,14 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 1 should decide whether immersive background uses CSS/Canvas/Motion only or adds Three.js.
 - Phase 2 should decide deployment/database/image-storage provider before production wiring.
-- `npm audit --json` currently reports 5 moderate advisories in Next/PostCSS and Prisma/@hono chains; no 03-02 Markdown package advisory was reported, and framework/tooling upgrades remain separate maintenance work.
-- Phase 4 must implement published-only public queries and real publish/unpublish behavior; Phase 3 intentionally left public visibility out of scope.
+- `npm audit --json` currently reports 5 moderate advisories in Next/PostCSS and Prisma/@hono chains; framework/tooling upgrades remain separate maintenance work.
+
+### Roadmap Evolution
+
+- Phase 03 edited: edited fields: goal
+- Phase 03 post-completion editor model changed from split Markdown source/preview to Tiptap WYSIWYG canvas; sketch variant A selected and implemented.
+- Phase 04 complete: published-only public queries and real publish/unpublish behavior are implemented.
 
 ## Deferred Items
 
@@ -177,6 +183,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-07T07:03:53.781Z
-Stopped at: Completed 04-11-PLAN.md
+Last session: 2026-07-09T15:47:37+08:00
+Stopped at: WYSIWYG editor cutover merged; planning docs synchronized
 Resume file: None

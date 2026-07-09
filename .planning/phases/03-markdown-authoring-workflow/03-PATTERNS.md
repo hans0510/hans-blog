@@ -30,7 +30,7 @@ Pattern notes:
 | `src/components/admin/AdminDashboard.tsx` | Dashboard surface | `src/components/admin/AdminShell.tsx` | Dark `bg-lab-surface`, `rounded-lab`, hairline borders, restrained accent. |
 | `src/components/admin/AdminPostList.tsx` | Dense list/table | `src/components/admin/AdminShell.tsx` status cards | Stable cards/rows, `min-w-0`, 44px actions, lucide icons. |
 | `src/components/admin/PostEditorShell.tsx` | Editor layout | `src/components/public/ArticlePreviewShell.tsx` plus UI-SPEC | Use lab surfaces and max-width expansion only for editor route. |
-| `src/components/markdown/MarkdownPreview.tsx` | Article-like preview | `.lab-reading-surface` and `ArticlePreviewShell` | Code blocks use internal `overflow-x-auto`; preview text stays stable on mobile. |
+| `src/components/admin/wysiwyg/AdminWysiwygEditorClient.tsx` | Article-like WYSIWYG canvas | `.lab-reading-surface` direction and existing editor tokens | Code blocks use internal `overflow-x-auto`; canvas text stays stable on mobile. |
 
 Pattern notes:
 
@@ -89,10 +89,12 @@ Pattern notes:
 
 | Planned File | Role | Pattern to Reuse |
 |--------------|------|------------------|
-| `src/components/admin/MarkdownEditorClient.tsx` | Client-only editor wrapper | Put `"use client"` at top; import `@uiw/react-md-editor` only here or a directly admin-only child. |
-| `src/components/markdown/MarkdownPreview.tsx` | Shared safe preview renderer | Import `react-markdown` and `remark-gfm`; do not import `@uiw/react-md-editor`. |
+| `src/components/admin/wysiwyg/AdminWysiwygEditorClient.tsx` | Client-only Tiptap editor wrapper | Put `"use client"` at top; keep Tiptap imports inside protected admin editor components. |
+| `src/lib/admin/wysiwyg/markdown-adapter.ts` | Markdown/document conversion | Round-trip supported Markdown through Tiptap and normalize only known-safe grammar. |
+| `src/lib/admin/wysiwyg/compatibility.ts` | Unsupported Markdown gate | Reject raw HTML, MDX-like syntax, task lists, footnotes, unsupported marks/nodes, and lossy round-trips before opening the editor. |
+| `src/components/markdown/MarkdownPreview.tsx` | Shared safe public/admin rendering utility where used | Import `react-markdown` and `remark-gfm`; do not import admin editor packages. |
 | `src/lib/markdown/rendering.ts` | Optional markdown helpers | Keep raw HTML disabled; avoid `rehype-raw` and `dangerouslySetInnerHTML`. |
-| `src/tests/e2e/admin-authoring.spec.ts` | Workflow and source scans | Follow `admin-mutations.spec.ts` source-scan style for forbidden imports. |
+| `src/tests/e2e/admin-authoring.spec.ts` | Workflow, WYSIWYG, compatibility, and source scans | Follow `admin-mutations.spec.ts` source-scan style for forbidden imports. |
 
 Forbidden public-source import pattern:
 
@@ -100,6 +102,7 @@ Forbidden public-source import pattern:
 @uiw/react-md-editor
 @uiw/react-md-editor/markdown-editor.css
 @uiw/react-md-editor/markdown-preview.css
+@tiptap/
 ```
 
 The source scan should check public routes/components and shared Markdown renderer files that public pages may import.
@@ -120,9 +123,8 @@ Recommended Phase 3 test file:
   - sign in using the existing login flow;
   - test dashboard/list/editor/create/edit/delete;
   - test validation and duplicate slug/order cases;
-  - test Markdown preview and raw HTML fixture;
-  - test mobile tabs and no horizontal overflow;
+  - test WYSIWYG editing, Markdown persistence, raw HTML fixture, and unsupported Markdown notice;
+  - test mobile canvas layout and no horizontal overflow;
   - source-scan public files for editor dependency imports.
 
 ## PATTERN MAPPING COMPLETE
-

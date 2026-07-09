@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Visual Foundation and Public Shell** - Establish the app shell, personal technical homepage, and responsive technical-lab visual system. (completed 2026-07-01)
 - [x] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary. (completed 2026-07-03)
-- [x] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, preview, taxonomy assignment, and draft management. (completed 2026-07-06)
+- [x] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, Markdown-backed WYSIWYG authoring, taxonomy assignment, and draft management. (completed 2026-07-06; WYSIWYG editor cutover completed 2026-07-09)
 - [x] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata. (completed 2026-07-07)
 - [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
 
@@ -96,7 +96,7 @@ Plans:
 
 ### Phase 3: Markdown Authoring Workflow
 
-**Goal:** The administrator can write and manage technical notes in a protected backend using Markdown with reliable preview, validation, taxonomy fields, and draft-state controls.
+**Goal:** As a site administrator, I want to write and manage technical notes in a protected Markdown backend with a rendered WYSIWYG authoring canvas, so that I can reliably draft, edit, organize, and publish technical notes.
 **Mode:** mvp
 **UI hint**: yes
 **Depends on:** Phase 2
@@ -104,10 +104,10 @@ Plans:
 **Success Criteria** (what must be TRUE):
 
   1. Administrator can create, edit, delete, and save draft articles with required metadata.
-  2. Markdown editor supports live preview using article-like typography and code styling.
+  2. Markdown-backed WYSIWYG editor supports a rendered article canvas with article-like typography, code blocks, tables, and image URL insertion.
   3. Article form validates required fields, slug format, duplicate slugs, and publication-ready metadata.
   4. Administrator can assign tags, category, optional series, and series order while editing.
-  5. Public bundles do not load admin-only editor code, and public Markdown rendering prevents unsafe raw HTML.
+  5. Public bundles do not load admin-only editor code, unsupported Markdown is blocked from the WYSIWYG editor instead of silently losing content, and public Markdown rendering prevents unsafe raw HTML.
 
 **Plans:** 3/3 plans complete
 
@@ -118,7 +118,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [x] 03-02: Integrate Markdown editor, preview styling, validation, and safe Markdown rendering utilities.
+- [x] 03-02: Integrate the first Markdown editor/preview path, validation, and safe Markdown rendering utilities. Superseded in the admin UI by the 2026-07-09 Tiptap WYSIWYG editor cutover.
 
 **Wave 3** *(blocked on Wave 2 completion)*
 

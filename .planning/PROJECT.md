@@ -4,7 +4,7 @@
 
 A programmer-focused personal blog for publishing and organizing technical notes. The public experience should feel like a "technical lab": a strong personal technical identity on the homepage, immersive visual effects, and interactive ambience that makes the site memorable.
 
-The product is not just a static blog. v1 includes a single-admin writing backend with a Markdown editor and live preview, so articles can be drafted, edited, published, searched, grouped into series, and archived from the app itself.
+The product is not just a static blog. v1 includes a single-admin writing backend with a Markdown-backed WYSIWYG editor, so articles can be drafted, edited, published, searched, grouped into series, and archived from the app itself.
 
 ## Core Value
 
@@ -17,13 +17,13 @@ Publish technical notes through a visually distinctive developer blog that feels
 - [x] The homepage presents a strong programmer identity and technical profile before leading into content. Validated in Phase 1: Visual Foundation and Public Shell.
 - [x] The visual system creates a "technical lab" feel with an immersive static fallback, homepage-only 2D signal network, flowing/glow styling, mobile safeguards, and reduced-motion behavior. Validated in Phase 1: Visual Foundation and Public Shell.
 - [x] The Phase 1 public shell works on desktop and mobile without visual effects harming readability or performance. Validated in Phase 1: Visual Foundation and Public Shell.
+- [x] A single administrator can log in to a protected backend. Validated in Phase 2: Data Model and Admin Access.
+- [x] The backend provides a Markdown-backed WYSIWYG writing canvas for technical notes. Validated in Phase 3 and the 2026-07-09 WYSIWYG editor cutover.
+- [x] The article system supports title, body, cover URL, tags, categories, draft/published status, and publishing workflow. Validated across Phase 3 and Phase 4.
+- [x] The public blog supports technical article reading with code highlighting, table of contents, reading time, related articles, search, series, and archive views. Validated in Phase 4: Public Content Library.
 
 ### Active
 
-- [ ] The public blog supports technical article reading with code highlighting, table of contents, reading time, related articles, search, series, and archive views.
-- [ ] A single administrator can log in to a protected backend.
-- [ ] The backend provides a Markdown editor with live preview for writing technical notes.
-- [ ] The article system supports title, body, cover, tags, categories, draft/published status, and publishing workflow.
 - [ ] The complete content and admin experience works well on desktop and mobile without visual effects harming readability or performance.
 
 ### Out of Scope
@@ -47,7 +47,7 @@ Confirmed direction from questioning:
 - Interaction emphasis: immersive background effects.
 - Homepage focus: personal technical profile.
 - Publishing model: browser-based backend management.
-- Editor: Markdown editor with live preview.
+- Editor: Markdown-backed WYSIWYG editor with rendered article canvas; raw Markdown remains the persisted storage format.
 - Content capability: full technical content library, including search, series, and archive.
 - Admin model: single administrator login.
 
@@ -55,7 +55,7 @@ The product should balance visual distinction with long-term utility. Effects sh
 
 ## Current State
 
-Phase 1 is complete. The app now has a verified Next.js public shell, centralized brand/route config, homepage technical-lab identity, public route placeholders, a generic reading preview, an unlisted local skeleton probe, and a homepage-only 2D signal-network visual layer with mobile and reduced-motion safeguards. Final verification passed with 32/32 must-haves, clean code review, and explicit human approval of the visual shell.
+Phases 1 through 4 are complete. The app now has the verified technical-lab public shell, custom single-admin authentication, Prisma/PostgreSQL content models, protected admin article management, a Markdown-backed Tiptap WYSIWYG editor, public published-only article routes, code-highlighted Markdown rendering, taxonomy/archive/series/search/related-article surfaces, publish/unpublish controls, and public revalidation. Phase 5 remains the release-readiness phase for final interaction polish, responsive verification, reduced-motion checks, and release notes.
 
 ## Constraints
 
@@ -70,10 +70,10 @@ Phase 1 is complete. The app now has a verified Next.js public shell, centralize
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Build a technical-lab style blog rather than a plain article site | The user wants a cool, interactive, programmer-oriented identity with memorable visual effects | Validated in Phase 1 public shell |
-| Use Markdown editor with live preview for backend writing | Best fit for technical notes, code blocks, and structured long-form writing | Pending |
-| Include single-admin authentication in v1 | The user wants browser-based publishing while keeping the site personal | Pending |
+| Use Markdown-backed WYSIWYG authoring for backend writing | The user selected a Typora-like writing experience where the article canvas is edited directly while Markdown remains the storage format | Implemented in Phase 3 post-phase cutover |
+| Include single-admin authentication in v1 | The user wants browser-based publishing while keeping the site personal | Validated in Phase 2 |
 | Prioritize immersive background effects for v1 visual impact | The user selected visual impact and immersive effects as the first-release emphasis | Validated in Phase 1 via static lab fallback and 2D signal network |
-| Include full content-library features in v1 | The user selected search, series, archive, code highlighting, TOC, reading time, and related articles | Pending |
+| Include full content-library features in v1 | The user selected search, series, archive, code highlighting, TOC, reading time, and related articles | Validated in Phase 4 |
 
 ## Evolution
 
