@@ -408,6 +408,60 @@ body::before {
   opacity: 0.48;
 }
 
+.lab-wysiwyg-image-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  flex: 1 0 100%;
+  gap: 8px;
+  align-items: end;
+  border-top: 1px solid var(--lab-border-hairline);
+  padding-top: 8px;
+}
+
+.lab-wysiwyg-image-form label {
+  grid-column: 1 / -1;
+  color: #a8b3c2;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.lab-wysiwyg-image-form input {
+  min-height: 38px;
+  min-width: 0;
+  border: 1px solid var(--lab-border-hairline);
+  border-radius: 8px;
+  background: #070a0f;
+  padding: 0 10px;
+  color: #e8f0f8;
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+}
+
+.lab-wysiwyg-image-form input:focus {
+  border-color: var(--lab-border-active);
+}
+
+.lab-wysiwyg-image-form button {
+  min-height: 38px;
+  border: 1px solid var(--lab-border-hairline);
+  border-radius: 8px;
+  background: rgba(46, 242, 181, 0.08);
+  padding: 0 10px;
+  color: #2ef2b5;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.lab-wysiwyg-image-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ff8a8a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .lab-wysiwyg-canvas {
   min-width: 0;
   overflow-x: hidden;
@@ -634,6 +688,10 @@ body::before {
 
   .lab-wysiwyg-canvas .ProseMirror h2 {
     font-size: 24px;
+  }
+
+  .lab-wysiwyg-image-form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

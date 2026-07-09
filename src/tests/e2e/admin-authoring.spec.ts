@@ -794,6 +794,38 @@ test.describe("admin authoring workflow", () => {
     expect(createdPost?.bodyMarkdown).toContain("const publicCheck = true;");
   });
 
+  test("inserts image URLs from the WYSIWYG toolbar and persists Markdown", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await page.getByLabel("标题", { exact: true }).fill("第三阶段图片插入回归");
+    await page.getByLabel("URL 路径").fill("phase-3-image-insert-regression");
+    await page.getByRole("button", { name: "插入图片" }).click();
+    await page
+      .getByRole("textbox", { name: "图片 URL" })
+      .fill("https://example.com/phase-3-inline-image.png");
+    await page.getByRole("button", { name: "确认插入图片" }).click();
+
+    await expect(
+      page
+        .getByRole("region", { name: "正文画布" })
+        .locator('img[src="https://example.com/phase-3-inline-image.png"]'),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const createdPost = await findPhase3PostBySlug(
+      "phase-3-image-insert-regression",
+    );
+
+    expect(createdPost?.bodyMarkdown).toContain(
+      "![](https://example.com/phase-3-inline-image.png)",
+    );
+  });
+
   test("renders the WYSIWYG canvas without the legacy Markdown preview", async ({
     page,
   }) => {

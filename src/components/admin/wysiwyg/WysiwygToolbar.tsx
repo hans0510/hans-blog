@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Code2,
@@ -18,7 +24,7 @@ type ToolbarButtonProps = {
   label: string;
   active?: boolean;
   disabled?: boolean;
-  icon: React.ReactNode;
+  icon: ReactNode;
   onClick: () => void;
 };
 
@@ -46,20 +52,43 @@ function ToolbarButton({
 }
 
 export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
+  const imageInputId = useId();
+  const [isImageFormOpen, setIsImageFormOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrlError, setImageUrlError] = useState("");
   const disabled = !editor;
 
-  function insertImage() {
+  function openImageForm() {
     if (!editor) {
       return;
     }
 
-    const src = window.prompt("图片 URL")?.trim();
+    setImageUrlError("");
+    setIsImageFormOpen(true);
+  }
+
+  function cancelImageForm() {
+    setImageUrl("");
+    setImageUrlError("");
+    setIsImageFormOpen(false);
+  }
+
+  function insertImage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!editor) {
+      return;
+    }
+
+    const src = imageUrl.trim();
 
     if (!src) {
+      setImageUrlError("请输入图片 URL。");
       return;
     }
 
     editor.chain().focus().setImage({ src }).run();
+    cancelImageForm();
   }
 
   return (
@@ -106,10 +135,36 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
       />
       <ToolbarButton
         label="插入图片"
+        active={isImageFormOpen}
         disabled={disabled}
         icon={<ImageIcon aria-hidden="true" className="h-4 w-4" />}
-        onClick={insertImage}
+        onClick={openImageForm}
       />
+      {isImageFormOpen ? (
+        <form className="lab-wysiwyg-image-form" onSubmit={insertImage}>
+          <label htmlFor={imageInputId}>图片 URL</label>
+          <input
+            id={imageInputId}
+            type="url"
+            value={imageUrl}
+            autoFocus
+            placeholder="https://example.com/image.png"
+            onChange={(event) => {
+              setImageUrl(event.target.value);
+              setImageUrlError("");
+            }}
+          />
+          <button type="submit">确认插入图片</button>
+          <button type="button" onClick={cancelImageForm}>
+            取消
+          </button>
+          {imageUrlError ? (
+            <p role="alert" className="lab-wysiwyg-image-error">
+              {imageUrlError}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
     </div>
   );
 }
