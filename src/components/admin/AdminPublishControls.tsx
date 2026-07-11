@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { EyeOff, Send, Star, StarOff } from "lucide-react";
 
@@ -13,6 +13,7 @@ type AdminPublishControlsProps = {
   featured: boolean;
   compact?: boolean;
   disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   onMutated?: (post: AdminMutationPostPayload) => void;
 };
 
@@ -48,10 +49,13 @@ export function AdminPublishControls({
   featured,
   compact = false,
   disabled = false,
+  onBusyChange,
   onMutated,
 }: AdminPublishControlsProps) {
   const router = useRouter();
   const mutationRequestRef = useRef(false);
+  const reportedBusyRef = useRef(false);
+  const [isRefreshing, startTransition] = useTransition();
   const [publicationState, setPublicationState] = useState({
     featured,
     status,
@@ -60,6 +64,19 @@ export function AdminPublishControls({
     useState<PublishOperation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isPublished = publicationState.status === "PUBLISHED";
+  const isBusy = pendingOperation !== null || isRefreshing;
+
+  const reportBusy = useCallback(
+    (busy: boolean) => {
+      if (reportedBusyRef.current === busy) {
+        return;
+      }
+
+      reportedBusyRef.current = busy;
+      onBusyChange?.(busy);
+    },
+    [onBusyChange],
+  );
 
   useEffect(() => {
     setPublicationState({
@@ -67,6 +84,12 @@ export function AdminPublishControls({
       status,
     });
   }, [featured, status]);
+
+  useEffect(() => {
+    if (!isBusy) {
+      reportBusy(false);
+    }
+  }, [isBusy, reportBusy]);
 
   function confirmUnpublish() {
     return window.confirm(
@@ -92,6 +115,7 @@ export function AdminPublishControls({
     }
 
     mutationRequestRef.current = true;
+    reportBusy(true);
     setError(null);
     setPendingOperation(operation);
 
@@ -118,7 +142,9 @@ export function AdminPublishControls({
         status: payload.post.status,
       });
       onMutated?.(payload.post);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+      });
     } catch {
       setError("发布状态更新失败，请检查网络后重试。");
     } finally {
@@ -129,13 +155,13 @@ export function AdminPublishControls({
 
   return (
     <div
-      aria-busy={pendingOperation !== null}
+      aria-busy={isBusy}
       className={`flex flex-wrap items-center gap-2 ${compact ? "lg:justify-end" : ""}`}
     >
       <button
         type="button"
         className={buttonClass(!isPublished)}
-        disabled={disabled || pendingOperation !== null}
+        disabled={disabled || isBusy}
         onClick={handleVisibilityToggle}
       >
         {isPublished ? (
@@ -148,7 +174,7 @@ export function AdminPublishControls({
       <button
         type="button"
         className={buttonClass(false)}
-        disabled={disabled || pendingOperation !== null}
+        disabled={disabled || isBusy}
         onClick={() =>
           void runMutation(
             publicationState.featured ? "unfeature" : "feature",

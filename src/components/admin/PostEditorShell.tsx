@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
@@ -173,23 +180,69 @@ function normalizeDraftFieldErrors(
     : { form: "草稿保存失败。" };
 }
 
-function draftFormsEqual(left: DraftFormState, right: DraftFormState) {
-  return (
-    left.title === right.title &&
-    left.slug === right.slug &&
-    left.excerpt === right.excerpt &&
-    left.coverImage === right.coverImage &&
-    left.bodyMarkdown === right.bodyMarkdown &&
-    left.categoryId === right.categoryId &&
-    left.newCategoryName === right.newCategoryName &&
-    left.tagIds.length === right.tagIds.length &&
-    left.tagIds.every((tagId, index) => tagId === right.tagIds[index]) &&
-    left.newTagNames === right.newTagNames &&
-    left.seriesId === right.seriesId &&
-    left.newSeriesName === right.newSeriesName &&
-    left.seriesOrder === right.seriesOrder &&
-    left.featured === right.featured
-  );
+function tagIdValuesEqual(left: string[], right: string[]) {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  const sortedRight = [...right].sort();
+
+  return [...left]
+    .sort()
+    .every((tagId, index) => tagId === sortedRight[index]);
+}
+
+function mergeCanonicalDraft(
+  current: DraftFormState,
+  submitted: DraftFormState,
+  canonical: DraftFormState,
+) {
+  const categoryUnchanged =
+    current.categoryId === submitted.categoryId &&
+    current.newCategoryName === submitted.newCategoryName;
+  const tagsUnchanged =
+    tagIdValuesEqual(current.tagIds, submitted.tagIds) &&
+    current.newTagNames === submitted.newTagNames;
+  const seriesUnchanged =
+    current.seriesId === submitted.seriesId &&
+    current.newSeriesName === submitted.newSeriesName &&
+    current.seriesOrder === submitted.seriesOrder;
+
+  return {
+    title: current.title === submitted.title ? canonical.title : current.title,
+    slug: current.slug === submitted.slug ? canonical.slug : current.slug,
+    excerpt:
+      current.excerpt === submitted.excerpt ? canonical.excerpt : current.excerpt,
+    coverImage:
+      current.coverImage === submitted.coverImage
+        ? canonical.coverImage
+        : current.coverImage,
+    bodyMarkdown:
+      current.bodyMarkdown === submitted.bodyMarkdown
+        ? canonical.bodyMarkdown
+        : current.bodyMarkdown,
+    categoryId: categoryUnchanged
+      ? canonical.categoryId
+      : current.categoryId,
+    newCategoryName: categoryUnchanged
+      ? canonical.newCategoryName
+      : current.newCategoryName,
+    tagIds: tagsUnchanged ? canonical.tagIds : current.tagIds,
+    newTagNames: tagsUnchanged
+      ? canonical.newTagNames
+      : current.newTagNames,
+    seriesId: seriesUnchanged ? canonical.seriesId : current.seriesId,
+    newSeriesName: seriesUnchanged
+      ? canonical.newSeriesName
+      : current.newSeriesName,
+    seriesOrder: seriesUnchanged
+      ? canonical.seriesOrder
+      : current.seriesOrder,
+    featured:
+      current.featured === submitted.featured
+        ? canonical.featured
+        : current.featured,
+  };
 }
 
 function splitTaxonomyNames(value: string) {
@@ -289,7 +342,9 @@ export function PostEditorShell({
   const excerptId = useId();
   const excerptErrorId = `${excerptId}-error`;
   const saveRequestRef = useRef(false);
+  const publicationBusyRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublicationBusy, setIsPublicationBusy] = useState(false);
   const [isRefreshing, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
   const [savedPostId, setSavedPostId] = useState(post?.id ?? "");
@@ -316,6 +371,11 @@ export function PostEditorShell({
   );
   const showVisualEditor = mode === "create" || compatibility.compatible;
 
+  const handlePublicationBusyChange = useCallback((busy: boolean) => {
+    publicationBusyRef.current = busy;
+    setIsPublicationBusy((current) => (current === busy ? current : busy));
+  }, []);
+
   function updateForm(patch: Partial<DraftFormState>) {
     setForm((current) => ({
       ...current,
@@ -332,7 +392,7 @@ export function PostEditorShell({
   }
 
   async function saveDraft() {
-    if (saveRequestRef.current) {
+    if (saveRequestRef.current || publicationBusyRef.current) {
       return;
     }
 
@@ -420,25 +480,29 @@ export function PostEditorShell({
         });
       }
 
+      const canonicalForm: DraftFormState = {
+        ...nextForm,
+        title: payload?.post?.title ?? nextForm.title,
+        slug: payload?.post?.slug ?? nextForm.slug,
+        featured: payload?.post?.featured ?? nextForm.featured,
+        categoryId: payload?.post
+          ? (payload.post.categoryId ?? "")
+          : nextForm.categoryId,
+        newCategoryName: "",
+        tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
+        newTagNames: "",
+        seriesId: payload?.post
+          ? (payload.post.seriesId ?? "")
+          : nextForm.seriesId,
+        newSeriesName: "",
+        seriesOrder:
+          payload?.post?.seriesOrder === null
+            ? ""
+            : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
+      };
+
       setForm((current) =>
-        draftFormsEqual(current, submittedForm)
-          ? {
-              ...nextForm,
-              featured: payload?.post?.featured ?? nextForm.featured,
-              categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
-              newCategoryName: "",
-              tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
-              newTagNames: "",
-              seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
-              newSeriesName: "",
-              seriesOrder:
-                payload?.post?.seriesOrder === null
-                  ? ""
-                  : String(
-                      payload?.post?.seriesOrder ?? nextForm.seriesOrder,
-                    ),
-            }
-          : current,
+        mergeCanonicalDraft(current, submittedForm, canonicalForm),
       );
       setErrors({});
       setStatus(payload?.message ?? "草稿已保存");
@@ -491,7 +555,7 @@ export function PostEditorShell({
 
       <div
         data-testid="editor-actions"
-        aria-busy={isSaving || isRefreshing}
+        aria-busy={isSaving || isRefreshing || isPublicationBusy}
         className="flex flex-col items-stretch gap-2 lg:sticky lg:top-4 lg:z-20 lg:ml-auto lg:w-fit lg:max-w-full lg:rounded-lab lg:border lg:border-[var(--lab-border-hairline)] lg:bg-lab-surface lg:p-3 lg:shadow-[3px_3px_0_rgba(16,18,23,0.12)]"
       >
         {status ? (
@@ -509,13 +573,19 @@ export function PostEditorShell({
             status={publicationState.status}
             featured={publicationState.featured}
             disabled={isSaving || isRefreshing}
+            onBusyChange={handlePublicationBusyChange}
             onMutated={handlePublicationMutation}
           />
         ) : null}
         <button
           type="button"
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text disabled:cursor-not-allowed disabled:opacity-70"
-          disabled={isSaving || isRefreshing || !showVisualEditor}
+          disabled={
+            isSaving ||
+            isRefreshing ||
+            isPublicationBusy ||
+            !showVisualEditor
+          }
           onClick={saveDraft}
         >
           <Save aria-hidden="true" className="h-4 w-4" />
