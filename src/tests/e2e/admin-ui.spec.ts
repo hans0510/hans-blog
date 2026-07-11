@@ -595,6 +595,28 @@ test.describe("admin visual contract", () => {
     expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
   });
 
+  test("ProseMirror focus indicator is visibly cobalt", async ({ page }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    const bodyEditor = page.getByRole("textbox", { name: "正文" });
+    await bodyEditor.focus();
+    const editorFocusOutline = await bodyEditor.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        color: style.outlineColor,
+        style: style.outlineStyle,
+        width: Number.parseFloat(style.outlineWidth),
+      };
+    });
+
+    expect(editorFocusOutline).toMatchObject({
+      color: colors.cobalt,
+      style: "solid",
+    });
+    expect(editorFocusOutline.width).toBeGreaterThanOrEqual(2);
+  });
+
   test("image destination policy blocks direct create and edit bypasses without writes", async ({
     page,
   }, testInfo) => {

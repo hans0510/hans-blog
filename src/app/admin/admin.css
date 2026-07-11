@@ -369,6 +369,11 @@
   color: var(--admin-ink);
 }
 
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror:focus-visible {
+  outline: 2px solid var(--admin-cobalt);
+  outline-offset: -2px;
+}
+
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h1,
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h2,
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h3,
