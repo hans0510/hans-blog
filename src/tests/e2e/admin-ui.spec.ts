@@ -148,6 +148,17 @@ async function countAdminUiPosts(slug: string) {
   }
 }
 
+async function deleteAdminUiPost(id: string) {
+  getRequiredAdminEnv();
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.post.delete({ where: { id } });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 function directPostPayload(slug: string, bodyMarkdown: string) {
   return {
     title: "后台图片地址策略",
@@ -731,6 +742,30 @@ test.describe("admin visual contract", () => {
     );
     await expect(confirmButton).toBeEnabled();
     expect(requestCount).toBe(1);
+  });
+
+  test("concurrently deleted edit target surfaces its id error in the form", async ({
+    page,
+  }, testInfo) => {
+    const fixtures = await seedAdminUiFixtures(testInfo.project.name);
+
+    await signInAdmin(page);
+    await page.goto(`/admin/posts/${fixtures.draft.id}`);
+    await deleteAdminUiPost(fixtures.draft.id);
+    await page.route("**/api/admin/posts/edit", async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({ fieldErrors: { id: "文章不存在。" } }),
+      });
+    });
+    await page.getByLabel("标题", { exact: true }).fill("并发删除后的保存");
+    await page.getByRole("button", { name: "保存草稿" }).click();
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "文章不存在。" }),
+    ).toHaveText("文章不存在。");
+    await expect(page.getByRole("button", { name: "保存草稿" })).toBeEnabled();
   });
 
   test("image destination policy blocks direct create and edit bypasses without writes", async ({

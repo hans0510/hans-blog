@@ -126,6 +126,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | WR-03 复审修复 | 正文 ProseMirror 获得 2px cobalt `:focus-visible` outline；headed/Xvfb computed-style 回归 1/1 |
 | WR-04 复审修复 | create/edit/delete request-pending 从 fetch 前持续到 finally；同步 ref 阻止重复请求，删除期间禁止关闭；延迟/abort/unknown-error headed 回归 2/2 |
 | WR-05 复审修复 | 保留真实 `role=toolbar`，六个命令使用 roving tabindex，并实现 ArrowLeft/ArrowRight/Home/End（含首尾循环）；headed 键盘回归 1/1 |
+| WR-06 复审修复 | 编辑器把 `id` 及任意无对应可见控件的 server fieldError 汇总到 form alert；真实删除编辑目标后的 id-error headed 回归 1/1 |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 

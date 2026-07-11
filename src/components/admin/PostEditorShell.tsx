@@ -55,6 +55,22 @@ type EditorPublicationState = {
 
 type DraftFieldErrors = Partial<Record<keyof DraftFormState | "form", string>>;
 
+const draftFieldNames = new Set<keyof DraftFormState>([
+  "title",
+  "slug",
+  "excerpt",
+  "coverImage",
+  "bodyMarkdown",
+  "categoryId",
+  "newCategoryName",
+  "tagIds",
+  "newTagNames",
+  "seriesId",
+  "newSeriesName",
+  "seriesOrder",
+  "featured",
+]);
+
 const invalidSlugMessage = "URL 路径只能使用小写字母、数字和连字符。";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -126,6 +142,35 @@ function validateDraft(form: DraftFormState): DraftFieldErrors {
   }
 
   return errors;
+}
+
+function normalizeDraftFieldErrors(
+  fieldErrors: Record<string, string> | undefined,
+): DraftFieldErrors {
+  const normalized: DraftFieldErrors = {};
+  const formMessages: string[] = [];
+
+  for (const [field, message] of Object.entries(fieldErrors ?? {})) {
+    if (typeof message !== "string" || !message.trim()) {
+      continue;
+    }
+
+    if (field === "form") {
+      formMessages.push(message);
+    } else if (draftFieldNames.has(field as keyof DraftFormState)) {
+      normalized[field as keyof DraftFormState] = message;
+    } else {
+      formMessages.push(message);
+    }
+  }
+
+  if (formMessages.length > 0) {
+    normalized.form = formMessages.join(" ");
+  }
+
+  return Object.keys(normalized).length > 0
+    ? normalized
+    : { form: "草稿保存失败。" };
 }
 
 function splitTaxonomyNames(value: string) {
@@ -319,7 +364,7 @@ export function PostEditorShell({
       const payload = (await response.json().catch(() => null)) as
         | {
             message?: string;
-            fieldErrors?: DraftFieldErrors;
+            fieldErrors?: Record<string, string>;
             post?: {
               id: string;
               title: string;
@@ -336,7 +381,7 @@ export function PostEditorShell({
         | null;
 
       if (!response.ok) {
-        setErrors(payload?.fieldErrors ?? { form: "草稿保存失败。" });
+        setErrors(normalizeDraftFieldErrors(payload?.fieldErrors));
         return;
       }
 
