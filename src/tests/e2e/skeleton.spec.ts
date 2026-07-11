@@ -31,7 +31,7 @@ async function withProbeEnv(
 }
 
 test.describe("walking skeleton probe", () => {
-  test("keeps the diagnostic API unavailable in production unless explicitly enabled", async () => {
+  test("keeps the diagnostic API unavailable in production even with the legacy flag", async () => {
     await withProbeEnv({ nodeEnv: "production" }, async () => {
       await expect((await GET()).status).toBe(404);
       await expect((await POST()).status).toBe(404);
@@ -40,7 +40,8 @@ test.describe("walking skeleton probe", () => {
     await withProbeEnv(
       { nodeEnv: "production", enabled: "true" },
       async () => {
-        await expect((await GET()).status).toBe(200);
+        await expect((await GET()).status).toBe(404);
+        await expect((await POST()).status).toBe(404);
       },
     );
   });

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { PublicationStatus } from "@/generated/prisma/enums";
+import { runGuardedQuery } from "@/lib/admin/guarded-query";
+import { requireAdmin } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db/prisma";
 
 export type AdminPostSummary = {
@@ -136,93 +138,99 @@ function mapEditorPost(post: Parameters<typeof mapPostSummary>[0] & {
 }
 
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
-  const [recentPosts, draftQueue, drafts, categories, tags, series] =
-    await Promise.all([
-      prisma.post.findMany({
-        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-        take: 5,
-        include: adminPostInclude,
-      }),
-      prisma.post.findMany({
-        where: {
-          status: PublicationStatus.DRAFT,
-        },
-        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-        take: 5,
-        include: adminPostInclude,
-      }),
-      prisma.post.count({
-        where: {
-          status: PublicationStatus.DRAFT,
-        },
-      }),
-      prisma.category.count(),
-      prisma.tag.count(),
-      prisma.series.count(),
-    ]);
+  return runGuardedQuery(requireAdmin, async () => {
+    const [recentPosts, draftQueue, drafts, categories, tags, series] =
+      await Promise.all([
+        prisma.post.findMany({
+          orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+          take: 5,
+          include: adminPostInclude,
+        }),
+        prisma.post.findMany({
+          where: {
+            status: PublicationStatus.DRAFT,
+          },
+          orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+          take: 5,
+          include: adminPostInclude,
+        }),
+        prisma.post.count({
+          where: {
+            status: PublicationStatus.DRAFT,
+          },
+        }),
+        prisma.category.count(),
+        prisma.tag.count(),
+        prisma.series.count(),
+      ]);
 
-  return {
-    metrics: {
-      drafts,
-      recentlyEdited: recentPosts.length,
-      categories,
-      tags,
-      series,
-    },
-    recentPosts: recentPosts.map(mapPostSummary),
-    draftQueue: draftQueue.map(mapPostSummary),
-  };
+    return {
+      metrics: {
+        drafts,
+        recentlyEdited: recentPosts.length,
+        categories,
+        tags,
+        series,
+      },
+      recentPosts: recentPosts.map(mapPostSummary),
+      draftQueue: draftQueue.map(mapPostSummary),
+    };
+  });
 }
 
 export async function getAdminPostList() {
-  const posts = await prisma.post.findMany({
-    orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-    include: adminPostInclude,
-  });
+  return runGuardedQuery(requireAdmin, async () => {
+    const posts = await prisma.post.findMany({
+      orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      include: adminPostInclude,
+    });
 
-  return posts.map(mapPostSummary);
+    return posts.map(mapPostSummary);
+  });
 }
 
 export async function getAdminPostEditorData(postId?: string) {
-  const [post, categories, tags, series] = await Promise.all([
-    postId
-      ? prisma.post.findUnique({
-          where: {
-            id: postId,
-          },
-          include: adminPostInclude,
-        })
-      : Promise.resolve(null),
-    prisma.category.findMany({
-      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-      },
-    }),
-    prisma.tag.findMany({
-      orderBy: [{ name: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-      },
-    }),
-    prisma.series.findMany({
-      orderBy: [{ title: "asc" }, { createdAt: "asc" }],
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-      },
-    }),
-  ]);
+  return runGuardedQuery(requireAdmin, async () => {
+    const [post, categories, tags, series] = await Promise.all([
+      postId
+        ? prisma.post.findUnique({
+            where: {
+              id: postId,
+            },
+            include: adminPostInclude,
+          })
+        : Promise.resolve(null),
+      prisma.category.findMany({
+        orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      }),
+      prisma.tag.findMany({
+        orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      }),
+      prisma.series.findMany({
+        orderBy: [{ title: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+        },
+      }),
+    ]);
 
-  return {
-    post: post ? mapEditorPost(post) : null,
-    categories,
-    tags,
-    series,
-  };
+    return {
+      post: post ? mapEditorPost(post) : null,
+      categories,
+      tags,
+      series,
+    };
+  });
 }
