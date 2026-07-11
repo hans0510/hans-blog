@@ -1,6 +1,16 @@
-import { readFile } from "node:fs/promises";
-import { extname } from "node:path";
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const executableExtensions = new Set([
   ".js",
@@ -12,6 +22,26 @@ const executableExtensions = new Set([
   ".mts",
   ".cts",
 ]);
+
+const sensitiveIdentifierSuffix =
+  /(?:^|_)(?:api_key|access_token|auth_token|client_secret|session_secret|password(?:_hash)?|private_key|secret|database_url|aws_secret_access_key|github_token|npm_token)$/;
+
+function isSensitiveIdentifier(value) {
+  const normalized = value
+    .replace(/([a-z\d])([A-Z])/g, "$1_$2")
+    .replace(/[-.]+/g, "_")
+    .toLowerCase();
+
+  return sensitiveIdentifierSuffix.test(normalized);
+}
+
+function hasHighEntropyShape(value) {
+  return (
+    value.length >= 16 &&
+    !/\s/.test(value) &&
+    new Set(value).size >= 4
+  );
+}
 
 const credentialRules = [
   {
@@ -55,7 +85,18 @@ const credentialRules = [
   {
     id: "literal-secret-assignment",
     pattern:
-      /\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|password|private[_-]?key|secret)\b\s*[:=]\s*["'`]([^\n"'`]{16,})["'`]/gi,
+      /(["'`]?)([A-Za-z_$][A-Za-z\d_$.-]*)\1\s*[:=]\s*(?:"([^"\r\n]{16,})"|'([^'\r\n]{16,})'|`([^`\r\n]{16,})`|([^\s,;}\]#"'`]{16,}))/g,
+    matches(match, path) {
+      const value = match.slice(3).find((candidate) => candidate !== undefined);
+      const isUnquoted = match[6] !== undefined;
+
+      return (
+        isSensitiveIdentifier(match[2]) &&
+        typeof value === "string" &&
+        !(isUnquoted && executableExtensions.has(extname(path).toLowerCase())) &&
+        hasHighEntropyShape(value)
+      );
+    },
   },
   {
     id: "nonempty-sensitive-env",
@@ -145,6 +186,10 @@ function collectMatches(path, source, rules, findings) {
     rule.pattern.lastIndex = 0;
 
     for (const match of source.matchAll(rule.pattern)) {
+      if (rule.matches && !rule.matches(match, path)) {
+        continue;
+      }
+
       if (isAllowed(path, rule.id, match[0])) {
         continue;
       }
@@ -204,10 +249,104 @@ async function scan() {
   );
 }
 
-try {
-  await scan();
-} catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Security source scan failed: ${message}`);
-  process.exitCode = 2;
+const scannerPath = fileURLToPath(import.meta.url);
+
+function runScanner(root) {
+  return spawnSync(process.execPath, [scannerPath], {
+    cwd: root,
+    encoding: "utf8",
+  });
+}
+
+async function createGitFixture(files) {
+  const root = await mkdtemp(join(tmpdir(), "security-source-scan-"));
+  const initialized = spawnSync("git", ["init", "-q"], { cwd: root });
+
+  assert.equal(initialized.status, 0, initialized.stderr?.toString("utf8"));
+
+  for (const [path, contents] of Object.entries(files)) {
+    const absolutePath = join(root, path);
+    await mkdir(dirname(absolutePath), { recursive: true });
+    await writeFile(absolutePath, contents);
+  }
+
+  const added = spawnSync("git", ["add", "."], { cwd: root });
+  assert.equal(added.status, 0, added.stderr?.toString("utf8"));
+  return root;
+}
+
+async function runSelfTest() {
+  const roots = [];
+  const entropy = `${"0123456789".repeat(3)}01`;
+  const upperSecret = ["SESSION", "SECRET"].join("_");
+  const lowerSecret = ["session", "secret"].join("_");
+
+  try {
+    const findingRoot = await createGitFixture({
+      "config.yml": [
+        `ADMIN_${upperSecret}: "${entropy}"`,
+        `ADMIN_${upperSecret} = "${entropy}"`,
+        `${lowerSecret}: "${entropy}"`,
+        `credentials: { "SERVICE_API_KEY": "${entropy}" }`,
+        `database_password: ${entropy}`,
+      ].join("\n"),
+    });
+    roots.push(findingRoot);
+    const finding = runScanner(findingRoot);
+
+    assert.equal(finding.status, 1, finding.stdout || finding.stderr);
+    assert.equal(
+      finding.stderr.match(/\[literal-secret-assignment\]/g)?.length,
+      5,
+      finding.stderr,
+    );
+
+    const cleanRoot = await createGitFixture({
+      "config.yml": "ADMIN_SESSION_SECRET: \"\"\nlabel: public-value\n",
+    });
+    roots.push(cleanRoot);
+    const clean = runScanner(cleanRoot);
+
+    assert.equal(clean.status, 0, clean.stderr);
+
+    const gitFailureRoot = await mkdtemp(
+      join(tmpdir(), "security-source-scan-not-git-"),
+    );
+    roots.push(gitFailureRoot);
+    const gitFailure = runScanner(gitFailureRoot);
+
+    assert.equal(gitFailure.status, 2, gitFailure.stderr);
+
+    const readFailureRoot = await createGitFixture({});
+    roots.push(readFailureRoot);
+    await symlink("missing-target", join(readFailureRoot, "broken.txt"));
+    const added = spawnSync("git", ["add", "broken.txt"], {
+      cwd: readFailureRoot,
+    });
+    assert.equal(added.status, 0, added.stderr?.toString("utf8"));
+    const readFailure = runScanner(readFailureRoot);
+
+    assert.equal(readFailure.status, 2, readFailure.stderr);
+    console.log("Security source scan self-test passed.");
+  } finally {
+    await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true })));
+  }
+}
+
+if (process.argv.includes("--self-test")) {
+  try {
+    await runSelfTest();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Security source scan self-test failed: ${message}`);
+    process.exitCode = 1;
+  }
+} else {
+  try {
+    await scan();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Security source scan failed: ${message}`);
+    process.exitCode = 2;
+  }
 }
