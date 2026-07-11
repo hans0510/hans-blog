@@ -114,7 +114,6 @@ describe("hasOnlyAllowedMarkdownImageDestinations", () => {
     "![backslash relative](\\\\attacker.example\\image.png)",
     "![empty]()",
     "![malformed](https://)",
-    "![unterminated](/images/image.png \"title)",
   ])("rejects inline bypass %s", (markdown) => {
     expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(false);
   });
@@ -140,6 +139,42 @@ describe("hasOnlyAllowedMarkdownImageDestinations", () => {
     );
   });
 
+  it.each([
+    [
+      "block-quoted definition",
+      [
+        "> ![alt][x]",
+        ">",
+        "> [x]: //attacker.example/pixel.png",
+      ].join("\n"),
+    ],
+    [
+      "escaped closing bracket in a label",
+      String.raw`![alt][foo\]]
+
+[foo\]]: javascript:alert(1)`,
+    ],
+    [
+      "nested container definition",
+      [
+        "> - ![nested][asset]",
+        ">",
+        ">   [asset]: data:image/png;base64,unsafe",
+      ].join("\n"),
+    ],
+    [
+      "unsafe duplicate in a container",
+      [
+        "> ![duplicate][asset]",
+        ">",
+        "> [asset]: /images/safe.png",
+        "> [asset]: //attacker.example/duplicate.png",
+      ].join("\n"),
+    ],
+  ])("rejects %s parsed by CommonMark", (_description, markdown) => {
+    expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(false);
+  });
+
   it("ignores escaped image markers, inline code and fenced code", () => {
     const markdown = [
       String.raw`\![escaped](javascript:alert(1))`,
@@ -153,6 +188,8 @@ describe("hasOnlyAllowedMarkdownImageDestinations", () => {
       "~~~md",
       "![tilde fenced](ftp://example.com/image.png)",
       "~~~",
+      "",
+      "![not rendered as an image](/images/image.png \"title)",
     ].join("\n");
 
     expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(true);

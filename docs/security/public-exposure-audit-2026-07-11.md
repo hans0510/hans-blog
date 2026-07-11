@@ -11,7 +11,7 @@ public_exposure: blocked_pending_provider_controls
 
 ## 结论状态
 
-Gate A 与修复后的 Gate B 均已通过。计划内的后台查询鉴权高危缺口已经关闭；SEC-12 经重规划后也已修复，真实 `next start` headed Chromium 登录和原生 POST 退出流程无 CSP 违规。复审没有仍开放的 high/critical 应用问题，每个 medium/low 项均有修复、接受理由或部署门禁。
+Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图片引用定义解析绕过已改为使用与渲染一致的 CommonMark AST 语法，block quote、嵌套容器、转义标签和重复定义的直接 API 零写入回归均通过。计划内的后台查询鉴权高危缺口已经关闭；SEC-12 经重规划后也已修复，真实 `next start` headed Chromium 登录和原生 POST 退出流程无 CSP 违规。复审没有仍开放的 high/critical 应用问题，每个 medium/low 项均有修复、接受理由或部署门禁。
 
 这里的 `passed` 只表示仓库内应用控制通过本轮审计，不表示可以立即暴露公网。TLS、反代/WAF、生产秘密、数据库、备份、运行时裁剪、日志告警和规范域名实测仍是阻塞发布的供应商门禁；本报告不替代基础设施漏洞扫描或渗透测试。
 
@@ -23,7 +23,7 @@ Gate A 与修复后的 Gate B 均已通过。计划内的后台查询鉴权高�
 | 全文本源码/凭据扫描 | 通过 | 255 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
 | 扫描器退出语义 | 通过 | 临时 Git fixture 分别证明 clean=0、finding=1、Git/tool failure=2 |
 | 依赖审计 | 阈值通过 | `npm audit --audit-level=high` 与 `npm audit --omit=dev --audit-level=high` 均无 high/critical；均报告 5 个 moderate 受影响包节点 |
-| 图片 URL 策略单测 | 通过 | 47/47，覆盖 HTTPS、相对路径、协议混淆、Markdown inline/reference 与代码块绕过 |
+| 图片 URL 策略单测 | 通过 | 50/50，覆盖 HTTPS、相对路径、协议混淆、Markdown inline/reference、CommonMark 容器/转义标签/重复定义与代码块绕过 |
 | 认证与写入边界 | 通过 | headed/Xvfb：29 passed、1 个非 desktop 用例按项目条件跳过 |
 | 公开内容与 Markdown | 通过 | 4/4，覆盖 published-only、统一 404、安全 Markdown/Shiki/TOC |
 | Headless 点击环境 | 非应用问题 | Chromium 149 headless 在空白 data URL 按钮也会 actionability 超时；相同应用用例 headed/Xvfb 通过，不计为应用 finding |
@@ -53,7 +53,7 @@ Gate A 与修复后的 Gate B 均已通过。计划内的后台查询鉴权高�
 | CSRF/origin 与重定向 | Server Action 使用 Next 同源保护；自定义写路由要求精确 Origin；退出目标不读取 Host/forwarded headers；无效 canonical origin 在任何会话副作用前返回通用 500 | 通过；反代仍必须固定 canonical host/origin |
 | 请求与协议输入 | 操作 allowlist、Zod DTO、slug 约束、taxonomy/id 校验；封面仅 HTTPS，Markdown 图片仅站内/相对/HTTPS | 通过；总 body/URL/timeout 由反代门禁控制 |
 | Prisma 与公开草稿隔离 | 公共查询共享 `PUBLISHED + publishedAt` 条件；路由无拼接 SQL；后台写入事务化；后台读在 DAL 内重新鉴权 | 通过 |
-| Markdown/XSS/metadata | raw HTML 预剥离、`skipHtml`、rehype-sanitize、无 `rehype-raw`/dangerous HTML/eval sink；metadata 经 Next API | 通过 |
+| Markdown/XSS/metadata | 图片地址使用与渲染一致的 `remark-parse` AST 语法并校验被图片引用的全部定义；raw HTML 预剥离、`skipHtml`、rehype-sanitize、无 `rehype-raw`/dangerous HTML/eval sink；metadata 经 Next API | 通过 |
 | 诊断路由 | 本地 probe 有独立 gate；生产环境无条件禁用 | 通过 |
 | 错误与 client props | 公开错误不呈现异常细节；私有正文只传给受保护编辑器；401/400 返回固定类型 | 响应边界通过；服务端未授权堆栈日志见 SEC-11 |
 | 秘密与环境 | `.env*` 默认忽略、示例为空、服务端 env schema、扫描 0 项 | 仓库通过；生产注入与轮换是部署阻塞项 |
@@ -79,8 +79,9 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | SEC-10 | low | privacy | accepted | 管理员可配置 HTTPS 外部图片，读者浏览器可能向第三方图片域发送请求；referrer policy 降低路径泄露 |
 | SEC-11 | medium | operations | accepted / transferred | 每个未授权后台读响应不泄露正文或异常，但 App Router 并行求值会向服务端日志写一条 `UnauthorizedAdminError` 堆栈；反代限速、日志过滤与告警必须避免放大和路径信息暴露 |
 | SEC-12 | medium | application/deployment integration | mitigated / verified | 退出路由只接受无凭据、无 path/query/hash 的绝对 HTTP(S) origin；忽略 Host/forwarded headers；无效配置为通用 500 且无会话副作用；未启用 `trustHostHeader` |
+| SEC-13 | critical | application | mitigated / verified | Markdown 图片策略改为 `unified` + `remark-parse` AST 遍历；校验 direct image 及 imageReference 对应的全部 definition，含容器、转义标签和重复定义；direct create/edit 均证明拒绝且零写入 |
 
-最终统计：critical 0；application high 0 open（SEC-01 已修复）；deployment high 1 transferred/blocking；medium 7（3 mitigated、3 accepted、1 transferred，其中 SEC-04 代表 5 个受影响包节点）；low 3 accepted。没有未处置的 high/critical 应用项。
+最终统计：critical 1 mitigated、0 open；application high 0 open（SEC-01 已修复）；deployment high 1 transferred/blocking；medium 7（3 mitigated、3 accepted、1 transferred，其中 SEC-04 代表 5 个受影响包节点）；low 3 accepted。没有未处置的 high/critical 应用项。
 
 ## 已授权的计划内修复
 
@@ -90,6 +91,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 4. `next.config.ts` 关闭 power header，添加静态兼容 CSP、HSTS、frame/nosniff/referrer/permissions 与 admin robots；生产不含 `unsafe-eval`。
 5. 使用真实 `next start` 响应验证 `/`、`/admin/login` 和 skeleton GET/POST。
 6. 退出路由使用严格 canonical origin；无效配置 fail closed，Host/forwarded headers 不能影响目标，CSRF 拒绝与会话销毁顺序保持不变。
+7. Markdown 图片策略使用与公开渲染相同的 CommonMark parser；所有 direct image 及被 imageReference 引用的定义（包括重复定义）都在持久化前校验，`rehype-sanitize` 继续作为独立末端防线。
 
 ## SEC-12 发现、重规划与修复
 
@@ -114,6 +116,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | `npm run lint` | 通过 |
 | 两种 `npm audit --audit-level=high` | 退出 0；均为 5 moderate，0 high/critical |
 | 全文本扫描 | 267 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
+| CR-01 复审修复 | AST 策略单测 50/50；headed/Xvfb direct create/edit 零写入 E2E 1/1；修复后源码扫描 0 finding |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 

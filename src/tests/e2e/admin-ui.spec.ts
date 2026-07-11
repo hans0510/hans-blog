@@ -610,6 +610,12 @@ test.describe("admin visual contract", () => {
       "![escaped](javascript\\:alert\\(1\\))",
       "![reference][asset]\n\n[asset]: file:///etc/passwd",
       "![duplicate][asset]\n\n[asset]: /images/safe.png\n[asset]: ftp://example.com/image.png",
+      "> ![quoted][asset]\n>\n> [asset]: //attacker.example/pixel.png",
+      String.raw`![escaped label][foo\]]
+
+[foo\]]: javascript:alert(1)`,
+      "> - ![nested][asset]\n>\n>   [asset]: data:image/png;base64,unsafe",
+      "> ![quoted duplicate][asset]\n>\n> [asset]: /images/safe.png\n> [asset]: //attacker.example/duplicate.png",
     ];
 
     await signInAdmin(page);
@@ -675,25 +681,27 @@ test.describe("admin visual contract", () => {
     });
 
     const originalBody = fixtures.draft.bodyMarkdown;
-    const unsafeEditResponse = await page.request.post(
-      "/api/admin/posts/edit",
-      {
-        headers: sameOriginHeaders,
-        data: {
-          ...directPostPayload(fixtures.draft.slug, "![unsafe][asset]\n\n[asset]: data:image/png;base64,unsafe"),
-          id: fixtures.draft.id,
+    for (const bodyMarkdown of unsafeMarkdown.slice(-4)) {
+      const unsafeEditResponse = await page.request.post(
+        "/api/admin/posts/edit",
+        {
+          headers: sameOriginHeaders,
+          data: {
+            ...directPostPayload(fixtures.draft.slug, bodyMarkdown),
+            id: fixtures.draft.id,
+          },
         },
-      },
-    );
-    const unsafeEditPayload = (await unsafeEditResponse.json()) as {
-      fieldErrors?: { bodyMarkdown?: string };
-    };
+      );
+      const unsafeEditPayload = (await unsafeEditResponse.json()) as {
+        fieldErrors?: { bodyMarkdown?: string };
+      };
 
-    expect(unsafeEditResponse.status()).toBe(400);
-    expect(unsafeEditPayload.fieldErrors?.bodyMarkdown).toBeTruthy();
-    expect(await findAdminUiPost(fixtures.draft.slug)).toMatchObject({
-      bodyMarkdown: originalBody,
-    });
+      expect(unsafeEditResponse.status()).toBe(400);
+      expect(unsafeEditPayload.fieldErrors?.bodyMarkdown).toBeTruthy();
+      expect(await findAdminUiPost(fixtures.draft.slug)).toMatchObject({
+        bodyMarkdown: originalBody,
+      });
+    }
 
     const allowedEditBody = [
       "![root](/images/edit-root.png)",
