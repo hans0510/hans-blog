@@ -173,6 +173,25 @@ function normalizeDraftFieldErrors(
     : { form: "草稿保存失败。" };
 }
 
+function draftFormsEqual(left: DraftFormState, right: DraftFormState) {
+  return (
+    left.title === right.title &&
+    left.slug === right.slug &&
+    left.excerpt === right.excerpt &&
+    left.coverImage === right.coverImage &&
+    left.bodyMarkdown === right.bodyMarkdown &&
+    left.categoryId === right.categoryId &&
+    left.newCategoryName === right.newCategoryName &&
+    left.tagIds.length === right.tagIds.length &&
+    left.tagIds.every((tagId, index) => tagId === right.tagIds[index]) &&
+    left.newTagNames === right.newTagNames &&
+    left.seriesId === right.seriesId &&
+    left.newSeriesName === right.newSeriesName &&
+    left.seriesOrder === right.seriesOrder &&
+    left.featured === right.featured
+  );
+}
+
 function splitTaxonomyNames(value: string) {
   return Array.from(
     new Set(
@@ -325,8 +344,12 @@ export function PostEditorShell({
       return;
     }
 
-    const nextForm = {
+    const submittedForm = {
       ...form,
+      tagIds: [...form.tagIds],
+    };
+    const nextForm = {
+      ...submittedForm,
       slug: form.slug.trim().toLowerCase(),
     };
     const nextErrors = validateDraft(nextForm);
@@ -397,20 +420,26 @@ export function PostEditorShell({
         });
       }
 
-      setForm({
-        ...nextForm,
-        featured: payload?.post?.featured ?? nextForm.featured,
-        categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
-        newCategoryName: "",
-        tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
-        newTagNames: "",
-        seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
-        newSeriesName: "",
-        seriesOrder:
-          payload?.post?.seriesOrder === null
-            ? ""
-            : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
-      });
+      setForm((current) =>
+        draftFormsEqual(current, submittedForm)
+          ? {
+              ...nextForm,
+              featured: payload?.post?.featured ?? nextForm.featured,
+              categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
+              newCategoryName: "",
+              tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
+              newTagNames: "",
+              seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
+              newSeriesName: "",
+              seriesOrder:
+                payload?.post?.seriesOrder === null
+                  ? ""
+                  : String(
+                      payload?.post?.seriesOrder ?? nextForm.seriesOrder,
+                    ),
+            }
+          : current,
+      );
       setErrors({});
       setStatus(payload?.message ?? "草稿已保存");
       startTransition(() => {
@@ -462,7 +491,7 @@ export function PostEditorShell({
 
       <div
         data-testid="editor-actions"
-        aria-busy={isSaving}
+        aria-busy={isSaving || isRefreshing}
         className="flex flex-col items-stretch gap-2 lg:sticky lg:top-4 lg:z-20 lg:ml-auto lg:w-fit lg:max-w-full lg:rounded-lab lg:border lg:border-[var(--lab-border-hairline)] lg:bg-lab-surface lg:p-3 lg:shadow-[3px_3px_0_rgba(16,18,23,0.12)]"
       >
         {status ? (
@@ -479,6 +508,7 @@ export function PostEditorShell({
             title={publicationState.title}
             status={publicationState.status}
             featured={publicationState.featured}
+            disabled={isSaving || isRefreshing}
             onMutated={handlePublicationMutation}
           />
         ) : null}

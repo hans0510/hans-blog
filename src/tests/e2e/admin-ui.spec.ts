@@ -694,6 +694,80 @@ test.describe("admin visual contract", () => {
     expect(requestCount).toBe(1);
   });
 
+  test("slow save preserves newer edits and serializes publication requests", async ({
+    page,
+  }, testInfo) => {
+    const fixtures = await seedAdminUiFixtures(testInfo.project.name);
+    const taxonomies = await seedAdminEditorTaxonomies(testInfo.project.name);
+    let releaseSave: () => void = () => {};
+    const saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    let publishRequests = 0;
+
+    await signInAdmin(page);
+    await page.goto(`/admin/posts/${fixtures.draft.id}`);
+    await page.route("**/api/admin/posts/edit", async (route) => {
+      await saveGate;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          message: "草稿已保存",
+          post: {
+            id: fixtures.draft.id,
+            title: "已提交的标题",
+            slug: fixtures.draft.slug,
+            status: "DRAFT",
+            publishedAt: null,
+            featured: false,
+            categoryId: null,
+            seriesId: null,
+            seriesOrder: null,
+            tagIds: [],
+          },
+        }),
+      });
+    });
+    await page.route("**/api/admin/posts/publish", async (route) => {
+      publishRequests += 1;
+      await route.abort("failed");
+    });
+
+    const titleInput = page.getByLabel("标题", { exact: true });
+    const tagChoice = page.getByLabel(taxonomies.tag.name, { exact: true });
+    const saveButton = page.getByRole("button", { name: "保存草稿" });
+    const publishButton = page.getByRole("button", { name: "发布文章" });
+    const featureButton = page.getByRole("button", { name: "设为精选" });
+
+    await titleInput.fill("已提交的标题");
+    await saveButton.click();
+    await expect(saveButton).toBeDisabled();
+    await titleInput.fill("保存期间的新标题");
+    await tagChoice.check();
+    await expect(publishButton).toBeDisabled();
+    await expect(featureButton).toBeDisabled();
+    await publishButton.evaluate((element) => {
+      (element as HTMLButtonElement).click();
+    });
+    expect(publishRequests).toBe(0);
+
+    releaseSave();
+    await expect(saveButton).toBeEnabled();
+    await expect(titleInput).toHaveValue("保存期间的新标题");
+    await expect(tagChoice).toBeChecked();
+    await expect(publishButton).toBeEnabled();
+
+    await publishButton.click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "网络" }),
+    ).toContainText("网络");
+    await expect(publishButton).toBeEnabled();
+    await expect(featureButton).toBeEnabled();
+    await expect(publishButton).toHaveText("发布文章");
+    expect(publishRequests).toBe(1);
+  });
+
   test("delete request blocks duplicate dismissal and surfaces an unknown server error", async ({
     page,
   }, testInfo) => {

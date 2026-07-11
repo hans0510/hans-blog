@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EyeOff, Send, Star, StarOff } from "lucide-react";
 
@@ -12,6 +12,7 @@ type AdminPublishControlsProps = {
   status: string;
   featured: boolean;
   compact?: boolean;
+  disabled?: boolean;
   onMutated?: (post: AdminMutationPostPayload) => void;
 };
 
@@ -46,9 +47,11 @@ export function AdminPublishControls({
   status,
   featured,
   compact = false,
+  disabled = false,
   onMutated,
 }: AdminPublishControlsProps) {
   const router = useRouter();
+  const mutationRequestRef = useRef(false);
   const [publicationState, setPublicationState] = useState({
     featured,
     status,
@@ -72,6 +75,10 @@ export function AdminPublishControls({
   }
 
   function handleVisibilityToggle() {
+    if (disabled || mutationRequestRef.current) {
+      return;
+    }
+
     if (isPublished && !confirmUnpublish()) {
       return;
     }
@@ -80,44 +87,55 @@ export function AdminPublishControls({
   }
 
   async function runMutation(operation: PublishOperation) {
-    setError(null);
-    setPendingOperation(operation);
-
-    const response = await fetch(`/api/admin/posts/${operation}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "same-origin",
-      body: JSON.stringify({ id: postId }),
-    });
-    const payload = (await response.json().catch(() => null)) as
-      | AdminMutationPayload
-      | null;
-
-    setPendingOperation(null);
-
-    if (!response.ok || !payload?.post) {
-      setError(payload?.message ?? "发布状态更新失败，请重试。");
+    if (disabled || mutationRequestRef.current) {
       return;
     }
 
-    setPublicationState({
-      featured: payload.post.featured,
-      status: payload.post.status,
-    });
-    onMutated?.(payload.post);
-    router.refresh();
+    mutationRequestRef.current = true;
+    setError(null);
+    setPendingOperation(operation);
+
+    try {
+      const response = await fetch(`/api/admin/posts/${operation}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: postId }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | AdminMutationPayload
+        | null;
+
+      if (!response.ok || !payload?.post) {
+        setError(payload?.message ?? "发布状态更新失败，请重试。");
+        return;
+      }
+
+      setPublicationState({
+        featured: payload.post.featured,
+        status: payload.post.status,
+      });
+      onMutated?.(payload.post);
+      router.refresh();
+    } catch {
+      setError("发布状态更新失败，请检查网络后重试。");
+    } finally {
+      mutationRequestRef.current = false;
+      setPendingOperation(null);
+    }
   }
 
   return (
     <div
+      aria-busy={pendingOperation !== null}
       className={`flex flex-wrap items-center gap-2 ${compact ? "lg:justify-end" : ""}`}
     >
       <button
         type="button"
         className={buttonClass(!isPublished)}
-        disabled={pendingOperation !== null}
+        disabled={disabled || pendingOperation !== null}
         onClick={handleVisibilityToggle}
       >
         {isPublished ? (
@@ -130,9 +148,11 @@ export function AdminPublishControls({
       <button
         type="button"
         className={buttonClass(false)}
-        disabled={pendingOperation !== null}
+        disabled={disabled || pendingOperation !== null}
         onClick={() =>
-          runMutation(publicationState.featured ? "unfeature" : "feature")
+          void runMutation(
+            publicationState.featured ? "unfeature" : "feature",
+          )
         }
       >
         {publicationState.featured ? (
