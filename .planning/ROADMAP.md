@@ -196,12 +196,19 @@ Plans:
   4. Reduced-motion behavior and animation performance are verified for homepage and article pages.
   5. Release documentation records remaining v2 deferrals and verification evidence.
 
-**Plans:** 5 plans
+**Plans:** 1/5 plans executed
 
 Plans:
+
+- [x] 05-01-PLAN.md
+- [ ] 05-02-PLAN.md
+- [ ] 05-03-PLAN.md
+- [ ] 05-04-PLAN.md
+- [ ] 05-05-PLAN.md
+
 **Wave 1**
 
-- [ ] 05-01: Establish production scripts, health checks, CI, and a clean application dependency graph.
+- [x] 05-01: Establish production scripts, health checks, CI, and a clean application dependency graph.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -227,7 +234,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
 | 4. Public Content Library | 11/11 | Complete    | 2026-07-07 |
-| 5. Interaction Polish and Verification | 0/3 | Not started | - |
+| 5. Interaction Polish and Verification | 1/5 | In Progress|  |
 
 ## Coverage
 
