@@ -1,0 +1,593 @@
+.manga-admin-shell {
+  --color-lab-base: #f7f9fc;
+  --color-lab-surface: #ffffff;
+  --color-lab-surface-strong: #edf3f9;
+  --color-lab-text: #101217;
+  --color-lab-text-muted: #465160;
+  --color-lab-muted: #697586;
+  --color-lab-accent: #075fce;
+  --lab-border-hairline: rgba(16, 18, 23, 0.24);
+  --lab-border-active: rgba(7, 95, 206, 0.72);
+  --lab-grid-line: rgba(16, 18, 23, 0.08);
+  --lab-grid-accent: rgba(7, 95, 206, 0.1);
+  --lab-glow-soft: rgba(7, 95, 206, 0.16);
+  --admin-paper: #f7f9fc;
+  --admin-white: #ffffff;
+  --admin-panel: #edf3f9;
+  --admin-ink: #101217;
+  --admin-graphite: #465160;
+  --admin-muted: #697586;
+  --admin-cobalt: #075fce;
+  --admin-red: #df2532;
+  --admin-yellow: #f2b72b;
+  min-width: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+  color-scheme: light;
+  isolation: isolate;
+}
+
+.manga-admin-shell ::selection {
+  background: rgba(7, 95, 206, 0.2);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell a:focus-visible,
+.manga-admin-shell button:focus-visible,
+.manga-admin-shell input:focus-visible,
+.manga-admin-shell textarea:focus-visible,
+.manga-admin-shell select:focus-visible,
+.manga-admin-shell [contenteditable="true"]:focus-visible {
+  outline-color: var(--admin-cobalt);
+}
+
+.manga-admin-login {
+  background: var(--admin-paper);
+}
+
+.manga-admin-login-grid {
+  background:
+    linear-gradient(115deg, transparent 0 54%, rgba(7, 95, 206, 0.07) 54.2%, transparent 54.6%),
+    linear-gradient(90deg, var(--lab-grid-line) 1px, transparent 1px),
+    linear-gradient(0deg, var(--lab-grid-line) 1px, transparent 1px),
+    var(--admin-paper);
+  background-size: auto, 36px 36px, 36px 36px, auto;
+}
+
+.manga-admin-login-card {
+  overflow: hidden;
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-white);
+  box-shadow: 7px 7px 0 var(--admin-ink);
+}
+
+.manga-admin-login-card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--admin-red);
+  content: "";
+}
+
+.manga-admin-login-card::after {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 92px;
+  height: 64px;
+  background-image: radial-gradient(var(--admin-ink) 0.8px, transparent 0.8px);
+  background-size: 6px 6px;
+  content: "";
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.manga-admin-login-rail {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px -16px 20px;
+  border-bottom: 2px solid var(--admin-ink);
+  background: var(--admin-panel);
+  padding: 0 12px 0 18px;
+  color: var(--admin-graphite);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.manga-admin-login-identity {
+  position: relative;
+  z-index: 1;
+}
+
+.manga-admin-login-card h1,
+.manga-admin-workspace h1,
+.manga-admin-workspace h2 {
+  font-family: "Arial Black", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-weight: 900;
+}
+
+.manga-admin-login-card input {
+  border-width: 2px;
+  border-color: rgba(16, 18, 23, 0.42);
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+}
+
+.manga-admin-login-card .lab-action-glow {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-cobalt);
+  color: var(--admin-white);
+  box-shadow: 3px 3px 0 var(--admin-ink);
+  transform: none;
+}
+
+.manga-admin-login-card .lab-action-glow:hover {
+  background: var(--admin-ink);
+  box-shadow: 3px 3px 0 var(--admin-red);
+}
+
+.manga-admin-login-alert,
+.manga-admin-login-card [role="alert"] {
+  border-color: rgba(223, 37, 50, 0.46);
+  background: rgba(223, 37, 50, 0.08);
+  color: var(--admin-red);
+}
+
+.manga-admin-login-home {
+  border-bottom: 2px solid var(--admin-red);
+  border-radius: 0;
+  color: var(--admin-graphite);
+}
+
+.manga-admin-header {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 2px solid var(--admin-ink);
+  background: var(--admin-white);
+  box-shadow: 0 3px 0 rgba(16, 18, 23, 0.08);
+}
+
+.manga-admin-header::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 150px;
+  height: 10px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--admin-yellow) 0 10px,
+    var(--admin-ink) 10px 15px
+  );
+  content: "";
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.manga-admin-header-frame,
+.manga-admin-header-top,
+.manga-admin-header-actions {
+  min-width: 0;
+}
+
+.manga-admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.manga-admin-status-rail {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(16, 18, 23, 0.28);
+  background: var(--admin-panel);
+  padding: 0 10px;
+  color: var(--admin-graphite);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.manga-admin-status-rail > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.manga-admin-status-dot {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--admin-ink);
+  border-radius: 50%;
+  background: var(--admin-red);
+}
+
+.manga-admin-logout-button {
+  border-width: 2px;
+  border-color: var(--admin-ink);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+  box-shadow: 2px 2px 0 rgba(16, 18, 23, 0.14);
+}
+
+.manga-admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  border-top: 1px solid rgba(16, 18, 23, 0.16);
+  padding: 10px 0 12px;
+}
+
+.manga-admin-nav-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 0 14px;
+  color: var(--admin-graphite);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.manga-admin-nav-link:hover,
+.manga-admin-nav-link:focus-visible {
+  border-color: var(--admin-ink);
+  background: var(--admin-panel);
+  color: var(--admin-ink);
+}
+
+.manga-admin-nav-link[aria-current="page"] {
+  border-color: var(--admin-ink);
+  background: var(--admin-cobalt);
+  color: var(--admin-white);
+  box-shadow: 3px 3px 0 var(--admin-ink);
+}
+
+.manga-admin-workspace {
+  min-width: 0;
+}
+
+.manga-admin-workspace [class~="bg-lab-surface"] {
+  background: var(--admin-white);
+}
+
+.manga-admin-workspace section[class~="bg-lab-surface"],
+.manga-admin-library-panel {
+  border-width: 2px;
+  border-color: var(--admin-ink);
+  box-shadow: 3px 3px 0 rgba(16, 18, 23, 0.1);
+}
+
+.manga-admin-workspace input,
+.manga-admin-workspace textarea,
+.manga-admin-workspace select {
+  border-color: rgba(16, 18, 23, 0.38);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+  accent-color: var(--admin-cobalt);
+}
+
+.manga-admin-workspace input::placeholder,
+.manga-admin-workspace textarea::placeholder {
+  color: var(--admin-muted);
+}
+
+.manga-admin-workspace input:focus,
+.manga-admin-workspace textarea:focus,
+.manga-admin-workspace select:focus {
+  border-color: var(--admin-cobalt);
+}
+
+.manga-admin-post-status,
+.manga-admin-post-featured {
+  border-color: var(--admin-ink);
+  color: var(--admin-ink);
+}
+
+.manga-admin-post-status[data-status="draft"] {
+  background: var(--admin-yellow);
+}
+
+.manga-admin-post-status[data-status="published"] {
+  background: var(--admin-cobalt);
+  color: var(--admin-white);
+}
+
+.manga-admin-post-status[data-status="archived"] {
+  background: var(--admin-panel);
+}
+
+.manga-admin-post-featured {
+  background: var(--admin-red);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-shell {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-white);
+  box-shadow: 3px 3px 0 rgba(16, 18, 23, 0.12);
+}
+
+.manga-admin-shell .lab-wysiwyg-toolbar {
+  border-bottom: 2px solid var(--admin-ink);
+  background: var(--admin-panel);
+}
+
+.manga-admin-shell .lab-wysiwyg-toolbar-button {
+  color: var(--admin-graphite);
+}
+
+.manga-admin-shell .lab-wysiwyg-toolbar-button:hover,
+.manga-admin-shell .lab-wysiwyg-toolbar-button:focus-visible,
+.manga-admin-shell .lab-wysiwyg-toolbar-button[aria-pressed="true"] {
+  border-color: var(--admin-ink);
+  background: var(--admin-cobalt);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-image-form {
+  border-top: 1px solid rgba(16, 18, 23, 0.24);
+}
+
+.manga-admin-shell .lab-wysiwyg-image-form label {
+  color: var(--admin-graphite);
+}
+
+.manga-admin-shell .lab-wysiwyg-image-form input {
+  border-color: rgba(16, 18, 23, 0.38);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-wysiwyg-image-form button {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-cobalt);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas,
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror {
+  background: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror {
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h1,
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h2,
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h3,
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h4 {
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror blockquote {
+  border-left-color: var(--admin-cobalt);
+  color: var(--admin-graphite);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror code {
+  border-color: rgba(16, 18, 23, 0.24);
+  background: var(--admin-panel);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror pre {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-ink);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror pre code {
+  background: transparent;
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror table {
+  border-color: rgba(16, 18, 23, 0.34);
+  background: var(--admin-white);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror th,
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror td {
+  border-color: rgba(16, 18, 23, 0.28);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror th {
+  background: var(--admin-panel);
+}
+
+.manga-admin-shell .lab-wysiwyg-canvas .ProseMirror img {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-white);
+}
+
+.manga-admin-shell
+  .lab-wysiwyg-canvas
+  .ProseMirror
+  p.is-editor-empty:first-child::before {
+  color: var(--admin-muted);
+}
+
+.manga-admin-shell .lab-code-node {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-table-node {
+  border: 2px solid var(--admin-ink);
+  background: var(--admin-white);
+}
+
+.manga-admin-shell .lab-code-node-toolbar {
+  border-bottom-color: rgba(255, 255, 255, 0.22);
+  background: var(--admin-ink);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-table-node-toolbar {
+  border-bottom-color: rgba(16, 18, 23, 0.24);
+  background: var(--admin-panel);
+  color: var(--admin-graphite);
+}
+
+.manga-admin-shell .lab-code-node-toolbar button,
+.manga-admin-shell .lab-table-node-toolbar button {
+  border-color: var(--admin-ink);
+  background: var(--admin-yellow);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-code-node.is-editing,
+.manga-admin-shell .lab-table-node-grid.is-editing {
+  border-color: var(--admin-cobalt);
+  box-shadow: 0 0 0 2px rgba(7, 95, 206, 0.18);
+}
+
+.manga-admin-shell .lab-field-error,
+.manga-admin-shell .lab-wysiwyg-image-error,
+.manga-admin-shell [role="alert"] {
+  color: var(--admin-red);
+}
+
+.manga-admin-shell section[aria-label="正文无法进入可视化编辑"] {
+  border: 2px solid var(--admin-red);
+  background: rgba(223, 37, 50, 0.08);
+}
+
+.manga-admin-shell section[aria-label="正文无法进入可视化编辑"] li {
+  color: var(--admin-red);
+}
+
+.manga-admin-shell button:has(.lucide-trash-2) {
+  border-color: var(--admin-red);
+  background: var(--admin-white);
+  color: var(--admin-red);
+}
+
+.manga-admin-shell div:has(> [role="dialog"]) {
+  background: rgba(16, 18, 23, 0.58);
+}
+
+.manga-admin-shell [role="dialog"] {
+  border: 2px solid var(--admin-red);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+  box-shadow: 7px 7px 0 var(--admin-ink);
+}
+
+.manga-admin-shell [role="dialog"] button:has(.lucide-trash-2) {
+  border-color: var(--admin-ink);
+  background: var(--admin-red);
+  color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-markdown-preview {
+  color: var(--admin-graphite);
+}
+
+.manga-admin-shell .lab-markdown-preview blockquote {
+  border-left-color: var(--admin-cobalt);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-markdown-preview code,
+.manga-admin-shell .lab-markdown-preview pre {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+  color: var(--admin-white);
+}
+
+@media (max-width: 720px) {
+  .manga-admin-header-top {
+    min-height: 72px;
+    padding-top: 8px;
+  }
+
+  .manga-admin-status-rail {
+    display: none;
+  }
+
+  .manga-admin-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .manga-admin-nav-link {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .manga-admin-workspace {
+    padding-top: 32px;
+    padding-bottom: 40px;
+  }
+
+  .manga-admin-login-card {
+    box-shadow: 4px 4px 0 var(--admin-ink);
+  }
+
+  .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror {
+    min-height: 520px;
+    padding: 24px 18px 36px;
+  }
+}
+
+@media (min-width: 640px) {
+  .manga-admin-login-rail {
+    margin: -24px -24px 24px;
+    padding-left: 26px;
+  }
+}
+
+@media (max-width: 360px) {
+  .manga-admin-logout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .manga-admin-logout-button {
+    min-width: 44px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manga-admin-shell *,
+  .manga-admin-shell *::before,
+  .manga-admin-shell *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .manga-admin-shell .lab-action-glow,
+  .manga-admin-shell .lab-glow-card,
+  .manga-admin-shell .lab-reading-surface {
+    transform: none !important;
+  }
+}

@@ -8,6 +8,8 @@ import {
   Terminal,
 } from "lucide-react";
 
+import { AdminNav } from "@/components/admin/AdminNav";
+
 type AdminShellProps = {
   sessionEmail: string;
   children: ReactNode;
@@ -40,32 +42,51 @@ const statusCards: StatusCard[] = [
 export function AdminShell({ sessionEmail, children }: AdminShellProps) {
   return (
     <div className="min-h-svh overflow-x-clip bg-lab-base text-lab-text">
-      <header className="border-b border-[var(--lab-border-hairline)] bg-lab-surface/86">
-        <div className="mx-auto flex min-h-14 w-full max-w-[1120px] items-center justify-between gap-4 px-4 sm:min-h-16 sm:px-6">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
-              <Terminal aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span lang="zh-Hans">Hans 的技术实验室</span>
-            </p>
-            <p className="mt-1 truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
-              当前登录{" "}
-              <span className="font-mono text-lab-text">{sessionEmail}</span>
-            </p>
+      <header className="manga-admin-header bg-lab-surface">
+        <div className="manga-admin-header-frame mx-auto w-full max-w-[1520px] px-4 sm:px-6">
+          <div className="manga-admin-header-top flex min-h-16 items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-mono text-[14px] font-semibold leading-[1.4] text-lab-accent">
+                <Terminal aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span lang="zh-Hans">Hans 的技术实验室</span>
+              </p>
+              <p className="mt-1 truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
+                当前登录{" "}
+                <span className="font-mono text-lab-text">{sessionEmail}</span>
+              </p>
+            </div>
+
+            <div className="manga-admin-header-actions">
+              <div className="manga-admin-status-rail" aria-label="后台状态">
+                <span>
+                  <span aria-hidden="true" className="manga-admin-status-dot" />
+                  写作舱在线
+                </span>
+                <span>AUTHOR / 01</span>
+              </div>
+
+              <form
+                action="/admin/logout"
+                method="post"
+                className="manga-admin-logout shrink-0"
+              >
+                <button
+                  type="submit"
+                  aria-label="退出登录"
+                  className="manga-admin-logout-button inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
+                >
+                  <LogOut aria-hidden="true" className="h-4 w-4" />
+                  <span className="manga-admin-logout-label">退出登录</span>
+                </button>
+              </form>
+            </div>
           </div>
 
-          <form action="/admin/logout" method="post" className="shrink-0">
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] px-3 text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
-            >
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span>退出登录</span>
-            </button>
-          </form>
+          <AdminNav />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1520px] px-4 py-12 sm:px-6 sm:py-16">
+      <main className="manga-admin-workspace mx-auto w-full max-w-[1520px] px-4 py-10 sm:px-6 sm:py-12">
         {children}
       </main>
     </div>

@@ -46,6 +46,18 @@ function metadataLabel(post: AdminPostSummary) {
   return parts.join(" · ");
 }
 
+function statusLabel(status: string) {
+  if (status === "PUBLISHED") {
+    return "已发布";
+  }
+
+  if (status === "ARCHIVED") {
+    return "已归档";
+  }
+
+  return "草稿";
+}
+
 export function AdminPostList({ posts }: AdminPostListProps) {
   return (
     <div className="space-y-8">
@@ -55,7 +67,7 @@ export function AdminPostList({ posts }: AdminPostListProps) {
             管理后台 / 文章
           </p>
           <h1 className="mt-3 text-[28px] font-semibold leading-[1.2] text-lab-text max-[360px]:text-[20px]">
-            草稿库
+            文章库
           </h1>
           <p className="mt-3 text-[16px] leading-[1.5] text-lab-text-muted">
             管理所有技术笔记，按最近编辑时间排序。
@@ -70,7 +82,10 @@ export function AdminPostList({ posts }: AdminPostListProps) {
         </Link>
       </header>
 
-      <section className="overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface shadow-[inset_0_1px_0_rgba(232,240,248,0.04)]">
+      <section
+        data-testid="admin-post-library-panel"
+        className="manga-admin-library-panel overflow-hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface"
+      >
         {posts.length > 0 ? (
           <ul>
             {posts.map((post) => (
@@ -100,6 +115,17 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                     更新于 {formatDate(post.updatedAt)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
+                    <span
+                      data-status={post.status.toLowerCase()}
+                      className="manga-admin-post-status inline-flex min-h-8 items-center rounded-lab border px-2 font-semibold"
+                    >
+                      {statusLabel(post.status)}
+                    </span>
+                    {post.featured ? (
+                      <span className="manga-admin-post-featured inline-flex min-h-8 items-center rounded-lab border px-2 font-semibold">
+                        精选
+                      </span>
+                    ) : null}
                     <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-hairline)] px-2">
                       <Folder aria-hidden="true" className="h-3.5 w-3.5" />
                       {post.category?.name ?? "未分类"}
@@ -115,11 +141,6 @@ export function AdminPostList({ posts }: AdminPostListProps) {
                       />
                       {seriesLabel(post)}
                     </span>
-                    {post.featured ? (
-                      <span className="inline-flex min-h-8 items-center gap-1 rounded-lab border border-[var(--lab-border-active)] px-2 text-lab-accent">
-                        精选
-                      </span>
-                    ) : null}
                   </div>
                   <p className="sr-only">{metadataLabel(post)}</p>
                 </div>
