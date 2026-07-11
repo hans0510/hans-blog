@@ -617,6 +617,93 @@ test.describe("admin visual contract", () => {
     expect(editorFocusOutline.width).toBeGreaterThanOrEqual(2);
   });
 
+  test("save request stays pending, blocks duplicates, and reports an aborted network request", async ({
+    page,
+  }) => {
+    let releaseRoute: () => void = () => {};
+    const routeGate = new Promise<void>((resolve) => {
+      releaseRoute = resolve;
+    });
+    let requestCount = 0;
+
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    await page.getByLabel("标题", { exact: true }).fill("延迟保存检查");
+    await page.getByLabel("URL 路径").fill(`${fixtureSlugPrefix}-delayed-save`);
+    await page.getByRole("textbox", { name: "正文" }).fill("等待网络响应。");
+    await page.route("**/api/admin/posts/create", async (route) => {
+      requestCount += 1;
+      await routeGate;
+      await route.abort("failed");
+    });
+
+    const saveButton = page.getByRole("button", { name: "保存草稿" });
+    await saveButton.click();
+    await expect(saveButton).toBeDisabled();
+    await expect.poll(() => requestCount).toBe(1);
+    await saveButton.evaluate((element) => {
+      (element as HTMLButtonElement).click();
+    });
+    expect(requestCount).toBe(1);
+
+    releaseRoute();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "网络" }),
+    ).toContainText("网络");
+    await expect(saveButton).toBeEnabled();
+    expect(requestCount).toBe(1);
+  });
+
+  test("delete request blocks duplicate dismissal and surfaces an unknown server error", async ({
+    page,
+  }, testInfo) => {
+    const fixtures = await seedAdminUiFixtures(testInfo.project.name);
+    let releaseRoute: () => void = () => {};
+    const routeGate = new Promise<void>((resolve) => {
+      releaseRoute = resolve;
+    });
+    let requestCount = 0;
+
+    await signInAdmin(page);
+    await page.goto("/admin/posts");
+    await page.route("**/api/admin/posts/delete", async (route) => {
+      requestCount += 1;
+      await routeGate;
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fieldErrors: { conflict: "文章状态已变化，请重试。" },
+        }),
+      });
+    });
+
+    const draftRow = page.getByTestId(`post-row-${fixtures.draft.id}`);
+    await draftRow.getByRole("button", { name: "删除" }).click();
+    const dialog = page.getByRole("dialog", { name: "删除文章？" });
+    const confirmButton = dialog.getByRole("button", { name: "确认删除" });
+    await confirmButton.click();
+
+    await expect(confirmButton).toBeDisabled();
+    const cancelButtons = dialog.getByRole("button", { name: "取消" });
+    await expect(cancelButtons).toHaveCount(2);
+    await expect(cancelButtons.nth(0)).toBeDisabled();
+    await expect(cancelButtons.nth(1)).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    await confirmButton.evaluate((element) => {
+      (element as HTMLButtonElement).click();
+    });
+    await expect.poll(() => requestCount).toBe(1);
+
+    releaseRoute();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "文章状态已变化，请重试。",
+    );
+    await expect(confirmButton).toBeEnabled();
+    expect(requestCount).toBe(1);
+  });
+
   test("image destination policy blocks direct create and edit bypasses without writes", async ({
     page,
   }, testInfo) => {

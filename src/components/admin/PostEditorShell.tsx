@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
@@ -224,7 +224,9 @@ export function PostEditorShell({
   const router = useRouter();
   const excerptId = useId();
   const excerptErrorId = `${excerptId}-error`;
-  const [isPending, startTransition] = useTransition();
+  const saveRequestRef = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
   const [savedPostId, setSavedPostId] = useState(post?.id ?? "");
   const [publicationState, setPublicationState] =
@@ -266,6 +268,10 @@ export function PostEditorShell({
   }
 
   async function saveDraft() {
+    if (saveRequestRef.current) {
+      return;
+    }
+
     if (!showVisualEditor) {
       setStatus(null);
       setErrors({
@@ -287,81 +293,90 @@ export function PostEditorShell({
       return;
     }
 
-    const operation = savedPostId ? "edit" : "create";
-    const response = await fetch(`/api/admin/posts/${operation}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        ...nextForm,
-        id: savedPostId || undefined,
-        categoryId: nextForm.categoryId || null,
-        newCategoryName: nextForm.newCategoryName.trim(),
-        tagIds: nextForm.tagIds,
-        newTagNames: splitTaxonomyNames(nextForm.newTagNames),
-        seriesId: nextForm.seriesId || null,
-        newSeriesName: nextForm.newSeriesName.trim(),
-        featured: nextForm.featured,
-      }),
-    });
+    saveRequestRef.current = true;
+    setIsSaving(true);
 
-    const payload = (await response.json().catch(() => null)) as
-      | {
-          message?: string;
-          fieldErrors?: DraftFieldErrors;
-          post?: {
-            id: string;
-            title: string;
-            slug: string;
-            status: string;
-            publishedAt: string | null;
-            featured: boolean;
-            categoryId: string | null;
-            seriesId: string | null;
-            seriesOrder: number | null;
-            tagIds: string[];
-          };
-        }
-      | null;
-
-    if (!response.ok) {
-      setErrors(payload?.fieldErrors ?? { form: "草稿保存失败。" });
-      return;
-    }
-
-    if (payload?.post?.id) {
-      setSavedPostId(payload.post.id);
-      setPublicationState({
-        id: payload.post.id,
-        title: payload.post.title,
-        slug: payload.post.slug,
-        status: payload.post.status,
-        publishedAt: payload.post.publishedAt,
-        featured: payload.post.featured,
+    try {
+      const operation = savedPostId ? "edit" : "create";
+      const response = await fetch(`/api/admin/posts/${operation}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          ...nextForm,
+          id: savedPostId || undefined,
+          categoryId: nextForm.categoryId || null,
+          newCategoryName: nextForm.newCategoryName.trim(),
+          tagIds: nextForm.tagIds,
+          newTagNames: splitTaxonomyNames(nextForm.newTagNames),
+          seriesId: nextForm.seriesId || null,
+          newSeriesName: nextForm.newSeriesName.trim(),
+          featured: nextForm.featured,
+        }),
       });
-    }
+      const payload = (await response.json().catch(() => null)) as
+        | {
+            message?: string;
+            fieldErrors?: DraftFieldErrors;
+            post?: {
+              id: string;
+              title: string;
+              slug: string;
+              status: string;
+              publishedAt: string | null;
+              featured: boolean;
+              categoryId: string | null;
+              seriesId: string | null;
+              seriesOrder: number | null;
+              tagIds: string[];
+            };
+          }
+        | null;
 
-    setForm({
-      ...nextForm,
-      featured: payload?.post?.featured ?? nextForm.featured,
-      categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
-      newCategoryName: "",
-      tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
-      newTagNames: "",
-      seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
-      newSeriesName: "",
-      seriesOrder:
-        payload?.post?.seriesOrder === null
-          ? ""
-          : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
-    });
-    setErrors({});
-    setStatus(payload?.message ?? "草稿已保存");
-    startTransition(() => {
-      router.refresh();
-    });
+      if (!response.ok) {
+        setErrors(payload?.fieldErrors ?? { form: "草稿保存失败。" });
+        return;
+      }
+
+      if (payload?.post?.id) {
+        setSavedPostId(payload.post.id);
+        setPublicationState({
+          id: payload.post.id,
+          title: payload.post.title,
+          slug: payload.post.slug,
+          status: payload.post.status,
+          publishedAt: payload.post.publishedAt,
+          featured: payload.post.featured,
+        });
+      }
+
+      setForm({
+        ...nextForm,
+        featured: payload?.post?.featured ?? nextForm.featured,
+        categoryId: payload?.post?.categoryId ?? nextForm.categoryId,
+        newCategoryName: "",
+        tagIds: payload?.post?.tagIds ?? nextForm.tagIds,
+        newTagNames: "",
+        seriesId: payload?.post?.seriesId ?? nextForm.seriesId,
+        newSeriesName: "",
+        seriesOrder:
+          payload?.post?.seriesOrder === null
+            ? ""
+            : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
+      });
+      setErrors({});
+      setStatus(payload?.message ?? "草稿已保存");
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch {
+      setErrors({ form: "草稿保存失败，请检查网络后重试。" });
+    } finally {
+      saveRequestRef.current = false;
+      setIsSaving(false);
+    }
   }
 
   function handlePublicationMutation(nextPost: {
@@ -402,6 +417,7 @@ export function PostEditorShell({
 
       <div
         data-testid="editor-actions"
+        aria-busy={isSaving}
         className="flex flex-col items-stretch gap-2 lg:sticky lg:top-4 lg:z-20 lg:ml-auto lg:w-fit lg:max-w-full lg:rounded-lab lg:border lg:border-[var(--lab-border-hairline)] lg:bg-lab-surface lg:p-3 lg:shadow-[3px_3px_0_rgba(16,18,23,0.12)]"
       >
         {status ? (
@@ -424,7 +440,7 @@ export function PostEditorShell({
         <button
           type="button"
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text disabled:cursor-not-allowed disabled:opacity-70"
-          disabled={isPending || !showVisualEditor}
+          disabled={isSaving || isRefreshing || !showVisualEditor}
           onClick={saveDraft}
         >
           <Save aria-hidden="true" className="h-4 w-4" />

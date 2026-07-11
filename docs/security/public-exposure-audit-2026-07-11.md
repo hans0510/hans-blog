@@ -124,6 +124,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | WR-01 复审修复 | strict-origin 单测 10/10；重建后 headed/Xvfb canonical/invalid/Host-spoof/logout/mutation 回归 5/5 |
 | WR-02 复审修复 | `node scripts/security-source-scan.mjs --self-test` 通过；reviewed/prefixed/object/unquoted fixture 为 finding=1，clean=0，Git/read failure=2；随后全仓扫描 0 finding |
 | WR-03 复审修复 | 正文 ProseMirror 获得 2px cobalt `:focus-visible` outline；headed/Xvfb computed-style 回归 1/1 |
+| WR-04 复审修复 | create/edit/delete request-pending 从 fetch 前持续到 finally；同步 ref 阻止重复请求，删除期间禁止关闭；延迟/abort/unknown-error headed 回归 2/2 |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 
