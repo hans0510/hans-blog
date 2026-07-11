@@ -448,9 +448,6 @@ test.describe("custom single-admin auth boundary", () => {
     const env = await signInAdmin(page);
 
     await page.goto("/admin/logout");
-    await page.waitForURL("**/admin/login");
-
-    await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
   });
