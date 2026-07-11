@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Data Model and Admin Access** - Add the content/auth data model and secure single-admin access boundary. (completed 2026-07-03)
 - [x] **Phase 3: Markdown Authoring Workflow** - Deliver authenticated article creation, editing, Markdown-backed WYSIWYG authoring, taxonomy assignment, and draft management. (completed 2026-07-06; WYSIWYG editor cutover completed 2026-07-09)
 - [x] **Phase 4: Public Content Library** - Render published technical notes with search, taxonomy, series, archive, related articles, and SEO metadata. (completed 2026-07-07)
-- [ ] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release.
+- [x] **Phase 5: Interaction Polish and Verification** - Refine motion, mobile behavior, performance, and end-to-end verification for release. (completed 2026-07-11)
 
 ## Phase Details
 
@@ -196,7 +196,7 @@ Plans:
   4. Reduced-motion behavior and animation performance are verified for homepage and article pages.
   5. Release documentation records remaining v2 deferrals and verification evidence.
 
-**Plans:** 4/5 plans executed
+**Plans:** 5/5 plans complete
 
 Plans:
 
@@ -204,7 +204,7 @@ Plans:
 - [x] 05-02-PLAN.md
 - [x] 05-03-PLAN.md
 - [x] 05-04-PLAN.md
-- [ ] 05-05-PLAN.md
+- [x] 05-05-PLAN.md
 
 **Wave 1**
 
@@ -217,7 +217,7 @@ Plans:
 
 **Wave 3** *(blocked on Waves 1-2 completion)*
 
-- [ ] 05-04: Capture current responsive and reduced-motion visual evidence with a freshness manifest.
+- [x] 05-04: Capture current responsive and reduced-motion visual evidence with a freshness manifest.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -234,7 +234,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 2. Data Model and Admin Access | 3/3 | Complete    | 2026-07-03 |
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
 | 4. Public Content Library | 11/11 | Complete    | 2026-07-07 |
-| 5. Interaction Polish and Verification | 4/5 | In Progress|  |
+| 5. Interaction Polish and Verification | 5/5 | Complete   | 2026-07-11 |
 
 ## Coverage
 
