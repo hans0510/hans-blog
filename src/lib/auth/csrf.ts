@@ -4,31 +4,41 @@ import { NextResponse } from "next/server.js";
 
 const FORBIDDEN_ORIGIN_MESSAGE = "管理员请求来源不被允许。";
 
-function getConfiguredAdminOrigin() {
-  const configuredOrigin = process.env.ADMIN_SITE_ORIGIN?.trim();
+export function parseStrictHttpOrigin(value: string) {
+  try {
+    const url = new URL(value);
+    const isHttp = url.protocol === "http:" || url.protocol === "https:";
 
-  if (!configuredOrigin) {
+    if (
+      !isHttp ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash ||
+      url.href !== `${url.origin}/`
+    ) {
+      return null;
+    }
+
+    return url.origin;
+  } catch {
     return null;
   }
-
-  return new URL(configuredOrigin).origin;
 }
 
-function getExpectedOrigins(request: Request) {
-  const requestUrl = new URL(request.url);
-  const host = request.headers.get("host")?.trim();
-  const origins = new Set<string>([requestUrl.origin]);
-  const configuredOrigin = getConfiguredAdminOrigin();
-
-  if (host) {
-    origins.add(`${requestUrl.protocol}//${host}`);
-  }
+export function resolveAdminSiteOrigin(request: Request) {
+  const configuredOrigin = process.env.ADMIN_SITE_ORIGIN?.trim();
 
   if (configuredOrigin) {
-    origins.add(configuredOrigin);
+    return parseStrictHttpOrigin(configuredOrigin);
   }
 
-  return origins;
+  try {
+    return parseStrictHttpOrigin(new URL(request.url).origin);
+  } catch {
+    return null;
+  }
 }
 
 export function rejectCrossOriginAdminRequest(request: Request) {
@@ -38,12 +48,11 @@ export function rejectCrossOriginAdminRequest(request: Request) {
     return new NextResponse(FORBIDDEN_ORIGIN_MESSAGE, { status: 403 });
   }
 
-  try {
-    if (getExpectedOrigins(request).has(new URL(origin).origin)) {
-      return null;
-    }
-  } catch {
-    return new NextResponse(FORBIDDEN_ORIGIN_MESSAGE, { status: 403 });
+  const expectedOrigin = resolveAdminSiteOrigin(request);
+  const requestOrigin = origin ? parseStrictHttpOrigin(origin) : null;
+
+  if (expectedOrigin && requestOrigin === expectedOrigin) {
+    return null;
   }
 
   return new NextResponse(FORBIDDEN_ORIGIN_MESSAGE, { status: 403 });

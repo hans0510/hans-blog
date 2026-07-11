@@ -406,7 +406,8 @@ test.describe("canonical admin logout redirect", () => {
           redirect: "manual",
           headers: {
             Cookie: cookie,
-            Origin: "https://attacker.example",
+            Host: "attacker.example",
+            Origin: "http://attacker.example",
           },
         });
 
@@ -432,6 +433,33 @@ test.describe("canonical admin logout redirect", () => {
         );
         expect(accepted.headers.get("set-cookie")).toContain("Max-Age=0");
         expect(await adminSessionCount(session.tokenHash)).toBe(0);
+      } finally {
+        await deleteAdminSessionFixture(session.tokenHash);
+      }
+    });
+  });
+
+  test("rejects a valid-session mutation when hostile Host and Origin headers match", async () => {
+    await withProductionServer("https://blog.example", async (server) => {
+      const session = await createAdminSessionFixture();
+
+      try {
+        const response = await fetch(
+          `${server.origin}/api/admin/posts/delete`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `admin_session=${session.token}`,
+              Host: "attacker.example",
+              Origin: "http://attacker.example",
+            },
+            body: JSON.stringify({ id: "host-origin-probe" }),
+          },
+        );
+
+        expect(response.status).toBe(403);
+        expect(await adminSessionCount(session.tokenHash)).toBe(1);
       } finally {
         await deleteAdminSessionFixture(session.tokenHash);
       }

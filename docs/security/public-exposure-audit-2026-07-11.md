@@ -50,7 +50,7 @@ Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图�
 | 登录枚举 | 错误文案统一；无替代账号/注册/重置入口；错误邮箱仍执行密码校验 | 通过 |
 | 暴力破解与并发 | PostgreSQL 原子计数；15 分钟窗口；同一全局 admin bucket；转发头和提交邮箱不能轮换绕过 | 应用层通过；边缘 WAF 仍是部署门禁 |
 | Cookie/session | 32-byte 随机 bearer；HMAC-SHA256 hash 后入库；HttpOnly、SameSite=Lax、生产 Secure；过期与 allowlist email 重验 | 通过，30 天固定寿命记低风险接受项 |
-| CSRF/origin 与重定向 | Server Action 使用 Next 同源保护；自定义写路由要求精确 Origin；退出目标不读取 Host/forwarded headers；无效 canonical origin 在任何会话副作用前返回通用 500 | 通过；反代仍必须固定 canonical host/origin |
+| CSRF/origin 与重定向 | Server Action 使用 Next 同源保护；自定义写路由在配置存在时只接受严格 canonical origin，未配置时只接受 request URL origin；共享解析器拒绝凭据/path/query/hash，Host/forwarded headers 从不进入信任集合；无效 canonical origin fail closed | 通过；反代仍必须固定 canonical host/origin |
 | 请求与协议输入 | 操作 allowlist、Zod DTO、slug 约束、taxonomy/id 校验；封面仅 HTTPS，Markdown 图片仅站内/相对/HTTPS | 通过；总 body/URL/timeout 由反代门禁控制 |
 | Prisma 与公开草稿隔离 | 公共查询共享 `PUBLISHED + publishedAt` 条件；路由无拼接 SQL；后台写入事务化；后台读在 DAL 内重新鉴权 | 通过 |
 | Markdown/XSS/metadata | 图片地址使用与渲染一致的 `remark-parse` AST 语法并校验被图片引用的全部定义；raw HTML 预剥离、`skipHtml`、rehype-sanitize、无 `rehype-raw`/dangerous HTML/eval sink；metadata 经 Next API | 通过 |
@@ -80,8 +80,9 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | SEC-11 | medium | operations | accepted / transferred | 每个未授权后台读响应不泄露正文或异常，但 App Router 并行求值会向服务端日志写一条 `UnauthorizedAdminError` 堆栈；反代限速、日志过滤与告警必须避免放大和路径信息暴露 |
 | SEC-12 | medium | application/deployment integration | mitigated / verified | 退出路由只接受无凭据、无 path/query/hash 的绝对 HTTP(S) origin；忽略 Host/forwarded headers；无效配置为通用 500 且无会话副作用；未启用 `trustHostHeader` |
 | SEC-13 | critical | application | mitigated / verified | Markdown 图片策略改为 `unified` + `remark-parse` AST 遍历；校验 direct image 及 imageReference 对应的全部 definition，含容器、转义标签和重复定义；direct create/edit 均证明拒绝且零写入 |
+| SEC-14 | medium | application | mitigated / verified | CSRF 与退出复用同一严格 HTTP(S) origin 解析；配置存在时不再允许 request URL/Host origin，未配置时也不读取 Host；valid-session hostile Host+Origin mutation/logout 均为 403 且无副作用 |
 
-最终统计：critical 1 mitigated、0 open；application high 0 open（SEC-01 已修复）；deployment high 1 transferred/blocking；medium 7（3 mitigated、3 accepted、1 transferred，其中 SEC-04 代表 5 个受影响包节点）；low 3 accepted。没有未处置的 high/critical 应用项。
+最终统计：critical 1 mitigated、0 open；application high 0 open（SEC-01 已修复）；deployment high 1 transferred/blocking；medium 8（4 mitigated、3 accepted、1 transferred，其中 SEC-04 代表 5 个受影响包节点）；low 3 accepted。没有未处置的 high/critical 应用项。
 
 ## 已授权的计划内修复
 
@@ -92,6 +93,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 5. 使用真实 `next start` 响应验证 `/`、`/admin/login` 和 skeleton GET/POST。
 6. 退出路由使用严格 canonical origin；无效配置 fail closed，Host/forwarded headers 不能影响目标，CSRF 拒绝与会话销毁顺序保持不变。
 7. Markdown 图片策略使用与公开渲染相同的 CommonMark parser；所有 direct image 及被 imageReference 引用的定义（包括重复定义）都在持久化前校验，`rehype-sanitize` 继续作为独立末端防线。
+8. CSRF 与退出复用严格 origin 解析；配置 canonical origin 后只接受该值，未配置时只使用 request URL origin，绝不把 Host/forwarded headers 加入信任集合。
 
 ## SEC-12 发现、重规划与修复
 
@@ -117,6 +119,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | 两种 `npm audit --audit-level=high` | 退出 0；均为 5 moderate，0 high/critical |
 | 全文本扫描 | 267 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
 | CR-01 复审修复 | AST 策略单测 50/50；headed/Xvfb direct create/edit 零写入 E2E 1/1；修复后源码扫描 0 finding |
+| WR-01 复审修复 | strict-origin 单测 10/10；重建后 headed/Xvfb canonical/invalid/Host-spoof/logout/mutation 回归 5/5 |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 

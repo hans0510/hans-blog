@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server.js";
 
-import { rejectCrossOriginAdminRequest } from "@/lib/auth/csrf";
+import {
+  rejectCrossOriginAdminRequest,
+  resolveAdminSiteOrigin,
+} from "@/lib/auth/csrf";
 import { destroyAdminSession } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -8,37 +11,13 @@ export const runtime = "nodejs";
 const INTERNAL_SERVER_ERROR = "Internal Server Error";
 
 function resolveLoginUrl(request: NextRequest) {
-  const configuredOrigin = process.env.ADMIN_SITE_ORIGIN?.trim();
+  const origin = resolveAdminSiteOrigin(request);
 
-  if (!configuredOrigin) {
-    try {
-      return new URL("/admin/login", new URL(request.url).origin);
-    } catch {
-      return null;
-    }
-  }
-
-  try {
-    const url = new URL(configuredOrigin);
-    const isHttp = url.protocol === "http:" || url.protocol === "https:";
-    const isOriginOnly = url.href === `${url.origin}/`;
-
-    if (
-      !isHttp ||
-      !isOriginOnly ||
-      url.username ||
-      url.password ||
-      url.pathname !== "/" ||
-      url.search ||
-      url.hash
-    ) {
-      return null;
-    }
-
-    return new URL("/admin/login", url.origin);
-  } catch {
+  if (!origin) {
     return null;
   }
+
+  return new URL("/admin/login", origin);
 }
 
 function invalidOriginResponse() {
