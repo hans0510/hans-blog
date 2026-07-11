@@ -589,6 +589,7 @@ test.describe("admin authoring workflow", () => {
     const createdPost = await findPhase3PostBySlug("phase-3-draft-smoke");
     expect(createdPost).toMatchObject({
       title: "第三阶段草稿冒烟",
+      excerpt: "由第三阶段写作测试创建的小草稿。",
       status: "DRAFT",
     });
     expect(createdPost?.coverImage).toBe(
@@ -627,6 +628,7 @@ test.describe("admin authoring workflow", () => {
     );
     expect(editedPost).toMatchObject({
       title: "第三阶段草稿冒烟已编辑",
+      excerpt: "已编辑的草稿摘要。",
       status: "DRAFT",
     });
     expect(normalizeMarkdownForAssertion(editedPost?.bodyMarkdown ?? "")).toBe(
@@ -691,6 +693,28 @@ test.describe("admin authoring workflow", () => {
     ).toBeVisible();
   });
 
+  test("derives the slug from the title until it is manually edited", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    await page
+      .getByLabel("标题", { exact: true })
+      .fill("Phase 3 Automatic Slug");
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "phase-3-automatic-slug",
+    );
+
+    await page.getByLabel("URL 路径").fill("phase-3-manual-path");
+    await page
+      .getByLabel("标题", { exact: true })
+      .fill("Phase 3 Changed Title");
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "phase-3-manual-path",
+    );
+  });
+
   test("blocks editing incompatible legacy markdown", async ({
     page,
   }) => {
@@ -717,7 +741,7 @@ test.describe("admin authoring workflow", () => {
     await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
   });
 
-  test("does not import the legacy UIW Markdown editor in source", () => {
+  test("keeps editor packages out of public source", () => {
     const sourceFiles = collectSourceFiles("src").filter(
       (file) => !file.replaceAll("\\", "/").startsWith("src/tests/"),
     );
@@ -733,12 +757,14 @@ test.describe("admin authoring workflow", () => {
       ...collectSourceFiles("src/app/(public)"),
       ...collectSourceFiles("src/components/public"),
       ...collectSourceFiles("src/components/markdown"),
+      ...collectSourceFiles("src/lib/markdown"),
+      ...collectSourceFiles("src/lib/public"),
     ];
 
     for (const file of publicReachableFiles) {
       const source = readFileSync(file, "utf8");
       expect(source, `${file} must not import admin editor code`).not.toMatch(
-        /@uiw\/react-md-editor|@uiw\/react-md-editor\/.*\.css/,
+        /@uiw\/react-md-editor|@uiw\/react-md-editor\/.*\.css|@tiptap\//,
       );
     }
   });
@@ -889,6 +915,13 @@ test.describe("admin authoring workflow", () => {
     await signInAdmin(page);
     await page.goto("/admin/posts/new");
 
+    await page
+      .getByLabel("标题", { exact: true })
+      .fill("第三阶段表格持久化回归");
+    await page
+      .getByLabel("URL 路径")
+      .fill("phase-3-table-persistence-regression");
+
     await page.getByRole("button", { name: "插入代码块" }).click();
     await page.getByRole("button", { name: "编辑代码块" }).click();
     await page.locator(".lab-code-node-content").click();
@@ -905,6 +938,24 @@ test.describe("admin authoring workflow", () => {
     await page.getByRole("button", { name: "编辑表格" }).click();
     await page.locator(".lab-table-node td").first().click();
     await page.keyboard.type("alpha");
+    await expect(page.locator(".lab-table-node")).toContainText("alpha");
+    await page.getByRole("button", { name: "完成表格编辑" }).click();
+
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const createdPost = await findPhase3PostBySlug(
+      "phase-3-table-persistence-regression",
+    );
+    const savedMarkdown = createdPost?.bodyMarkdown ?? "";
+
+    expect(savedMarkdown).toContain("alpha");
+    expect(savedMarkdown).toMatch(/^\|.*\|$/m);
+    expect(savedMarkdown).toMatch(
+      /^\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|$/m,
+    );
+
+    await page.goto(`/admin/posts/${createdPost?.id}`);
     await expect(page.locator(".lab-table-node")).toContainText("alpha");
   });
 
