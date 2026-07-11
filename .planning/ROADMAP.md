@@ -183,7 +183,7 @@ Plans:
 
 ### Phase 5: Interaction Polish and Verification
 
-**Goal:** The MVP is release-ready: animations are polished but restrained, key workflows are verified, and the site behaves reliably on desktop, mobile, and reduced-motion environments.
+**Goal:** As a site owner preparing the blog for public release, I want to verify the complete reader and administrator workflows, responsive visuals, and reduced-motion behavior with reproducible evidence, so that the MVP can be released reliably.
 **Mode:** mvp
 **UI hint**: yes
 **Depends on:** Phase 4
