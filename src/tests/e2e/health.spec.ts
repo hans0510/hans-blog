@@ -40,9 +40,7 @@ test.describe.serial("health contracts", () => {
     const originalQueryRaw = prisma.$queryRaw;
 
     prisma.$queryRaw = (async () => {
-      throw new Error(
-        "postgresql://operator:credential@private-host/internal-database",
-      );
+      throw new Error("database credential on private host");
     }) as typeof prisma.$queryRaw;
 
     try {
