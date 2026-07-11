@@ -4,6 +4,9 @@ import nextEnv from "@next/env";
 import { PublicationStatus } from "../../generated/prisma/enums";
 
 const fixtureSlugPrefix = "quick-260711-fwf-admin-ui";
+const sameOriginHeaders = {
+  Origin: "http://127.0.0.1:3000",
+};
 const requiredAdminEnv = [
   "ADMIN_EMAIL",
   "PLAYWRIGHT_ADMIN_PASSWORD",
@@ -59,9 +62,108 @@ async function cleanupAdminUiFixtures() {
         },
       },
     });
+    await prisma.category.deleteMany({
+      where: {
+        slug: {
+          startsWith: fixtureSlugPrefix,
+        },
+      },
+    });
+    await prisma.tag.deleteMany({
+      where: {
+        slug: {
+          startsWith: fixtureSlugPrefix,
+        },
+      },
+    });
+    await prisma.series.deleteMany({
+      where: {
+        slug: {
+          startsWith: fixtureSlugPrefix,
+        },
+      },
+    });
   } finally {
     await prisma.$disconnect();
   }
+}
+
+async function seedAdminEditorTaxonomies(projectName: string) {
+  getRequiredAdminEnv();
+  const { prisma } = await import("../../lib/db/prisma");
+  const suffix = projectName.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+
+  try {
+    const category = await prisma.category.create({
+      data: {
+        name: `后台无障碍分类 ${suffix}`,
+        slug: `${fixtureSlugPrefix}-${suffix}-category`,
+      },
+    });
+    const tag = await prisma.tag.create({
+      data: {
+        name: `后台无障碍标签 ${suffix}`,
+        slug: `${fixtureSlugPrefix}-${suffix}-tag`,
+      },
+    });
+    const series = await prisma.series.create({
+      data: {
+        title: `后台无障碍系列 ${suffix}`,
+        slug: `${fixtureSlugPrefix}-${suffix}-series`,
+      },
+    });
+
+    return { category, tag, series };
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function findAdminUiPost(slug: string) {
+  getRequiredAdminEnv();
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.findUnique({
+      where: { slug },
+      select: {
+        bodyMarkdown: true,
+        coverImage: true,
+        id: true,
+      },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function countAdminUiPosts(slug: string) {
+  getRequiredAdminEnv();
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    return await prisma.post.count({ where: { slug } });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+function directPostPayload(slug: string, bodyMarkdown: string) {
+  return {
+    title: "后台图片地址策略",
+    slug,
+    excerpt: "验证直接 API 无法绕过图片地址策略。",
+    bodyMarkdown,
+    coverImage: null,
+    categoryId: null,
+    newCategoryName: "",
+    tagIds: [],
+    newTagNames: [],
+    seriesId: null,
+    newSeriesName: "",
+    seriesOrder: null,
+    featured: false,
+  };
 }
 
 async function seedAdminUiFixtures(projectName: string) {
@@ -144,6 +246,18 @@ async function expectNoLegacyAdminColors(page: Page) {
     [colors.oldBase, colors.oldAccent]);
 
   expect(matches).toEqual([]);
+}
+
+async function expectFieldErrorAssociation(
+  page: Page,
+  control: Locator,
+  message: string,
+) {
+  await expect(control).toHaveAttribute("aria-invalid", "true");
+  const errorId = await control.getAttribute("aria-describedby");
+
+  expect(errorId).toBeTruthy();
+  await expect(page.locator(`[id="${errorId}"]`)).toHaveText(message);
 }
 
 test.describe("admin visual contract", () => {
@@ -298,5 +412,308 @@ test.describe("admin visual contract", () => {
     });
     await expectNoLegacyAdminColors(page);
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("editor accessibility keeps long-form actions, errors, toolbar, tags, and delete dialog keyboard-safe", async ({
+    page,
+  }, testInfo) => {
+    const fixtures = await seedAdminUiFixtures(testInfo.project.name);
+    const taxonomies = await seedAdminEditorTaxonomies(testInfo.project.name);
+    const desktopProject = ["desktop", "reduced-motion"].includes(
+      testInfo.project.name,
+    );
+
+    await signInAdmin(page);
+    await page.goto(`/admin/posts/${fixtures.draft.id}`);
+
+    const actionCluster = page.getByTestId("editor-actions");
+    await expect(actionCluster).toContainText("保存草稿");
+    await expect(actionCluster).toContainText("发布文章");
+    expect(await actionCluster.evaluate((element) => getComputedStyle(element).position)).toBe(
+      desktopProject ? "sticky" : "static",
+    );
+
+    if (desktopProject) {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const actionBox = await actionCluster.boundingBox();
+      const viewportHeight = await page.evaluate(() => window.innerHeight);
+
+      expect(actionBox).not.toBeNull();
+      expect(actionBox?.y ?? -1).toBeGreaterThanOrEqual(0);
+      expect((actionBox?.y ?? 0) + (actionBox?.height ?? 0)).toBeLessThanOrEqual(
+        viewportHeight,
+      );
+    }
+
+    await page.goto("/admin/posts/new");
+
+    const toolbar = page.getByRole("toolbar", { name: "正文工具栏" });
+    await expect(toolbar).toBeVisible();
+    const toolbarButtons = toolbar.getByRole("button");
+
+    for (let index = 0; index < (await toolbarButtons.count()); index += 1) {
+      const box = await toolbarButtons.nth(index).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    const headingButton = page.getByRole("button", { name: "插入标题" });
+    await headingButton.focus();
+    const focusOutline = await headingButton.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        style: style.outlineStyle,
+        width: Number.parseFloat(style.outlineWidth),
+      };
+    });
+    expect(focusOutline.style).not.toBe("none");
+    expect(focusOutline.width).toBeGreaterThanOrEqual(2);
+
+    const tagChoice = page.getByLabel(taxonomies.tag.name, { exact: true });
+    const tagTarget = await tagChoice.evaluate((element) => {
+      const box = element.closest("label")?.getBoundingClientRect();
+      return { height: box?.height ?? 0, width: box?.width ?? 0 };
+    });
+    expect(tagTarget.height).toBeGreaterThanOrEqual(44);
+    expect(tagTarget.width).toBeGreaterThanOrEqual(44);
+
+    await page.route("**/api/admin/posts/create", async (route) => {
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fieldErrors: {
+            title: "标题错误。",
+            slug: "路径错误。",
+            excerpt: "摘要错误。",
+            coverImage: "封面错误。",
+            bodyMarkdown: "正文错误。",
+            categoryId: "分类错误。",
+            newCategoryName: "新分类错误。",
+            tagIds: "标签错误。",
+            newTagNames: "新标签错误。",
+            seriesId: "系列错误。",
+            newSeriesName: "新系列错误。",
+            seriesOrder: "排序错误。",
+          },
+        }),
+      });
+    });
+
+    await page.getByLabel("标题", { exact: true }).fill("后台错误关联检查");
+    await page.getByLabel("URL 路径").fill(`${fixtureSlugPrefix}-aria-errors`);
+    await page.getByRole("textbox", { name: "正文" }).fill("正文错误关联检查。");
+    await page.getByLabel("新建系列").fill("错误关联系列");
+    await page.getByRole("button", { name: "保存草稿" }).click();
+
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("标题", { exact: true }),
+      "标题错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("URL 路径"),
+      "路径错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("摘要"),
+      "摘要错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("封面图 URL"),
+      "封面错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByRole("textbox", { name: "正文" }),
+      "正文错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("分类", { exact: true }),
+      "分类错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("新建分类"),
+      "新分类错误。",
+    );
+    await expectFieldErrorAssociation(page, tagChoice, "标签错误。");
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("新建标签"),
+      "新标签错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("系列", { exact: true }),
+      "系列错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("新建系列"),
+      "新系列错误。",
+    );
+    await expectFieldErrorAssociation(
+      page,
+      page.getByLabel("系列排序"),
+      "排序错误。",
+    );
+
+    await page.getByRole("button", { name: "插入图片" }).click();
+    await page
+      .getByRole("textbox", { name: "图片 URL" })
+      .fill("javascript:alert(1)");
+    await page.getByRole("button", { name: "确认插入图片" }).click();
+    await expect(
+      page.getByText("仅支持站内、相对路径或 HTTPS 图片 URL。"),
+    ).toBeVisible();
+
+    await page.goto("/admin/posts");
+    const draftRow = page.getByTestId(`post-row-${fixtures.draft.id}`);
+    const deleteTrigger = draftRow.getByRole("button", { name: "删除" });
+    await deleteTrigger.click();
+
+    const dialog = page.getByRole("dialog", { name: "删除文章？" });
+    await expect(dialog).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe(
+      "hidden",
+    );
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      dialog.getByRole("button", { name: "确认删除" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator("button").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(deleteTrigger).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+  });
+
+  test("image destination policy blocks direct create and edit bypasses without writes", async ({
+    page,
+  }, testInfo) => {
+    const fixtures = await seedAdminUiFixtures(testInfo.project.name);
+    const suffix = testInfo.project.name
+      .replace(/[^a-z0-9]+/gi, "-")
+      .toLowerCase();
+    const unsafeMarkdown = [
+      "![script](javascript:alert(1))",
+      "![data](data:image/svg+xml;base64,PHN2Zz4=)",
+      "![http](http://example.com/image.png)",
+      "![protocol relative](//attacker.example/image.png)",
+      "![escaped](javascript\\:alert\\(1\\))",
+      "![reference][asset]\n\n[asset]: file:///etc/passwd",
+      "![duplicate][asset]\n\n[asset]: /images/safe.png\n[asset]: ftp://example.com/image.png",
+    ];
+
+    await signInAdmin(page);
+
+    for (const [index, bodyMarkdown] of unsafeMarkdown.entries()) {
+      const slug = `${fixtureSlugPrefix}-${suffix}-unsafe-${index}`;
+      const response = await page.request.post("/api/admin/posts/create", {
+        headers: sameOriginHeaders,
+        data: directPostPayload(slug, bodyMarkdown),
+      });
+      const payload = (await response.json()) as {
+        fieldErrors?: { bodyMarkdown?: string };
+      };
+
+      expect(response.status()).toBe(400);
+      expect(payload.fieldErrors?.bodyMarkdown).toBeTruthy();
+      expect(await countAdminUiPosts(slug)).toBe(0);
+    }
+
+    const unsafeCoverSlug = `${fixtureSlugPrefix}-${suffix}-unsafe-cover`;
+    const unsafeCoverResponse = await page.request.post(
+      "/api/admin/posts/create",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          ...directPostPayload(unsafeCoverSlug, "![safe](/images/safe.png)"),
+          coverImage: "http://example.com/cover.png",
+        },
+      },
+    );
+    const unsafeCoverPayload = (await unsafeCoverResponse.json()) as {
+      fieldErrors?: { coverImage?: string };
+    };
+
+    expect(unsafeCoverResponse.status()).toBe(400);
+    expect(unsafeCoverPayload.fieldErrors?.coverImage).toBeTruthy();
+    expect(await countAdminUiPosts(unsafeCoverSlug)).toBe(0);
+
+    const allowedSlug = `${fixtureSlugPrefix}-${suffix}-allowed-images`;
+    const allowedMarkdown = [
+      "![root](/images/root.png)",
+      "![relative](../images/relative.png)",
+      "![external](https://example.com/external.png)",
+      "![reference][diagram]",
+      "",
+      "[diagram]: ./images/diagram.svg \"Diagram\"",
+    ].join("\n");
+    const allowedCreateResponse = await page.request.post(
+      "/api/admin/posts/create",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          ...directPostPayload(allowedSlug, allowedMarkdown),
+          coverImage: "https://example.com/cover.png",
+        },
+      },
+    );
+
+    expect(allowedCreateResponse.status()).toBe(200);
+    expect(await findAdminUiPost(allowedSlug)).toMatchObject({
+      bodyMarkdown: allowedMarkdown,
+      coverImage: "https://example.com/cover.png",
+    });
+
+    const originalBody = fixtures.draft.bodyMarkdown;
+    const unsafeEditResponse = await page.request.post(
+      "/api/admin/posts/edit",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          ...directPostPayload(fixtures.draft.slug, "![unsafe][asset]\n\n[asset]: data:image/png;base64,unsafe"),
+          id: fixtures.draft.id,
+        },
+      },
+    );
+    const unsafeEditPayload = (await unsafeEditResponse.json()) as {
+      fieldErrors?: { bodyMarkdown?: string };
+    };
+
+    expect(unsafeEditResponse.status()).toBe(400);
+    expect(unsafeEditPayload.fieldErrors?.bodyMarkdown).toBeTruthy();
+    expect(await findAdminUiPost(fixtures.draft.slug)).toMatchObject({
+      bodyMarkdown: originalBody,
+    });
+
+    const allowedEditBody = [
+      "![root](/images/edit-root.png)",
+      "![relative](./images/edit-relative.png)",
+      "![external](https://example.com/edit-external.png)",
+    ].join("\n");
+    const allowedEditResponse = await page.request.post(
+      "/api/admin/posts/edit",
+      {
+        headers: sameOriginHeaders,
+        data: {
+          ...directPostPayload(fixtures.draft.slug, allowedEditBody),
+          id: fixtures.draft.id,
+        },
+      },
+    );
+
+    expect(allowedEditResponse.status()).toBe(200);
+    expect(await findAdminUiPost(fixtures.draft.slug)).toMatchObject({
+      bodyMarkdown: allowedEditBody,
+    });
   });
 });

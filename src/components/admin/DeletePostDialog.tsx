@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 
@@ -13,9 +13,78 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
   const router = useRouter();
   const titleId = useId();
   const descriptionId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    const dialog = dialogRef.current;
+    document.body.style.overflow = "hidden";
+    dialog?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialog) {
+        return;
+      }
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      const first = focusable[0];
+      const last = focusable.at(-1);
+
+      if (!first || !last) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const activeElement = document.activeElement;
+      const focusOutsideDialog =
+        !activeElement || !dialog.contains(activeElement);
+
+      if (
+        event.shiftKey &&
+        (activeElement === first ||
+          activeElement === dialog ||
+          focusOutsideDialog)
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (activeElement === last ||
+          activeElement === dialog ||
+          focusOutsideDialog)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus();
+    };
+  }, [open]);
 
   async function deletePost() {
     setError(null);
@@ -43,9 +112,13 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[rgba(255,107,107,0.32)] px-3 text-[14px] leading-[1.4] text-[#ff8a8a] hover:bg-[rgba(255,107,107,0.08)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff6b6b]"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
       >
         <Trash2 aria-hidden="true" className="h-4 w-4" />
         删除
@@ -54,7 +127,9 @@ export function DeletePostDialog({ postId, title }: DeletePostDialogProps) {
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-lab-base/78 px-4 py-8">
           <div
+            ref={dialogRef}
             role="dialog"
+            tabIndex={-1}
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}

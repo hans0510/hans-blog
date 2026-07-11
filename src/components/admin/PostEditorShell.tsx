@@ -157,13 +157,17 @@ function seriesOptions(options: AdminSeriesOption[]): TaxonomyPickerOption[] {
   }));
 }
 
-function FieldError({ message }: { message?: string }) {
+function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) {
     return null;
   }
 
   return (
-    <p role="alert" className="mt-2 text-[14px] leading-[1.4] text-[#ff8a8a]">
+    <p
+      id={id}
+      role="alert"
+      className="mt-2 text-[14px] leading-[1.4] text-[#ff8a8a]"
+    >
       {message}
     </p>
   );
@@ -185,6 +189,7 @@ function TextInput({
   type?: "text" | "url";
 }) {
   const inputId = useId();
+  const errorId = `${inputId}-error`;
 
   return (
     <div>
@@ -199,10 +204,12 @@ function TextInput({
         type={type}
         value={value}
         placeholder={placeholder}
-        className="mt-2 block min-h-11 w-full rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 text-[16px] leading-[1.5] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)]"
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        className="mt-2 block min-h-11 w-full rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 text-[16px] leading-[1.5] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lab-border-active)]"
         onChange={(event) => onChange(event.target.value)}
       />
-      <FieldError message={error} />
+      <FieldError id={errorId} message={error} />
     </div>
   );
 }
@@ -215,6 +222,8 @@ export function PostEditorShell({
   series,
 }: PostEditorShellProps) {
   const router = useRouter();
+  const excerptId = useId();
+  const excerptErrorId = `${excerptId}-error`;
   const [isPending, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
   const [savedPostId, setSavedPostId] = useState(post?.id ?? "");
@@ -373,7 +382,7 @@ export function PostEditorShell({
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+      <header>
         <div className="min-w-0">
           <Link
             href="/admin"
@@ -389,35 +398,39 @@ export function PostEditorShell({
             将技术笔记先保存为聚焦的 Markdown 草稿。
           </p>
         </div>
-        <div className="flex flex-col items-stretch gap-2 sm:items-end">
-          {status ? (
-            <p
-              role="status"
-              className="rounded-lab border border-[var(--lab-border-active)] px-3 py-2 text-[14px] leading-[1.4] text-lab-accent"
-            >
-              {status}
-            </p>
-          ) : null}
-          {savedPostId ? (
-            <AdminPublishControls
-              postId={savedPostId}
-              title={publicationState.title}
-              status={publicationState.status}
-              featured={publicationState.featured}
-              onMutated={handlePublicationMutation}
-            />
-          ) : null}
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text disabled:cursor-not-allowed disabled:opacity-70"
-            disabled={isPending || !showVisualEditor}
-            onClick={saveDraft}
-          >
-            <Save aria-hidden="true" className="h-4 w-4" />
-            保存草稿
-          </button>
-        </div>
       </header>
+
+      <div
+        data-testid="editor-actions"
+        className="flex flex-col items-stretch gap-2 lg:sticky lg:top-4 lg:z-20 lg:ml-auto lg:w-fit lg:max-w-full lg:rounded-lab lg:border lg:border-[var(--lab-border-hairline)] lg:bg-lab-surface lg:p-3 lg:shadow-[3px_3px_0_rgba(16,18,23,0.12)]"
+      >
+        {status ? (
+          <p
+            role="status"
+            className="rounded-lab border border-[var(--lab-border-active)] px-3 py-2 text-[14px] leading-[1.4] text-lab-accent"
+          >
+            {status}
+          </p>
+        ) : null}
+        {savedPostId ? (
+          <AdminPublishControls
+            postId={savedPostId}
+            title={publicationState.title}
+            status={publicationState.status}
+            featured={publicationState.featured}
+            onMutated={handlePublicationMutation}
+          />
+        ) : null}
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-active)] bg-lab-accent px-4 text-[14px] font-semibold leading-[1.4] text-lab-base hover:bg-lab-text disabled:cursor-not-allowed disabled:opacity-70"
+          disabled={isPending || !showVisualEditor}
+          onClick={saveDraft}
+        >
+          <Save aria-hidden="true" className="h-4 w-4" />
+          保存草稿
+        </button>
+      </div>
 
       {errors.form ? (
         <p
@@ -449,19 +462,22 @@ export function PostEditorShell({
           />
           <div>
             <label
-              htmlFor="post-excerpt"
+              htmlFor={excerptId}
               className="text-[14px] leading-[1.4] text-lab-text-muted"
             >
               摘要
             </label>
             <textarea
-              id="post-excerpt"
+              id={excerptId}
               value={form.excerpt}
               rows={3}
-              className="mt-2 block w-full resize-y rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 py-2 text-[16px] leading-[1.5] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)]"
+              aria-invalid={Boolean(errors.excerpt)}
+              aria-describedby={errors.excerpt ? excerptErrorId : undefined}
+              className="mt-2 block w-full resize-y rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base px-3 py-2 text-[16px] leading-[1.5] text-lab-text outline-none transition-colors duration-150 placeholder:text-lab-muted focus:border-[var(--lab-border-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lab-border-active)]"
               placeholder="用于列表和公开卡片的简短摘要。"
               onChange={(event) => updateForm({ excerpt: event.target.value })}
             />
+            <FieldError id={excerptErrorId} message={errors.excerpt} />
           </div>
 
           {showVisualEditor ? (
@@ -505,7 +521,8 @@ export function PostEditorShell({
             options={categoryOptions}
             value={form.categoryId}
             newValue={form.newCategoryName}
-            error={errors.newCategoryName ?? errors.categoryId}
+            valueError={errors.categoryId}
+            newValueError={errors.newCategoryName}
             placeholder="架构"
             onValueChange={(categoryId) =>
               updateForm({
@@ -527,7 +544,8 @@ export function PostEditorShell({
             options={tagOptions}
             values={form.tagIds}
             newValue={form.newTagNames}
-            error={errors.newTagNames ?? errors.tagIds}
+            valuesError={errors.tagIds}
+            newValueError={errors.newTagNames}
             placeholder="Next.js, Prisma"
             onValuesChange={(tagIds) => updateForm({ tagIds })}
             onNewValueChange={(newTagNames) => updateForm({ newTagNames })}
@@ -540,7 +558,8 @@ export function PostEditorShell({
             options={seriesPickerOptions}
             value={form.seriesId}
             newValue={form.newSeriesName}
-            error={errors.newSeriesName ?? errors.seriesId}
+            valueError={errors.seriesId}
+            newValueError={errors.newSeriesName}
             placeholder="构建日志"
             onValueChange={(seriesId) =>
               updateForm({

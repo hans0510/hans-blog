@@ -16,6 +16,8 @@ import {
   Table2,
 } from "lucide-react";
 
+import { isAllowedMarkdownImageDestination } from "@/lib/security/url-policy";
+
 type WysiwygToolbarProps = {
   editor: Editor | null;
 };
@@ -30,7 +32,7 @@ type ToolbarButtonProps = {
 
 function ToolbarButton({
   label,
-  active = false,
+  active,
   disabled = false,
   icon,
   onClick,
@@ -53,6 +55,7 @@ function ToolbarButton({
 
 export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
   const imageInputId = useId();
+  const imageErrorId = `${imageInputId}-error`;
   const [isImageFormOpen, setIsImageFormOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [imageUrlError, setImageUrlError] = useState("");
@@ -87,12 +90,22 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
       return;
     }
 
+    if (!isAllowedMarkdownImageDestination(src)) {
+      setImageUrlError("仅支持站内、相对路径或 HTTPS 图片 URL。");
+      return;
+    }
+
     editor.chain().focus().setImage({ src }).run();
     cancelImageForm();
   }
 
   return (
-    <div className="lab-wysiwyg-toolbar" aria-label="正文工具栏">
+    <div
+      role="toolbar"
+      aria-label="正文工具栏"
+      aria-orientation="horizontal"
+      className="lab-wysiwyg-toolbar"
+    >
       <ToolbarButton
         label="插入标题"
         active={editor?.isActive("heading", { level: 2 }) ?? false}
@@ -145,9 +158,12 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
           <label htmlFor={imageInputId}>图片 URL</label>
           <input
             id={imageInputId}
-            type="url"
+            type="text"
+            inputMode="url"
             value={imageUrl}
             autoFocus
+            aria-invalid={Boolean(imageUrlError)}
+            aria-describedby={imageUrlError ? imageErrorId : undefined}
             placeholder="https://example.com/image.png"
             onChange={(event) => {
               setImageUrl(event.target.value);
@@ -159,7 +175,11 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
             取消
           </button>
           {imageUrlError ? (
-            <p role="alert" className="lab-wysiwyg-image-error">
+            <p
+              id={imageErrorId}
+              role="alert"
+              className="lab-wysiwyg-image-error"
+            >
               {imageUrlError}
             </p>
           ) : null}

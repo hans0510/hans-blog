@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  MAX_IMAGE_URL_LENGTH,
+  hasOnlyAllowedMarkdownImageDestinations,
+  isAllowedCoverImageUrl,
+  isAllowedMarkdownImageDestination,
+} from "./url-policy";
+
+describe("isAllowedCoverImageUrl", () => {
+  it("accepts empty values and bounded HTTPS URLs", () => {
+    const prefix = "https://example.com/";
+    const maximumLengthUrl = `${prefix}${"a".repeat(
+      MAX_IMAGE_URL_LENGTH - prefix.length,
+    )}`;
+
+    expect(isAllowedCoverImageUrl(undefined)).toBe(true);
+    expect(isAllowedCoverImageUrl(null)).toBe(true);
+    expect(isAllowedCoverImageUrl("   ")).toBe(true);
+    expect(isAllowedCoverImageUrl("https://example.com/cover.png")).toBe(true);
+    expect(isAllowedCoverImageUrl("HTTPS://EXAMPLE.COM/cover.png")).toBe(true);
+    expect(isAllowedCoverImageUrl(maximumLengthUrl)).toBe(true);
+  });
+
+  it.each([
+    "/images/cover.png",
+    "../images/cover.png",
+    "//attacker.example/cover.png",
+    "http://example.com/cover.png",
+    "javascript:alert(1)",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "file:///etc/passwd",
+    "ftp://example.com/cover.png",
+    "https:example.com/cover.png",
+    "https://",
+    "https://example.com/cover\n.png",
+  ])("rejects unsupported or malformed cover URL %s", (value) => {
+    expect(isAllowedCoverImageUrl(value)).toBe(false);
+  });
+
+  it("rejects an oversized cover URL", () => {
+    expect(
+      isAllowedCoverImageUrl(
+        `https://example.com/${"a".repeat(MAX_IMAGE_URL_LENGTH)}`,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("isAllowedMarkdownImageDestination", () => {
+  it.each([
+    "/images/root.png",
+    "./images/current.png",
+    "../images/parent.png",
+    "images/relative.png",
+    "assets/diagram.svg?theme=light&size=2#preview",
+    "https://example.com/image.png",
+    "HTTPS://EXAMPLE.COM/image.png",
+  ])("accepts supported image destination %s", (value) => {
+    expect(isAllowedMarkdownImageDestination(value)).toBe(true);
+  });
+
+  it.each([
+    "",
+    "//attacker.example/image.png",
+    "\\\\attacker.example\\image.png",
+    "http://example.com/image.png",
+    "JaVaScRiPt:alert(1)",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "file:///etc/passwd",
+    "ftp://example.com/image.png",
+    "mailto:owner@example.com",
+    "https:example.com/image.png",
+    "https://",
+    "images/control\u0000.png",
+  ])("rejects unsafe image destination %s", (value) => {
+    expect(isAllowedMarkdownImageDestination(value)).toBe(false);
+  });
+
+  it("rejects an oversized Markdown destination", () => {
+    expect(
+      isAllowedMarkdownImageDestination(
+        `images/${"a".repeat(MAX_IMAGE_URL_LENGTH)}`,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("hasOnlyAllowedMarkdownImageDestinations", () => {
+  it("accepts inline, angle-wrapped and reference images in every supported path form", () => {
+    const markdown = String.raw`
+![root](/images/root.png)
+![relative](../images/relative.png "Relative image")
+![angle](<https://example.com/image_(1).png> 'External image')
+![referenced][diagram]
+![collapsed][]
+![shortcut]
+
+[diagram]: ./images/diagram.svg "Diagram"
+[collapsed]: /images/collapsed.png
+[shortcut]: https://example.com/shortcut.png
+`;
+
+    expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(true);
+  });
+
+  it.each([
+    "![script](javascript:alert(1))",
+    "![escaped scheme](javascript\\:alert\\(1\\))",
+    "![entity scheme](javascript&colon;alert(1))",
+    "![data](<data:image/svg+xml;base64,PHN2Zz4=>)",
+    "![http](HTTP://example.com/image.png)",
+    "![protocol relative](//attacker.example/image.png)",
+    "![backslash relative](\\\\attacker.example\\image.png)",
+    "![empty]()",
+    "![malformed](https://)",
+    "![unterminated](/images/image.png \"title)",
+  ])("rejects inline bypass %s", (markdown) => {
+    expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(false);
+  });
+
+  it("rejects unsafe reference definitions, including duplicate definitions", () => {
+    const unsafeReference = `
+![diagram][asset]
+
+[asset]: javascript:alert(1)
+`;
+    const unsafeDuplicate = `
+![diagram][asset]
+
+[asset]: /images/safe.png
+[asset]: data:image/svg+xml;base64,PHN2Zz4=
+`;
+
+    expect(hasOnlyAllowedMarkdownImageDestinations(unsafeReference)).toBe(
+      false,
+    );
+    expect(hasOnlyAllowedMarkdownImageDestinations(unsafeDuplicate)).toBe(
+      false,
+    );
+  });
+
+  it("ignores escaped image markers, inline code and fenced code", () => {
+    const markdown = [
+      String.raw`\![escaped](javascript:alert(1))`,
+      "",
+      "`![inline code](data:image/png;base64,unsafe)`",
+      "",
+      "```md",
+      "![fenced](file:///etc/passwd)",
+      "```",
+      "",
+      "~~~md",
+      "![tilde fenced](ftp://example.com/image.png)",
+      "~~~",
+    ].join("\n");
+
+    expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(true);
+  });
+
+  it("still validates an image immediately after ignored code", () => {
+    const markdown = [
+      "`![ignored](javascript:alert(1))`",
+      "",
+      "![validated](javascript:alert(1))",
+    ].join("\n");
+
+    expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(false);
+  });
+});

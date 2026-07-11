@@ -2,6 +2,11 @@ import "server-only";
 
 import { z } from "zod";
 
+import {
+  hasOnlyAllowedMarkdownImageDestinations,
+  isAllowedCoverImageUrl,
+} from "@/lib/security/url-policy";
+
 export const invalidSlugMessage =
   "URL 路径只能使用小写字母、数字和连字符。";
 export const duplicateSlugMessage = "这个 URL 路径已被其他笔记使用。";
@@ -16,6 +21,7 @@ export const missingSeriesMessage = "选择的系列不存在。";
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const invalidSeriesOrderMessage = "系列排序必须是正整数。";
+const invalidBodyImageMessage = "正文包含不受支持的图片地址。";
 
 const trimmedRequiredString = (message: string) =>
   z.string().trim().min(1, { message });
@@ -73,12 +79,7 @@ const seriesOrderSchema = z
   });
 
 const coverImageSchema = z
-  .union([
-    z.string().trim().url({ message: "请输入有效的封面图 URL。" }),
-    z.literal(""),
-    z.null(),
-    z.undefined(),
-  ])
+  .union([z.string(), z.null(), z.undefined()])
   .transform((value) => {
     if (typeof value !== "string") {
       return null;
@@ -86,6 +87,9 @@ const coverImageSchema = z
 
     const trimmed = value.trim();
     return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine(isAllowedCoverImageUrl, {
+    message: "请输入有效的封面图 URL。",
   });
 
 const slugSchema = z
@@ -103,7 +107,10 @@ const baseDraftInputSchema = z.object({
   title: trimmedRequiredString("标题不能为空。"),
   slug: slugSchema,
   excerpt: optionalTrimmedString,
-  bodyMarkdown: trimmedRequiredString("正文不能为空。"),
+  bodyMarkdown: trimmedRequiredString("正文不能为空。").refine(
+    hasOnlyAllowedMarkdownImageDestinations,
+    { message: invalidBodyImageMessage },
+  ),
   coverImage: coverImageSchema,
   featured: z.boolean().optional().default(false),
   categoryId: optionalTaxonomyIdSchema,
