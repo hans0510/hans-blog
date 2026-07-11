@@ -2,8 +2,10 @@
 
 import {
   useId,
+  useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import type { Editor } from "@tiptap/react";
@@ -27,6 +29,10 @@ type ToolbarButtonProps = {
   active?: boolean;
   disabled?: boolean;
   icon: ReactNode;
+  buttonRef: (button: HTMLButtonElement | null) => void;
+  tabIndex: number;
+  onFocus: () => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 };
 
@@ -35,16 +41,24 @@ function ToolbarButton({
   active,
   disabled = false,
   icon,
+  buttonRef,
+  tabIndex,
+  onFocus,
+  onKeyDown,
   onClick,
 }: ToolbarButtonProps) {
   return (
     <button
+      ref={buttonRef}
       type="button"
+      tabIndex={tabIndex}
       aria-label={label}
       aria-pressed={active}
       title={label}
       className="lab-wysiwyg-toolbar-button"
       disabled={disabled}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
       onClick={onClick}
     >
       {icon}
@@ -59,7 +73,43 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
   const [isImageFormOpen, setIsImageFormOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [imageUrlError, setImageUrlError] = useState("");
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [focusedButtonIndex, setFocusedButtonIndex] = useState(0);
   const disabled = !editor;
+
+  function toolbarButtonProps(index: number) {
+    return {
+      buttonRef: (button: HTMLButtonElement | null) => {
+        buttonRefs.current[index] = button;
+      },
+      tabIndex: focusedButtonIndex === index ? 0 : -1,
+      onFocus: () => setFocusedButtonIndex(index),
+      onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+        let nextIndex: number;
+
+        switch (event.key) {
+          case "ArrowRight":
+            nextIndex = (index + 1) % 6;
+            break;
+          case "ArrowLeft":
+            nextIndex = (index + 5) % 6;
+            break;
+          case "Home":
+            nextIndex = 0;
+            break;
+          case "End":
+            nextIndex = 5;
+            break;
+          default:
+            return;
+        }
+
+        event.preventDefault();
+        setFocusedButtonIndex(nextIndex);
+        buttonRefs.current[nextIndex]?.focus();
+      },
+    };
+  }
 
   function openImageForm() {
     if (!editor) {
@@ -107,6 +157,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
       className="lab-wysiwyg-toolbar"
     >
       <ToolbarButton
+        {...toolbarButtonProps(0)}
         label="插入标题"
         active={editor?.isActive("heading", { level: 2 }) ?? false}
         disabled={disabled}
@@ -114,6 +165,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
         onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
       />
       <ToolbarButton
+        {...toolbarButtonProps(1)}
         label="插入引用"
         active={editor?.isActive("blockquote") ?? false}
         disabled={disabled}
@@ -121,6 +173,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
         onClick={() => editor?.chain().focus().toggleBlockquote().run()}
       />
       <ToolbarButton
+        {...toolbarButtonProps(2)}
         label="插入列表"
         active={editor?.isActive("bulletList") ?? false}
         disabled={disabled}
@@ -128,6 +181,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
         onClick={() => editor?.chain().focus().toggleBulletList().run()}
       />
       <ToolbarButton
+        {...toolbarButtonProps(3)}
         label="插入代码块"
         active={editor?.isActive("codeBlock") ?? false}
         disabled={disabled}
@@ -135,6 +189,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
         onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
       />
       <ToolbarButton
+        {...toolbarButtonProps(4)}
         label="插入表格"
         disabled={disabled}
         icon={<Table2 aria-hidden="true" className="h-4 w-4" />}
@@ -147,6 +202,7 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
         }
       />
       <ToolbarButton
+        {...toolbarButtonProps(5)}
         label="插入图片"
         active={isImageFormOpen}
         disabled={disabled}

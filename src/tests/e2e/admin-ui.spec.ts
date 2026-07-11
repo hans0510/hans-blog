@@ -617,6 +617,35 @@ test.describe("admin visual contract", () => {
     expect(editorFocusOutline.width).toBeGreaterThanOrEqual(2);
   });
 
+  test("toolbar uses roving focus and horizontal keyboard navigation", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    const toolbar = page.getByRole("toolbar", { name: "正文工具栏" });
+    const buttons = toolbar.locator(":scope > button");
+    await expect(buttons).toHaveCount(6);
+    await expect(buttons.nth(0)).toHaveAttribute("tabindex", "0");
+
+    for (let index = 1; index < 6; index += 1) {
+      await expect(buttons.nth(index)).toHaveAttribute("tabindex", "-1");
+    }
+
+    await buttons.nth(0).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(buttons.nth(1)).toBeFocused();
+    await expect(buttons.nth(1)).toHaveAttribute("tabindex", "0");
+    await page.keyboard.press("ArrowLeft");
+    await expect(buttons.nth(0)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(buttons.nth(5)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(buttons.nth(0)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(buttons.nth(5)).toBeFocused();
+  });
+
   test("save request stays pending, blocks duplicates, and reports an aborted network request", async ({
     page,
   }) => {
