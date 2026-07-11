@@ -20,7 +20,7 @@ Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图�
 | 检查 | 结果 | 证据 |
 |---|---|---|
 | 保全基线 | 通过 | tracked patch/index/hash 与受保护未跟踪文件清单、哈希全部逐字节一致 |
-| 全文本源码/凭据扫描 | 通过 | iteration 2 最终 tracked/pending 树（含 REVIEW/REVIEW-FIX）264 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
+| 全文本源码/凭据扫描 | 通过 | 最终 tracked/pending 树（含 SUMMARY/VERIFICATION/REVIEW/REVIEW-FIX）265 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
 | 扫描器退出语义 | 通过 | 临时 Git fixture 证明 assignment、未加密/加密 PKCS#8 private key finding=1，clean=0，Git/read failure=2 |
 | 依赖审计 | 阈值通过 | `npm audit --audit-level=high` 与 `npm audit --omit=dev --audit-level=high` 均无 high/critical；均报告 5 个 moderate 受影响包节点 |
 | 图片 URL 策略单测 | 通过 | 50/50，覆盖 HTTPS、相对路径、协议混淆、Markdown inline/reference、CommonMark 容器/转义标签/重复定义与代码块绕过 |
@@ -111,15 +111,15 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 |---|---|
 | SEC-12 RED | 预期 `https://blog.example/admin/login`，旧实现实际返回 `http://localhost:<port>/admin/login` |
 | SEC-12 direct `next start` | 4 passed，覆盖 canonical/host spoof、fallback、7 类无效配置、CSRF 与 session 副作用 |
-| `npm run test:unit` | 4 files、93 passed |
+| `npm run test:unit` | 5 files、106 passed |
 | focused headed security/auth/mutation/probe | 40 passed，1 个项目条件 skip，0 failed |
-| full headed E2E | 440 total：417 passed、23 个项目条件 skip、0 failed |
+| full headed E2E | 476 collected：453 passed、23 个项目条件 skip、0 failed |
 | `ADMIN_SITE_ORIGIN=https://blog.example npm run build` | 通过；公开 HTTPS CSP 不含 loopback host allowance |
 | 真实生产 Chromium smoke | 登录 POST 与原生退出 POST 均观察到；最终 `/admin/login`；`securitypolicyviolation` 与 CSP console error 均为 0 |
 | 生产 fetch smoke | public/admin 200；受保护路由不泄露并重定向；probe GET/POST 404；2 个未授权请求产生 2 条 guarded-query server log |
 | `npm run lint` | 通过 |
 | 两种 `npm audit --audit-level=high` | 退出 0；均为 5 moderate，0 high/critical |
-| 全文本扫描 | 267 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
+| 全文本扫描 | 265 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
 | CR-01 复审修复 | AST 策略单测 50/50；headed/Xvfb direct create/edit 零写入 E2E 1/1；修复后源码扫描 0 finding |
 | WR-01 复审修复 | strict-origin 单测 10/10；重建后 headed/Xvfb canonical/invalid/Host-spoof/logout/mutation 回归 5/5 |
 | WR-02 复审修复 | iteration 2 self-test 同时证明 unencrypted 与 `ENCRYPTED PRIVATE KEY` fixture 为 finding=1；assignment/clean/Git/read 语义保持；含当前 REVIEW/REVIEW-FIX 的最终 264-text/35-binary 树扫描 0 finding |
@@ -128,6 +128,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | WR-05 复审修复 | 保留真实 `role=toolbar`，六个命令使用 roving tabindex，并实现 ArrowLeft/ArrowRight/Home/End（含首尾循环）；headed 键盘回归 1/1 |
 | WR-06 复审修复 | 编辑器把 `id` 及任意无对应可见控件的 server fieldError 汇总到 form alert；真实删除编辑目标后的 id-error headed 回归 1/1 |
 | iteration 2 WR-01 | slow-success snapshot guard 保留保存后新 title/tag edits；save/refresh 序列化 publication，publication abort 显示错误并在 finally 解锁；headed 1/1 |
+| iteration 3 WR-01 | publication pending/refresh 与 Save 双向串行；慢保存按字段和 taxonomy group 合并 canonical IDs，保留响应期间的新输入；focused headed 3/3，最终全量回归通过 |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 
