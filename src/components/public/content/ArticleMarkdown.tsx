@@ -8,7 +8,7 @@ export function ArticleMarkdown({ content }: ArticleMarkdownProps) {
   return (
     <div
       data-testid="article-body"
-      className="lab-markdown-preview lab-article-markdown min-w-0"
+      className="lab-markdown-preview lab-article-markdown manga-article-copy min-w-0"
     >
       {content}
     </div>

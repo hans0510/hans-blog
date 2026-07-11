@@ -316,11 +316,11 @@ function createPublicMarkdownComponents(
 
       return createElement("code", { ...props, className }, children);
     }) as Components["code"],
-    h1: createHeadingComponent("h1"),
-    h2: createHeadingComponent("h2"),
-    h3: createHeadingComponent("h3"),
-    h4: createHeadingComponent("h4"),
-    h5: createHeadingComponent("h5"),
+    h1: createHeadingComponent("h2"),
+    h2: createHeadingComponent("h3"),
+    h3: createHeadingComponent("h4"),
+    h4: createHeadingComponent("h5"),
+    h5: createHeadingComponent("h6"),
     h6: createHeadingComponent("h6"),
     img({ alt, node, ...props }) {
       void node;

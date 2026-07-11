@@ -27,15 +27,15 @@ export function PublicNoteCard({ post }: PublicNoteCardProps) {
   return (
     <li
       data-testid={`public-note-${post.slug}`}
-      className="border-b border-[var(--lab-border-hairline)] last:border-b-0"
+      className="manga-note-card border-b-2 border-lab-text last:border-b-0"
     >
-      <article className="grid gap-4 p-4 md:grid-cols-[220px_minmax(0,1fr)]">
+      <article className="grid gap-5 p-4 sm:p-5 md:grid-cols-[260px_minmax(0,1fr)]">
         <PostVisualBlock coverImage={post.coverImage} title={post.title} />
 
         <div className="min-w-0">
           <Link
             href={`/notes/${post.slug}`}
-            className="flex min-h-11 items-center text-[24px] font-semibold leading-[1.2] text-lab-text transition-colors duration-150 hover:text-lab-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
+            className="flex min-h-11 items-center text-[25px] font-black leading-[1.15] text-lab-text transition-colors duration-150 hover:text-lab-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
           >
             <span className="min-w-0 break-words">{post.title}</span>
           </Link>

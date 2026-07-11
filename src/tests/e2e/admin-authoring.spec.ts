@@ -853,6 +853,14 @@ test.describe("admin authoring workflow", () => {
     await expect(
       page.getByRole("button", { name: "插入图片" }),
     ).toBeVisible();
+
+    const toolbarButtons = page.locator(".lab-wysiwyg-toolbar-button");
+    for (let index = 0; index < (await toolbarButtons.count()); index += 1) {
+      const box = await toolbarButtons.nth(index).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
     await expect(page.getByRole("button", { name: "预览" })).toHaveCount(0);
     await expect(page.getByLabel("正文预览")).toHaveCount(0);
     await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);

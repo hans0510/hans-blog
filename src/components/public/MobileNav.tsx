@@ -154,7 +154,7 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
       role="dialog"
       aria-modal="true"
       aria-label="移动导航"
-      className="fixed inset-0 z-50 bg-lab-base/98 text-lab-text"
+      className="manga-mobile-nav fixed inset-0 z-50 bg-lab-base/98 text-lab-text"
       onKeyDown={handlePanelKeyDown}
     >
       <div className="mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-4">

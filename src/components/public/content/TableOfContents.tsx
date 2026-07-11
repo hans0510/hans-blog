@@ -18,14 +18,14 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
       data-testid={isDesktop ? "article-toc-desktop" : "article-toc-mobile"}
       className={
         isDesktop
-          ? "hidden lg:block"
-          : "rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-4 lg:hidden"
+          ? "manga-toc hidden lg:block"
+          : "manga-toc rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4 lg:hidden"
       }
     >
       {isDesktop ? (
         <TocContent headings={headings} />
       ) : (
-        <details open>
+        <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-mono text-[14px] leading-[1.4] text-lab-accent">
             目录
           </summary>
@@ -38,7 +38,7 @@ export function TableOfContents({ headings, variant }: TableOfContentsProps) {
 
 function TocContent({ headings }: { headings: PublicMarkdownHeading[] }) {
   return (
-    <div className="sticky top-24 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-4">
+    <div className="sticky top-24 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4">
       <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
         目录
       </p>

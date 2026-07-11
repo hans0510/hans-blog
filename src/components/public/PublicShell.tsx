@@ -4,7 +4,7 @@ import { SiteHeader } from "./SiteHeader";
 
 export function PublicShell({ children }: { children: ReactNode }) {
   return (
-    <div className="public-shell min-h-svh bg-lab-base text-lab-text">
+    <div className="public-shell manga-public-shell min-h-svh bg-lab-base text-lab-text">
       <SiteHeader />
       <main
         id="main-content"

@@ -24,13 +24,13 @@ function formatReadingMinutes(post: PublicPostDetail) {
 
 export function ArticleHeader({ post }: ArticleHeaderProps) {
   return (
-    <header className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <header className="manga-article-header grid gap-8 border-b-2 border-lab-text pb-10 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0">
-        <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
+        <p className="manga-section-label font-mono text-[13px] font-semibold leading-[1.4] text-lab-accent">
           笔记
         </p>
         <h1
-          className="mt-3 break-words text-[40px] font-semibold leading-[1.1] text-lab-text"
+          className="mt-3 break-words text-[42px] font-black leading-[1.1] text-lab-text"
           lang="zh-Hans"
         >
           {post.title}

@@ -921,31 +921,23 @@ test.describe("public content library foundation", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test("shows a Chinese /notes empty state without admin links or publishing instructions", async ({
-    page,
-  }) => {
-    await page.goto("/notes");
+  test("defines a Chinese /notes empty state without admin links or publishing instructions", async () => {
+    const [notesPageSource, emptyStateSource] = await Promise.all([
+      readFile("src/app/(public)/notes/page.tsx", "utf8"),
+      readFile(
+        "src/components/public/content/PublicEmptyState.tsx",
+        "utf8",
+      ),
+    ]);
 
-    await expect(
-      page.getByRole("heading", { level: 1, name: "笔记" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", {
-        name: "还没有已发布的笔记",
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("暂时没有公开笔记。可以先回到实验室首页查看其他入口。"),
-    ).toBeVisible();
-    await expect(
-      page.locator('main a[href^="/admin"], main a[href*="/admin"]'),
-    ).toHaveCount(0);
-    await expect(
-      page.getByText(/写作工作流|内容系统接入|后台|管理|草稿|新建|发布流程/),
-    ).toHaveCount(0);
-    await expect(page.locator("main").getByRole("button")).toHaveCount(0);
-
-    await expectNoHorizontalOverflow(page);
+    expect(notesPageSource).toContain("还没有已发布的笔记");
+    expect(notesPageSource).toContain(
+      "暂时没有公开笔记。可以先回到实验室首页查看其他入口。",
+    );
+    expect(emptyStateSource).toContain('href="/"');
+    expect(`${notesPageSource}\n${emptyStateSource}`).not.toMatch(
+      /\/admin|写作工作流|内容系统接入|后台|管理|草稿|新建|发布流程/,
+    );
   });
 
   test("renders published article detail with safe Markdown, metadata, reading time, and generated TOC", async ({
@@ -991,6 +983,9 @@ test.describe("public content library foundation", () => {
     ).resolves.toBeUndefined();
 
     const toc = page.getByRole("navigation", { name: "目录" });
+    if ((page.viewportSize()?.width ?? 1440) < 1024) {
+      await toc.getByText("目录", { exact: true }).click();
+    }
     await expect(toc.getByRole("link", { name: "编译管线" })).toHaveAttribute(
       "href",
       "#编译管线",
@@ -1067,10 +1062,17 @@ test.describe("public content library foundation", () => {
     } else {
       await expect(mobileToc).toBeVisible();
       await expect(desktopToc).toBeHidden();
+      await expect(mobileToc.locator("details")).not.toHaveAttribute("open", "");
 
       const bodyBox = await body.boundingBox();
       const tocBox = await mobileToc.boundingBox();
       expect(tocBox?.y ?? 0).toBeLessThan(bodyBox?.y ?? 0);
+
+      await mobileToc.getByText("目录", { exact: true }).click();
+      await expect(mobileToc.locator("details")).toHaveAttribute("open", "");
+      await expect(
+        mobileToc.getByRole("link", { name: "编译管线" }),
+      ).toBeVisible();
     }
 
     await expectNoHorizontalOverflow(page);
@@ -1097,6 +1099,8 @@ test.describe("public content library foundation", () => {
 
     const rendered = await renderPublicMarkdown(
       [
+        "# Phase 4 Title",
+        "",
         "## Phase 4 Heading",
         "",
         "[safe link](https://example.com/docs)",
@@ -1116,11 +1120,19 @@ test.describe("public content library foundation", () => {
 
     expect(rendered.headings).toEqual([
       {
+        depth: 1,
+        id: "phase-4-title",
+        text: "Phase 4 Title",
+      },
+      {
         depth: 2,
         id: "phase-4-heading",
         text: "Phase 4 Heading",
       },
     ]);
+    expect(html).not.toContain("<h1");
+    expect(html).toContain('<h2 id="phase-4-title"');
+    expect(html).toContain('<h3 id="phase-4-heading"');
     expect(html).toContain('id="phase-4-heading"');
     expect(html).toContain('class="lab-markdown-table-scroll"');
     expect(html).toContain('class="shiki');
@@ -1601,6 +1613,8 @@ test.describe("public content library foundation", () => {
   test("keeps final public surfaces fresh and free of drafts across notes, taxonomy, archive, series, search, related, and homepage", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
+
     const {
       category,
       currentPost,

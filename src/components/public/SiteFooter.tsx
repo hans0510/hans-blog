@@ -4,7 +4,7 @@ import { siteConfig } from "@/config/site";
 
 export function SiteFooter() {
   return (
-    <footer className="relative z-10 border-t border-[var(--lab-border-hairline)] bg-lab-base/92">
+    <footer className="manga-site-footer relative z-10 border-t-2 border-lab-text bg-lab-base">
       <div className="mx-auto grid w-full max-w-[1120px] gap-6 px-4 py-8 sm:px-6 md:grid-cols-[1fr_auto] lg:px-8">
         <div className="max-w-[68ch]">
           <p

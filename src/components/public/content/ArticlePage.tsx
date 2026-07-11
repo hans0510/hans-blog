@@ -30,7 +30,7 @@ export function ArticlePage({
   return (
     <article
       data-testid="article-detail"
-      className="mx-auto flex w-full max-w-[1120px] flex-col gap-10 px-4 py-16 sm:px-6 lg:px-8"
+      className="manga-article-page mx-auto flex w-full max-w-[1180px] flex-col gap-10 px-4 py-14 sm:px-6 lg:px-8"
     >
       <ArticleHeader post={post} />
 

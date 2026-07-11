@@ -15,17 +15,17 @@ export default async function Home() {
       <LabBackground enableCanvas>
         <HeroIdentity />
       </LabBackground>
-      <ContentRouteStrip />
 
       <section
-        className="px-4 py-16 sm:px-6 lg:px-8"
+        className="manga-featured-band px-4 pb-14 pt-6 sm:px-6 lg:px-8"
         aria-label="内容模块"
       >
-        <div className="mx-auto w-full max-w-[1120px]">
+        <div className="mx-auto w-full max-w-[1280px]">
           <FeaturedNotesModule content={homepageContent} />
         </div>
       </section>
 
+      <ContentRouteStrip />
       <ArticlePreviewShell />
     </>
   );

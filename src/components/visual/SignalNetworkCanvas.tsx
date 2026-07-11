@@ -2,19 +2,15 @@
 
 import { useEffect, useRef } from "react";
 
-type SignalNode = {
+type MangaStroke = {
   x: number;
   y: number;
-  phase: number;
-  radius: number;
-  drift: number;
-};
-
-type SignalLink = {
-  from: number;
-  to: number;
+  angle: number;
+  length: number;
+  width: number;
   phase: number;
   speed: number;
+  color: "ink" | "blue" | "red";
 };
 
 type PointerState = {
@@ -35,129 +31,78 @@ function createRandom(seed: number) {
   };
 }
 
-function getSignalCap(width: number) {
+function getStrokeCount(width: number, height: number) {
   if (width < 768) {
-    return 36;
+    return Math.min(30, Math.max(20, Math.floor((width * height) / 13_000)));
   }
 
-  if (width < 1024) {
-    return 72;
+  return Math.min(72, Math.max(44, Math.floor((width * height) / 18_000)));
+}
+
+function createStrokes(count: number, width: number, height: number) {
+  const random = createRandom(1707 + count + Math.round(width + height));
+
+  return Array.from({ length: count }, (_, index): MangaStroke => {
+    const accentRoll = random();
+
+    return {
+      x: random() * width,
+      y: random() * height,
+      angle: -0.7 + random() * 0.34,
+      length: 26 + random() * Math.min(150, width * 0.16),
+      width: 0.65 + random() * 1.4,
+      phase: random(),
+      speed: 0.025 + random() * 0.035,
+      color:
+        index % 17 === 0 || accentRoll > 0.95
+          ? "red"
+          : index % 9 === 0 || accentRoll > 0.82
+            ? "blue"
+            : "ink",
+    };
+  });
+}
+
+function strokeColor(color: MangaStroke["color"], opacity: number) {
+  if (color === "blue") {
+    return `rgba(7, 95, 206, ${opacity})`;
   }
 
-  return 120;
-}
-
-function getSignalCount(width: number, height: number) {
-  const mobile = width < 768;
-  const minimum = mobile ? 24 : 42;
-  const density = Math.floor((width * height) / (mobile ? 15_000 : 11_000));
-
-  return Math.min(getSignalCap(width), Math.max(minimum, density));
-}
-
-function createNodes(count: number, width: number, height: number) {
-  const random = createRandom(1306 + count + Math.round(width + height));
-  const padding = Math.max(24, Math.min(width, height) * 0.08);
-
-  return Array.from({ length: count }, () => ({
-    x: padding + random() * Math.max(1, width - padding * 2),
-    y: padding + random() * Math.max(1, height - padding * 2),
-    phase: random() * Math.PI * 2,
-    radius: 1.15 + random() * 1.85,
-    drift: 4 + random() * 8,
-  }));
-}
-
-function createLinks(nodes: SignalNode[], width: number, height: number) {
-  const random = createRandom(721 + nodes.length);
-  const maxDistance = Math.max(140, Math.min(width, height) * 0.34);
-  const linkKeys = new Set<string>();
-  const links: SignalLink[] = [];
-
-  for (let index = 0; index < nodes.length; index += 1) {
-    const nearest = nodes
-      .map((node, candidate) => ({
-        candidate,
-        distance: Math.hypot(nodes[index].x - node.x, nodes[index].y - node.y),
-      }))
-      .filter(({ candidate }) => candidate !== index)
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 3);
-
-    for (const { candidate, distance } of nearest) {
-      if (distance > maxDistance && links.length > nodes.length) {
-        continue;
-      }
-
-      const from = Math.min(index, candidate);
-      const to = Math.max(index, candidate);
-      const key = `${from}:${to}`;
-
-      if (linkKeys.has(key)) {
-        continue;
-      }
-
-      linkKeys.add(key);
-      links.push({
-        from,
-        to,
-        phase: random(),
-        speed: 0.035 + random() * 0.055,
-      });
-    }
+  if (color === "red") {
+    return `rgba(223, 37, 50, ${opacity})`;
   }
 
-  return links;
-}
-
-function nodePosition(
-  node: SignalNode,
-  time: number,
-  pointer: PointerState,
-  pointerEnabled: boolean,
-) {
-  let x = node.x + Math.sin(time * 0.00012 + node.phase) * node.drift;
-  let y = node.y + Math.cos(time * 0.0001 + node.phase * 1.7) * node.drift;
-
-  if (pointerEnabled && pointer.active) {
-    const dx = pointer.x - x;
-    const dy = pointer.y - y;
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    const influence = Math.max(0, 1 - distance / 230) * 18;
-
-    x += (dx / distance) * influence;
-    y += (dy / distance) * influence;
-  }
-
-  return { x, y };
+  return `rgba(16, 18, 23, ${opacity})`;
 }
 
 export function SignalNetworkCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvasElement = canvasRef.current;
 
-    if (!canvas) {
+    if (!canvasElement) {
       return;
     }
 
-    const canvasElement: HTMLCanvasElement = canvas;
-    const context = canvasElement.getContext("2d", { alpha: true });
+    const canvas: HTMLCanvasElement = canvasElement;
 
-    if (!context) {
-      canvasElement.dataset.animationState = "unavailable";
+    const canvasContext = canvas.getContext("2d", { alpha: true });
+
+    if (!canvasContext) {
+      canvas.dataset.animationState = "unavailable";
       return;
     }
 
-    const drawContext: CanvasRenderingContext2D = context;
+    const context: CanvasRenderingContext2D = canvasContext;
+
     const reducedMotionQuery = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
     const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
     const pointer: PointerState = { active: false, x: 0, y: 0 };
-    let nodes: SignalNode[] = [];
-    let links: SignalLink[] = [];
+    const background = canvas.parentElement;
+    let strokes: MangaStroke[] = [];
     let width = 1;
     let height = 1;
     let dpr = 1;
@@ -172,89 +117,85 @@ export function SignalNetworkCanvas() {
       return !isMobile && !coarsePointerQuery.matches && !reducedMotion;
     }
 
-    function setCanvasMetadata(animationState: string) {
-      canvasElement.dataset.animationState = animationState;
-      canvasElement.dataset.pointerFollow = pointerEnabled()
-        ? "desktop"
-        : "disabled";
-      canvasElement.dataset.signalCount = String(nodes.length);
-      canvasElement.dataset.dpr = String(Number(dpr.toFixed(2)));
-    }
-
-    function drawNetwork(time: number) {
-      drawContext.clearRect(0, 0, canvasElement.width, canvasElement.height);
-      drawContext.save();
-      drawContext.scale(dpr, dpr);
-      drawContext.lineCap = "round";
-      drawContext.lineJoin = "round";
-
-      const positions = nodes.map((node) =>
-        nodePosition(node, time, pointer, pointerEnabled()),
-      );
-
-      for (const link of links) {
-        const from = positions[link.from];
-        const to = positions[link.to];
-        const midpointX = (from.x + to.x) / 2;
-        const midpointY = (from.y + to.y) / 2;
-        const pointerDistance = pointer.active
-          ? Math.hypot(pointer.x - midpointX, pointer.y - midpointY)
-          : 999;
-        const pointerGlow = pointerEnabled()
-          ? Math.max(0, 1 - pointerDistance / 260)
-          : 0;
-
-        drawContext.beginPath();
-        drawContext.moveTo(from.x, from.y);
-        drawContext.lineTo(to.x, to.y);
-        drawContext.strokeStyle = `rgba(168, 179, 194, ${0.1 + pointerGlow * 0.18})`;
-        drawContext.lineWidth = 1;
-        drawContext.stroke();
-
-        const progress = (time * link.speed * 0.001 + link.phase) % 1;
-        const pulseX = from.x + (to.x - from.x) * progress;
-        const pulseY = from.y + (to.y - from.y) * progress;
-        const trailX = from.x + (to.x - from.x) * Math.max(0, progress - 0.08);
-        const trailY = from.y + (to.y - from.y) * Math.max(0, progress - 0.08);
-
-        const gradient = drawContext.createLinearGradient(
-          trailX,
-          trailY,
-          pulseX,
-          pulseY,
-        );
-        gradient.addColorStop(0, "rgba(46, 242, 181, 0)");
-        gradient.addColorStop(1, `rgba(46, 242, 181, ${0.48 + pointerGlow * 0.2})`);
-
-        drawContext.beginPath();
-        drawContext.moveTo(trailX, trailY);
-        drawContext.lineTo(pulseX, pulseY);
-        drawContext.strokeStyle = gradient;
-        drawContext.lineWidth = 1.5;
-        drawContext.stroke();
-      }
-
-      for (const [index, node] of nodes.entries()) {
-        const position = positions[index];
-        const pulse = 0.6 + Math.sin(time * 0.001 + node.phase) * 0.4;
-        const radius = node.radius + pulse * 0.65;
-
-        drawContext.beginPath();
-        drawContext.arc(position.x, position.y, radius + 4, 0, Math.PI * 2);
-        drawContext.fillStyle = "rgba(46, 242, 181, 0.055)";
-        drawContext.fill();
-
-        drawContext.beginPath();
-        drawContext.arc(position.x, position.y, radius, 0, Math.PI * 2);
-        drawContext.fillStyle = "rgba(46, 242, 181, 0.44)";
-        drawContext.fill();
-      }
-
-      drawContext.restore();
-    }
-
     function canAnimate() {
       return !reducedMotion && documentVisible && inView;
+    }
+
+    function setCanvasMetadata(animationState: string) {
+      canvas.dataset.animationState = animationState;
+      canvas.dataset.pointerFollow = pointerEnabled() ? "desktop" : "disabled";
+      canvas.dataset.signalCount = String(strokes.length);
+      canvas.dataset.dpr = String(Number(dpr.toFixed(2)));
+    }
+
+    function updateParallax() {
+      if (!background || !pointerEnabled() || !pointer.active) {
+        background?.style.setProperty("--mecha-shift-x", "0px");
+        background?.style.setProperty("--mecha-shift-y", "0px");
+        return;
+      }
+
+      const normalizedX = pointer.x / width - 0.5;
+      const normalizedY = pointer.y / height - 0.5;
+      background.style.setProperty(
+        "--mecha-shift-x",
+        `${(normalizedX * -10).toFixed(2)}px`,
+      );
+      background.style.setProperty(
+        "--mecha-shift-y",
+        `${(normalizedY * -7).toFixed(2)}px`,
+      );
+    }
+
+    function updateScrollShift() {
+      if (!background || isMobile || reducedMotion) {
+        background?.style.setProperty("--mecha-scroll-y", "0px");
+        return;
+      }
+
+      const rect = background.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
+      background.style.setProperty(
+        "--mecha-scroll-y",
+        `${(progress * 12).toFixed(2)}px`,
+      );
+    }
+
+    function drawMangaStrokes(time: number) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.save();
+      context.scale(dpr, dpr);
+      context.lineCap = "square";
+
+      const pointerInfluence = pointerEnabled() && pointer.active ? 1 : 0;
+
+      for (const stroke of strokes) {
+        const travel = ((time * stroke.speed * 0.001 + stroke.phase) % 1) - 0.5;
+        const baseX = stroke.x + travel * 22;
+        const baseY = stroke.y - travel * 12;
+        const dx = pointer.x - baseX;
+        const dy = pointer.y - baseY;
+        const distance = Math.max(1, Math.hypot(dx, dy));
+        const attraction =
+          pointerInfluence * Math.max(0, 1 - distance / 360) * 0.16;
+        const pointerAngle = Math.atan2(dy, dx);
+        const angle = stroke.angle * (1 - attraction) + pointerAngle * attraction;
+        const pulse = 0.5 + Math.sin(time * 0.0014 + stroke.phase * 8) * 0.18;
+        const opacity =
+          stroke.color === "ink" ? 0.12 + pulse * 0.16 : 0.18 + pulse * 0.18;
+
+        context.beginPath();
+        context.moveTo(baseX, baseY);
+        context.lineTo(
+          baseX + Math.cos(angle) * stroke.length,
+          baseY + Math.sin(angle) * stroke.length,
+        );
+        context.strokeStyle = strokeColor(stroke.color, opacity);
+        context.lineWidth = stroke.width;
+        context.stroke();
+      }
+
+      context.restore();
     }
 
     function stopLoop(animationState: string) {
@@ -264,7 +205,7 @@ export function SignalNetworkCanvas() {
       }
 
       setCanvasMetadata(animationState);
-      drawNetwork(0);
+      drawMangaStrokes(0);
     }
 
     function drawFrame(time: number) {
@@ -274,62 +215,54 @@ export function SignalNetworkCanvas() {
       }
 
       frameCount += 1;
-      canvasElement.dataset.frameCount = String(frameCount);
+      canvas.dataset.frameCount = String(frameCount);
       setCanvasMetadata("active");
-      drawNetwork(time);
+      drawMangaStrokes(time);
       frameId = window.requestAnimationFrame(drawFrame);
     }
 
     function startLoop() {
-      if (frameId !== 0) {
-        return;
+      if (frameId === 0) {
+        frameId = window.requestAnimationFrame(drawFrame);
       }
-
-      setCanvasMetadata("active");
-      frameId = window.requestAnimationFrame(drawFrame);
     }
 
     function updateLoopState() {
       if (canAnimate()) {
+        setCanvasMetadata("active");
         startLoop();
-        return;
+      } else {
+        stopLoop(reducedMotion ? "reduced-motion" : "paused");
       }
-
-      stopLoop(reducedMotion ? "reduced-motion" : "paused");
     }
 
     function syncSize() {
-      const bounds = canvasElement.parentElement?.getBoundingClientRect();
-      width = Math.max(1, Math.floor(bounds?.width ?? canvasElement.clientWidth));
-      height = Math.max(
-        1,
-        Math.floor(bounds?.height ?? canvasElement.clientHeight),
-      );
+      const bounds = background?.getBoundingClientRect();
+      width = Math.max(1, Math.floor(bounds?.width ?? canvas.clientWidth));
+      height = Math.max(1, Math.floor(bounds?.height ?? canvas.clientHeight));
       isMobile = width < 768;
       dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5);
-
-      canvasElement.width = Math.floor(width * dpr);
-      canvasElement.height = Math.floor(height * dpr);
-      canvasElement.style.width = `${width}px`;
-      canvasElement.style.height = `${height}px`;
-
-      const count = getSignalCount(width, height);
-      nodes = createNodes(count, width, height);
-      links = createLinks(nodes, width, height);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      strokes = createStrokes(getStrokeCount(width, height), width, height);
       frameCount = 0;
-      canvasElement.dataset.frameCount = "0";
-      setCanvasMetadata(reducedMotion ? "reduced-motion" : "active");
-      drawNetwork(0);
+      canvas.dataset.frameCount = "0";
+      updateParallax();
+      updateScrollShift();
+      drawMangaStrokes(0);
       updateLoopState();
     }
 
     function handlePointerMove(event: PointerEvent) {
       if (!pointerEnabled()) {
         pointer.active = false;
+        updateParallax();
         return;
       }
 
-      const rect = canvasElement.getBoundingClientRect();
+      const rect = canvas.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
       pointer.active =
@@ -337,10 +270,12 @@ export function SignalNetworkCanvas() {
         pointer.y >= 0 &&
         pointer.x <= rect.width &&
         pointer.y <= rect.height;
+      updateParallax();
     }
 
     function handlePointerLeave() {
       pointer.active = false;
+      updateParallax();
     }
 
     function handleVisibilityChange() {
@@ -351,16 +286,19 @@ export function SignalNetworkCanvas() {
     function handleMotionChange(event: MediaQueryListEvent) {
       reducedMotion = event.matches;
       pointer.active = false;
+      updateParallax();
+      updateScrollShift();
       updateLoopState();
     }
 
     function handlePointerModeChange() {
       pointer.active = false;
+      updateParallax();
       setCanvasMetadata(canAnimate() ? "active" : "paused");
     }
 
     const resizeObserver = new ResizeObserver(syncSize);
-    resizeObserver.observe(canvasElement.parentElement ?? canvasElement);
+    resizeObserver.observe(background ?? canvas);
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
@@ -369,10 +307,11 @@ export function SignalNetworkCanvas() {
       },
       { threshold: 0.01 },
     );
-    intersectionObserver.observe(canvasElement);
+    intersectionObserver.observe(canvas);
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave);
+    window.addEventListener("scroll", updateScrollShift, { passive: true });
     document.addEventListener("visibilitychange", handleVisibilityChange);
     reducedMotionQuery.addEventListener("change", handleMotionChange);
     coarsePointerQuery.addEventListener("change", handlePointerModeChange);
@@ -388,6 +327,7 @@ export function SignalNetworkCanvas() {
       intersectionObserver.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
+      window.removeEventListener("scroll", updateScrollShift);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       reducedMotionQuery.removeEventListener("change", handleMotionChange);
       coarsePointerQuery.removeEventListener("change", handlePointerModeChange);

@@ -1,14 +1,14 @@
 export function ArticlePreviewShell() {
   return (
     <section
-      className="px-4 py-16 sm:px-6 lg:px-8"
+      className="manga-reading-preview px-4 py-16 sm:px-6 lg:px-8"
       aria-label="阅读预览"
     >
-      <div className="lab-reading-surface mx-auto w-full max-w-[840px] rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/76 p-5 sm:p-6">
-        <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
+      <div className="mx-auto w-full max-w-[840px] border-t-2 border-lab-text pt-8">
+        <p className="manga-section-label font-mono text-[13px] font-semibold leading-[1.4] text-lab-accent">
           阅读界面
         </p>
-        <h2 className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text">
+        <h2 className="mt-3 text-[28px] font-black leading-[1.15] text-lab-text">
           阅读版式预览
         </h2>
         <div className="mt-6 max-w-[720px] space-y-4 text-[16px] font-normal leading-[1.5] text-lab-text-muted">

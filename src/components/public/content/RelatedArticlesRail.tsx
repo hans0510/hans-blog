@@ -30,8 +30,8 @@ export function RelatedArticlesRail({
       }
       className={
         isDesktop
-          ? "mt-4 hidden rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 p-4 lg:block"
-          : "rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 p-4 lg:hidden"
+          ? "manga-related mt-6 hidden border-t-2 border-lab-text pt-4 lg:block"
+          : "manga-related border-t-2 border-lab-text pt-4 lg:hidden"
       }
     >
       <p className="font-mono text-[14px] leading-[1.4] text-lab-accent">
@@ -49,7 +49,7 @@ export function RelatedArticlesRail({
           <li key={post.id}>
             <Link
               href={`/notes/${post.slug}`}
-              className="lab-action-glow group flex min-h-[44px] min-w-[44px] flex-col rounded-lab border border-[var(--lab-border-hairline)] bg-lab-base/36 p-3 text-lab-text transition hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong"
+              className="group flex min-h-[44px] min-w-[44px] flex-col rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-3 text-lab-text transition hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong"
             >
               <span className="break-words text-[16px] font-semibold leading-[1.5]">
                 {post.title}

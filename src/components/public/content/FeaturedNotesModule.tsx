@@ -25,9 +25,9 @@ function joinNames(items: { name?: string; title?: string }[]) {
 
 function StatCard({ label, value, detail, icon: Icon }: StatCardProps) {
   return (
-    <article className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 p-4">
+    <article className="manga-stat-card rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface p-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lab border border-[var(--lab-border-active)] text-lab-accent">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lab border border-[var(--lab-border-active)] bg-white text-lab-accent">
           <Icon aria-hidden="true" className="h-4 w-4" />
         </span>
         <div className="min-w-0">
@@ -52,16 +52,16 @@ export function FeaturedNotesModule({ content }: FeaturedNotesModuleProps) {
   return (
     <section
       data-testid="featured-notes-module"
-      className="space-y-6"
+      className="manga-featured-notes"
       aria-labelledby="featured-notes-heading"
     >
-      <div className="max-w-[720px]">
-        <p className="font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
+      <div className="manga-featured-heading max-w-[720px]">
+        <p className="manga-section-label font-mono text-[13px] font-semibold leading-[1.4] text-lab-accent">
           内容模块
         </p>
         <h2
           id="featured-notes-heading"
-          className="mt-3 text-[24px] font-semibold leading-[1.2] text-lab-text"
+          className="mt-3 text-[28px] font-black leading-[1.15] text-lab-text"
         >
           精选笔记
         </h2>
@@ -85,7 +85,7 @@ export function FeaturedNotesModule({ content }: FeaturedNotesModuleProps) {
       <section
         data-testid="homepage-public-stats"
         aria-label="公开内容统计"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="manga-stat-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
       >
         <StatCard
           label="公开笔记"

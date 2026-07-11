@@ -56,7 +56,7 @@ export function SeriesNavigation({ navigation }: SeriesNavigationProps) {
     <nav
       aria-label="系列导航"
       data-testid="series-navigation"
-      className="rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface/72 p-4"
+      className="manga-series-navigation border-t-2 border-lab-text pt-5"
     >
       <h2 className="text-[24px] font-semibold leading-[1.2] text-lab-text">
         系列导航

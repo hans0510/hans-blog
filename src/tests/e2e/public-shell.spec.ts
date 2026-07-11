@@ -7,24 +7,28 @@ const contentRoutes = [
     label: "笔记",
     heading: /^笔记$/,
     emptyCopy: /暂时没有公开笔记/,
+    contentTestId: "public-note-list",
   },
   {
     path: "/series",
     label: "系列",
     heading: /^系列$/,
     emptyCopy: /暂时没有公开系列/,
+    contentTestId: "series-index",
   },
   {
     path: "/archive",
     label: "归档",
     heading: /^归档$/,
     emptyCopy: /暂时没有可归档的公开笔记/,
+    contentTestId: "archive-timeline",
   },
   {
     path: "/search",
     label: "搜索",
     heading: /^搜索$/,
     emptyCopy: /输入关键词后，公开笔记中的相关结果会显示在这里/,
+    contentTestId: null,
   },
 ] as const;
 
@@ -207,6 +211,9 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       labIndex.getByRole("heading", { name: "实验室索引" }),
     ).toBeVisible();
     await expect(labIndex.getByRole("link")).toHaveText(routeLabels);
+    await expect(labIndex).toContainText(
+      "笔记、系列、归档和搜索已经连接到公开内容",
+    );
 
     const contentModules = page.getByRole("region", { name: "内容模块" });
     await expect(contentModules.getByTestId("featured-notes-module")).toBeVisible();
@@ -222,7 +229,7 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
     );
   });
 
-  test("renders Chinese-first empty states for public content routes @homepage-routes", async ({
+  test("renders Chinese-first content or empty states for public routes @homepage-routes", async ({
     page,
   }) => {
     for (const route of contentRoutes) {
@@ -237,15 +244,28 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
         page.getByRole("heading", { level: 1, name: route.heading }),
       ).toHaveAttribute("lang", "zh-Hans");
       await expect(page.locator("main")).toContainText(route.label);
-      await expect(page.locator("main")).toContainText(route.emptyCopy);
       await expect(page.getByText(/Loading|加载中/)).toHaveCount(0);
 
-      if (route.path === "/search") {
+      if (route.contentTestId) {
+        const contentState = page.getByTestId(route.contentTestId);
+        const emptyState = page.locator("main").getByText(route.emptyCopy);
+
+        expect((await contentState.count()) + (await emptyState.count())).toBeGreaterThan(
+          0,
+        );
+
+        if ((await contentState.count()) > 0) {
+          await expect(contentState).toBeVisible();
+        } else {
+          await expect(emptyState.first()).toBeVisible();
+        }
+
+        await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+      } else {
+        await expect(page.locator("main")).toContainText(route.emptyCopy);
         await expect(
           page.locator("main").getByRole("button", { name: "搜索" }),
         ).toHaveCount(1);
-      } else {
-        await expect(page.locator("main").getByRole("button")).toHaveCount(0);
       }
     }
   });
@@ -278,9 +298,12 @@ test.describe("homepage identity and public routes @homepage-routes", () => {
       await page.setViewportSize(viewport);
       await page.goto("/");
 
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Hans 的技术实验室" }),
-      ).toBeVisible();
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: "Hans 的技术实验室",
+      });
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveCSS("text-wrap", "balance");
 
       const hasHorizontalOverflow = await page.evaluate(
         () =>
