@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
     "lint": "eslint .",
     "test": "npm run lint",
     "test:unit": "vitest run",
@@ -13,8 +14,14 @@
     "db:validate": "node --env-file-if-exists=.env.local ./node_modules/.bin/prisma validate",
     "db:generate": "node --env-file-if-exists=.env.local ./node_modules/.bin/prisma generate",
     "db:migrate": "node --env-file-if-exists=.env.local ./node_modules/.bin/prisma migrate dev",
+    "db:migrate:deploy": "node --env-file-if-exists=.env.local ./node_modules/.bin/prisma migrate deploy",
     "admin:hash-password": "tsx scripts/generate-admin-password-hash.ts",
-    "admin:bootstrap": "tsx --env-file-if-exists=.env.local scripts/bootstrap-admin.ts"
+    "admin:bootstrap": "tsx --env-file-if-exists=.env.local scripts/bootstrap-admin.ts",
+    "security:scan": "node scripts/security-source-scan.mjs",
+    "security:scan:self-test": "node scripts/security-source-scan.mjs --self-test",
+    "security:smoke": "node scripts/security-production-smoke.mjs",
+    "verify": "npm run lint && npm run test:unit && npm run db:validate && npm run db:generate && npm run build && npm run security:scan",
+    "verify:ci": "npm run verify && npm audit --audit-level=high && npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
     "@node-rs/argon2": "2.0.2",
