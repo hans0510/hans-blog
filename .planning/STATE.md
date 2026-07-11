@@ -4,11 +4,11 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 5
 current_phase_name: Interaction Polish and Verification
-status: planning
+status: executing
 stopped_at: Phase 5 context gathered
-last_updated: "2026-07-10T00:45:55.065Z"
-last_activity: 2026-07-09
-last_activity_desc: Tiptap WYSIWYG editor cutover merged to master; planning docs synchronized to current state
+last_updated: "2026-07-11T11:08:51.553Z"
+last_activity: 2026-07-11
+last_activity_desc: Light mecha manga public redesign completed and verified; Phase 5 planning state unchanged
 progress:
   total_phases: 5
   completed_phases: 4
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-06-30)
 
 Phase: 5 — Interaction Polish and Verification
 Plan: Not started
-Status: Phase complete; ready for Phase 5 planning and verification
-Last activity: 2026-07-09 — Tiptap WYSIWYG editor cutover merged to master; planning docs synchronized to current state
+Status: Ready to execute
+Last activity: 2026-07-11 — Light mecha manga public redesign completed and verified; Phase 5 planning state unchanged
 
 Overall progress: [████████░░] 80%
 
@@ -87,6 +87,7 @@ Overall progress: [████████░░] 80%
 
 | Date | Task | Summary |
 |------|------|---------|
+| 2026-07-11 | light-mecha-manga-public-redesign | Rebuilt the public frontend in the selected light mecha manga direction with original responsive assets, pointer-aware homepage motion, calm reading surfaces, and full automated and visual verification. |
 | 2026-07-09 | wysiwyg-editor-cutover | Replaced the admin source/preview authoring UI with a Tiptap WYSIWYG article canvas, Markdown compatibility gate, code/table/image toolbar support, and regression coverage. |
 | 2026-07-06 | chinese-ui-copy | Converted current public/admin UI copy and user-visible errors to Chinese; added Chinese taxonomy slug fallback; verified with lint, build, and full Playwright. |
 | 2026-07-06 | wider-admin-editor | Widened the admin Markdown source/preview workspace, increased editor height, and verified admin flows across desktop/mobile/reduced-motion. |

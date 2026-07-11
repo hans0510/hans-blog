@@ -196,13 +196,25 @@ Plans:
   4. Reduced-motion behavior and animation performance are verified for homepage and article pages.
   5. Release documentation records remaining v2 deferrals and verification evidence.
 
-**Plans:** 3 plans
+**Plans:** 5 plans
 
 Plans:
+**Wave 1**
 
-- [ ] 05-01: Add Playwright verification for public reader flows and responsive visual states.
-- [ ] 05-02: Add admin publishing workflow verification and security boundary regression checks.
-- [ ] 05-03: Polish animations, performance, reduced-motion behavior, and release notes.
+- [ ] 05-01: Establish production scripts, health checks, CI, and a clean application dependency graph.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 05-02: Close Phase 3 authoring evidence gaps and record fresh verification.
+- [ ] 05-03: Document environment, production operation, and PostgreSQL backup/recovery.
+
+**Wave 3** *(blocked on Waves 1-2 completion)*
+
+- [ ] 05-04: Capture current responsive and reduced-motion visual evidence with a freshness manifest.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 05-05: Publish the final release report and validate every local evidence link.
 
 ## Progress
 
