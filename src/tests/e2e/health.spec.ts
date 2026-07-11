@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import nextEnv from "@next/env";
+
+nextEnv.loadEnvConfig(process.cwd());
 
 const sensitiveDetailPattern =
   /credential|database|environment|error|exception|host|message|postgres|sql|stack|url|version/i;
