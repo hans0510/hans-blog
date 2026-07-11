@@ -20,7 +20,7 @@ Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图�
 | 检查 | 结果 | 证据 |
 |---|---|---|
 | 保全基线 | 通过 | tracked patch/index/hash 与受保护未跟踪文件清单、哈希全部逐字节一致 |
-| 全文本源码/凭据扫描 | 通过 | iteration 2 当前 tracked/pending 树（含 REVIEW/REVIEW-FIX）265 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
+| 全文本源码/凭据扫描 | 通过 | iteration 2 最终 tracked/pending 树（含 REVIEW/REVIEW-FIX）264 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
 | 扫描器退出语义 | 通过 | 临时 Git fixture 证明 assignment、未加密/加密 PKCS#8 private key finding=1，clean=0，Git/read failure=2 |
 | 依赖审计 | 阈值通过 | `npm audit --audit-level=high` 与 `npm audit --omit=dev --audit-level=high` 均无 high/critical；均报告 5 个 moderate 受影响包节点 |
 | 图片 URL 策略单测 | 通过 | 50/50，覆盖 HTTPS、相对路径、协议混淆、Markdown inline/reference、CommonMark 容器/转义标签/重复定义与代码块绕过 |
@@ -122,7 +122,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | 全文本扫描 | 267 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
 | CR-01 复审修复 | AST 策略单测 50/50；headed/Xvfb direct create/edit 零写入 E2E 1/1；修复后源码扫描 0 finding |
 | WR-01 复审修复 | strict-origin 单测 10/10；重建后 headed/Xvfb canonical/invalid/Host-spoof/logout/mutation 回归 5/5 |
-| WR-02 复审修复 | iteration 2 self-test 同时证明 unencrypted 与 `ENCRYPTED PRIVATE KEY` fixture 为 finding=1；assignment/clean/Git/read 语义保持；含当前 REVIEW/REVIEW-FIX 的 265-text/35-binary 树扫描 0 finding |
+| WR-02 复审修复 | iteration 2 self-test 同时证明 unencrypted 与 `ENCRYPTED PRIVATE KEY` fixture 为 finding=1；assignment/clean/Git/read 语义保持；含当前 REVIEW/REVIEW-FIX 的最终 264-text/35-binary 树扫描 0 finding |
 | WR-03 复审修复 | 正文 ProseMirror 获得 2px cobalt `:focus-visible` outline；headed/Xvfb computed-style 回归 1/1 |
 | WR-04 复审修复 | create/edit/delete request-pending 从 fetch 前持续到 finally；同步 ref 阻止重复请求，删除期间禁止关闭；延迟/abort/unknown-error headed 回归 2/2 |
 | WR-05 复审修复 | 保留真实 `role=toolbar`，六个命令使用 roving tabindex，并实现 ArrowLeft/ArrowRight/Home/End（含首尾循环）；headed 键盘回归 1/1 |
