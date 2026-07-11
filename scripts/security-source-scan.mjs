@@ -47,7 +47,7 @@ const credentialRules = [
   {
     id: "private-key",
     pattern:
-      /-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/g,
+      /-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/g,
   },
   {
     id: "authenticated-url",
@@ -280,6 +280,8 @@ async function runSelfTest() {
   const entropy = `${"0123456789".repeat(3)}01`;
   const upperSecret = ["SESSION", "SECRET"].join("_");
   const lowerSecret = ["session", "secret"].join("_");
+  const privateKeyHeader = (prefix = "") =>
+    ["-----BEGIN ", prefix, "PRIVATE KEY-----"].join("");
 
   try {
     const findingRoot = await createGitFixture({
@@ -300,6 +302,28 @@ async function runSelfTest() {
       5,
       finding.stderr,
     );
+
+    for (const [label, prefix] of [
+      ["unencrypted", ""],
+      ["encrypted", "ENCRYPTED "],
+    ]) {
+      const privateKeyRoot = await createGitFixture({
+        [`${label}-private-key.pem`]: privateKeyHeader(prefix),
+      });
+      roots.push(privateKeyRoot);
+      const privateKeyFinding = runScanner(privateKeyRoot);
+
+      assert.equal(
+        privateKeyFinding.status,
+        1,
+        privateKeyFinding.stdout || privateKeyFinding.stderr,
+      );
+      assert.equal(
+        privateKeyFinding.stderr.match(/\[private-key\]/g)?.length,
+        1,
+        privateKeyFinding.stderr,
+      );
+    }
 
     const cleanRoot = await createGitFixture({
       "config.yml": "ADMIN_SESSION_SECRET: \"\"\nlabel: public-value\n",

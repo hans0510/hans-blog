@@ -20,8 +20,8 @@ Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图�
 | 检查 | 结果 | 证据 |
 |---|---|---|
 | 保全基线 | 通过 | tracked patch/index/hash 与受保护未跟踪文件清单、哈希全部逐字节一致 |
-| 全文本源码/凭据扫描 | 通过 | 255 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
-| 扫描器退出语义 | 通过 | 临时 Git fixture 分别证明 clean=0、finding=1、Git/tool failure=2 |
+| 全文本源码/凭据扫描 | 通过 | iteration 2 当前 tracked/pending 树（含 REVIEW/REVIEW-FIX）265 个文本文件、35 个含 NUL 二进制；0 项发现；退出码 0 |
+| 扫描器退出语义 | 通过 | 临时 Git fixture 证明 assignment、未加密/加密 PKCS#8 private key finding=1，clean=0，Git/read failure=2 |
 | 依赖审计 | 阈值通过 | `npm audit --audit-level=high` 与 `npm audit --omit=dev --audit-level=high` 均无 high/critical；均报告 5 个 moderate 受影响包节点 |
 | 图片 URL 策略单测 | 通过 | 50/50，覆盖 HTTPS、相对路径、协议混淆、Markdown inline/reference、CommonMark 容器/转义标签/重复定义与代码块绕过 |
 | 认证与写入边界 | 通过 | headed/Xvfb：29 passed、1 个非 desktop 用例按项目条件跳过 |
@@ -56,7 +56,7 @@ Gate A 与修复后的 Gate B 均已通过。代码复审发现的 Markdown 图�
 | Markdown/XSS/metadata | 图片地址使用与渲染一致的 `remark-parse` AST 语法并校验被图片引用的全部定义；raw HTML 预剥离、`skipHtml`、rehype-sanitize、无 `rehype-raw`/dangerous HTML/eval sink；metadata 经 Next API | 通过 |
 | 诊断路由 | 本地 probe 有独立 gate；生产环境无条件禁用 | 通过 |
 | 错误与 client props | 公开错误不呈现异常细节；私有正文只传给受保护编辑器；401/400 返回固定类型 | 响应边界通过；服务端未授权堆栈日志见 SEC-11 |
-| 秘密与环境 | `.env*` 默认忽略、示例为空、服务端 env schema；扫描器覆盖 prefixed/snake/camel sensitive identifier、冒号/等号、对象属性及 quoted/unquoted 高熵值，并以临时 Git fixture 验证退出码 | 仓库通过；生产注入与轮换是部署阻塞项 |
+| 秘密与环境 | `.env*` 默认忽略、示例为空、服务端 env schema；扫描器覆盖 prefixed/snake/camel sensitive identifier、高熵值及 RSA/DSA/EC/OpenSSH/PGP、未加密和 `ENCRYPTED PRIVATE KEY` PEM header，并以临时 Git fixture 验证退出码 | 仓库通过；生产注入与轮换是部署阻塞项 |
 | 数据库 | token hash、FK/cascade、唯一约束和查询索引已定义 | 代码层通过；私网/TLS/最小权限/备份恢复由供应商验证 |
 | 响应头 | 全站 CSP/HSTS/anti-frame/nosniff/referrer/permissions policy；后台 noindex/noarchive；关闭 power header | 通过，静态 CSP 残余见 SEC-07 |
 | 依赖 | 无 high/critical；存在 5 个 moderate 包节点 | SEC-04 |
@@ -81,7 +81,7 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | SEC-12 | medium | application/deployment integration | mitigated / verified | 退出路由只接受无凭据、无 path/query/hash 的绝对 HTTP(S) origin；忽略 Host/forwarded headers；无效配置为通用 500 且无会话副作用；未启用 `trustHostHeader` |
 | SEC-13 | critical | application | mitigated / verified | Markdown 图片策略改为 `unified` + `remark-parse` AST 遍历；校验 direct image 及 imageReference 对应的全部 definition，含容器、转义标签和重复定义；direct create/edit 均证明拒绝且零写入 |
 | SEC-14 | medium | application | mitigated / verified | CSRF 与退出复用同一严格 HTTP(S) origin 解析；配置存在时不再允许 request URL/Host origin，未配置时也不读取 Host；valid-session hostile Host+Origin mutation/logout 均为 403 且无副作用 |
-| SEC-15 | medium | tooling | mitigated / verified | 凭据扫描器识别带前缀/蛇形敏感标识符、`:`/`=`、对象属性和 quoted/unquoted 高熵值；内建临时 Git self-test 覆盖 reviewed 样例及 clean=0、finding=1、Git/read failure=2 |
+| SEC-15 | medium | tooling | mitigated / verified | 凭据扫描器识别敏感 literal assignment 及未加密/加密 PKCS#8 等 PEM private-key header；内建临时 Git self-test 覆盖 reviewed 样例及 clean=0、finding=1、Git/read failure=2 |
 
 最终统计：critical 1 mitigated、0 open；application high 0 open（SEC-01 已修复）；deployment high 1 transferred/blocking；medium 9（5 mitigated、3 accepted、1 transferred，其中 SEC-04 代表 5 个受影响包节点）；low 3 accepted。没有未处置的 high/critical 应用项。
 
@@ -122,11 +122,12 @@ Next 官方建议 DAL 在靠近数据源的位置重新鉴权、只返回最小 
 | 全文本扫描 | 267 个文本文件、35 个含 NUL 二进制跳过、0 finding；退出 0 |
 | CR-01 复审修复 | AST 策略单测 50/50；headed/Xvfb direct create/edit 零写入 E2E 1/1；修复后源码扫描 0 finding |
 | WR-01 复审修复 | strict-origin 单测 10/10；重建后 headed/Xvfb canonical/invalid/Host-spoof/logout/mutation 回归 5/5 |
-| WR-02 复审修复 | `node scripts/security-source-scan.mjs --self-test` 通过；reviewed/prefixed/object/unquoted fixture 为 finding=1，clean=0，Git/read failure=2；随后全仓扫描 0 finding |
+| WR-02 复审修复 | iteration 2 self-test 同时证明 unencrypted 与 `ENCRYPTED PRIVATE KEY` fixture 为 finding=1；assignment/clean/Git/read 语义保持；含当前 REVIEW/REVIEW-FIX 的 265-text/35-binary 树扫描 0 finding |
 | WR-03 复审修复 | 正文 ProseMirror 获得 2px cobalt `:focus-visible` outline；headed/Xvfb computed-style 回归 1/1 |
 | WR-04 复审修复 | create/edit/delete request-pending 从 fetch 前持续到 finally；同步 ref 阻止重复请求，删除期间禁止关闭；延迟/abort/unknown-error headed 回归 2/2 |
 | WR-05 复审修复 | 保留真实 `role=toolbar`，六个命令使用 roving tabindex，并实现 ArrowLeft/ArrowRight/Home/End（含首尾循环）；headed 键盘回归 1/1 |
 | WR-06 复审修复 | 编辑器把 `id` 及任意无对应可见控件的 server fieldError 汇总到 form alert；真实删除编辑目标后的 id-error headed 回归 1/1 |
+| iteration 2 WR-01 | slow-success snapshot guard 保留保存后新 title/tag edits；save/refresh 序列化 publication，publication abort 显示错误并在 finally 解锁；headed 1/1 |
 | `git diff --check` | 通过 |
 | 受保护路径逐字节比较 | tracked patch/index/hash、受保护未跟踪清单/hash 与 metadata 六项一致；全部 baseline SHA-256 校验通过 |
 
