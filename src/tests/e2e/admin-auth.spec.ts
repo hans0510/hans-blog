@@ -168,8 +168,9 @@ test.describe("custom single-admin auth boundary", () => {
     await expect(
       page.getByRole("button", { name: "登录管理后台" }),
     ).toBeVisible();
+    await expect(page.getByText("Hans‘s Blog")).toBeVisible();
     await expect(page.getByText(forbiddenAccountEntryCopy)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "返回实验室首页" })).toHaveCount(
+    await expect(page.getByRole("link", { name: "返回博客首页" })).toHaveCount(
       1,
     );
   });
@@ -419,6 +420,7 @@ test.describe("custom single-admin auth boundary", () => {
 
     await page.waitForURL("**/admin");
     await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByText("Hans‘s Blog")).toBeVisible();
     await expect(page.getByText(env.ADMIN_EMAIL)).toBeVisible();
     await expect(page.getByText(protectedShellCopy)).toBeVisible();
     await expect(page.getByRole("link", { name: "新建文章" })).toBeVisible();

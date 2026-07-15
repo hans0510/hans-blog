@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { AdminNav } from "@/components/admin/AdminNav";
+import { siteConfig } from "@/config/site";
 
 type AdminShellProps = {
   sessionEmail: string;
@@ -48,7 +49,7 @@ export function AdminShell({ sessionEmail, children }: AdminShellProps) {
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-mono text-[14px] font-semibold leading-[1.4] text-lab-accent">
                 <Terminal aria-hidden="true" className="h-4 w-4 shrink-0" />
-                <span lang="zh-Hans">Hans 的技术实验室</span>
+                <span lang="en">{siteConfig.brand.en}</span>
               </p>
               <p className="mt-1 truncate text-[14px] font-normal leading-[1.4] text-lab-text-muted">
                 当前登录{" "}

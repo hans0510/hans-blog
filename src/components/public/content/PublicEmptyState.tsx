@@ -24,7 +24,7 @@ export function PublicEmptyState({ title, body }: PublicEmptyStateProps) {
         href="/"
         className="mt-6 inline-flex min-h-11 items-center rounded-lab border border-[var(--lab-border-hairline)] px-4 text-[14px] leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
       >
-        返回实验室首页
+        返回博客首页
       </Link>
     </section>
   );

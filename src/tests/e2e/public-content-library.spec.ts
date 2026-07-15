@@ -183,9 +183,13 @@ async function seedPhase4ArticleDetailFixtures() {
     },
   });
   const bodyMarkdown = [
+    "# 文章总览",
+    "",
     "## 编译管线",
     "",
     "这段正文用于验证公开文章详情页的 Markdown 版式。",
+    "",
+    ":tone-blue[蓝色说明] :tone-red[红色说明] :tone-green[绿色说明] :tone-amber[琥珀说明]",
     "",
     "[外部文档](https://example.com/docs)",
     "",
@@ -199,6 +203,8 @@ async function seedPhase4ArticleDetailFixtures() {
     "| render | phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks-phase-four-table-cell-with-a-deliberately-long-unbroken-value-for-overflow-checks |",
     "",
     "### 渲染边界",
+    "",
+    "#### 实现细节",
     "",
     "```ts",
     "const stablePipelineIdentifier = 'phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block-phase-four-article-detail-code-line-that-is-long-enough-to-scroll-inside-the-code-block';",
@@ -796,6 +802,26 @@ async function expectInternalHorizontalScroll(locator: Locator) {
   expect(["auto", "scroll"]).toContain(metrics.overflowX);
 }
 
+async function expectWebpAsset(page: Page, assetPath: string) {
+  const response = await page.request.get(new URL(assetPath, page.url()).href);
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^image\/webp(?:;|$)/);
+  expect((await response.body()).byteLength).toBeGreaterThan(0);
+}
+
+async function expectDecodedImage(locator: Locator) {
+  await expect
+    .poll(() =>
+      locator.evaluate((element) => {
+        const image = element as HTMLImageElement;
+
+        return image.complete && image.naturalWidth > 0;
+      }),
+    )
+    .toBe(true);
+}
+
 function normalizePageText(value: string) {
   return value.replace(/\s+/g, " ").trim();
 }
@@ -897,14 +923,19 @@ test.describe("public content library foundation", () => {
     await expect(coveredRow).toContainText(tag.name);
     await expect(coveredRow).toContainText("2026");
     await expect(coveredRow).toContainText(/预计阅读\s+1\s+分钟/);
-    await expect(coveredRow.getByTestId("post-visual-cover")).toBeVisible();
+    const coverImage = coveredRow.getByTestId("post-visual-cover");
+    await expect(coverImage).toBeVisible();
+    await expect(coverImage).toHaveAttribute("referrerpolicy", "no-referrer");
 
     const fallbackRow = page.getByTestId(`public-note-${fallbackPost.slug}`);
     await expect(
       fallbackRow.getByRole("link", { name: fallbackPost.title }),
     ).toHaveAttribute("href", `/notes/${fallbackPost.slug}`);
     await expect(fallbackRow).toContainText(fallbackPost.excerpt);
-    await expect(fallbackRow.getByTestId("post-visual-fallback")).toBeVisible();
+    const fallbackImage = fallbackRow.getByTestId("post-visual-fallback");
+    await expect(fallbackImage).toBeVisible();
+    await expectWebpAsset(page, "/images/mecha/note-fallback-orbital.webp");
+    await expectDecodedImage(fallbackImage);
 
     await expect(page.getByText(draftPost.title)).toHaveCount(0);
     await expect(page.getByText(draftPost.excerpt)).toHaveCount(0);
@@ -932,7 +963,7 @@ test.describe("public content library foundation", () => {
 
     expect(notesPageSource).toContain("还没有已发布的笔记");
     expect(notesPageSource).toContain(
-      "暂时没有公开笔记。可以先回到实验室首页查看其他入口。",
+      "暂时没有公开笔记。可以先回到博客首页查看其他入口。",
     );
     expect(emptyStateSource).toContain('href="/"');
     expect(`${notesPageSource}\n${emptyStateSource}`).not.toMatch(
@@ -988,11 +1019,11 @@ test.describe("public content library foundation", () => {
     }
     await expect(toc.getByRole("link", { name: "编译管线" })).toHaveAttribute(
       "href",
-      "#编译管线",
+      "#article-heading-编译管线",
     );
     await expect(toc.getByRole("link", { name: "渲染边界" })).toHaveAttribute(
       "href",
-      "#渲染边界",
+      "#article-heading-渲染边界",
     );
 
     expect(await page.title()).toContain(publishedPost.title);
@@ -1121,19 +1152,19 @@ test.describe("public content library foundation", () => {
     expect(rendered.headings).toEqual([
       {
         depth: 1,
-        id: "phase-4-title",
+        id: "article-heading-phase-4-title",
         text: "Phase 4 Title",
       },
       {
         depth: 2,
-        id: "phase-4-heading",
+        id: "article-heading-phase-4-heading",
         text: "Phase 4 Heading",
       },
     ]);
     expect(html).not.toContain("<h1");
-    expect(html).toContain('<h2 id="phase-4-title"');
-    expect(html).toContain('<h3 id="phase-4-heading"');
-    expect(html).toContain('id="phase-4-heading"');
+    expect(html).toContain('<h2 id="article-heading-phase-4-title"');
+    expect(html).toContain('<h3 id="article-heading-phase-4-heading"');
+    expect(html).toContain('id="article-heading-phase-4-heading"');
     expect(html).toContain('class="lab-markdown-table-scroll"');
     expect(html).toContain('class="shiki');
     expect(html).toContain("highlighted");
@@ -1310,11 +1341,94 @@ test.describe("public content library foundation", () => {
     }
   });
 
-  test("keeps article Markdown heading sizes on the approved typography scale", async () => {
-    const css = await readFile("src/app/globals.css", "utf8");
+  test("keeps authored H1-H4 strictly descending after semantic demotion", async ({
+    page,
+  }) => {
+    const { publishedPost } = await seedPhase4ArticleDetailFixtures();
 
-    expect(css).not.toContain("font-size: 20px;");
-    expect(css).not.toContain("font-size: 18px;");
+    await page.goto(`/notes/${publishedPost.slug}`);
+
+    const fontSizes = await page
+      .getByTestId("article-body")
+      .locator(":scope > h2, :scope > h3, :scope > h4, :scope > h5")
+      .evaluateAll((headings) =>
+        headings.map((heading) =>
+          Number.parseFloat(window.getComputedStyle(heading).fontSize),
+        ),
+      );
+
+    expect(fontSizes).toHaveLength(4);
+    expect(
+      fontSizes.every(
+        (size, index) => index === 0 || fontSizes[index - 1] > size,
+      ),
+    ).toBe(true);
+  });
+
+  test("keeps all public text tones above 4.5:1 contrast", async ({ page }) => {
+    const { publishedPost } = await seedPhase4ArticleDetailFixtures();
+
+    await page.goto(`/notes/${publishedPost.slug}`);
+
+    for (const tone of ["blue", "red", "green", "amber"] as const) {
+      const ratio = await page
+        .locator(`.lab-text-tone-${tone}`)
+        .first()
+        .evaluate((element) => {
+          function rgb(value: string): [number, number, number, number] {
+            const channels = value.match(/[\d.]+/g)?.map(Number) ?? [];
+
+            return [
+              channels[0] ?? 0,
+              channels[1] ?? 0,
+              channels[2] ?? 0,
+              channels[3] ?? 1,
+            ];
+          }
+
+          function luminance([red, green, blue]: [number, number, number]) {
+            const linear = [red, green, blue].map((channel) => {
+              const normalized = channel / 255;
+
+              return normalized <= 0.04045
+                ? normalized / 12.92
+                : ((normalized + 0.055) / 1.055) ** 2.4;
+            });
+
+            return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+          }
+
+          const foreground = rgb(window.getComputedStyle(element).color);
+          let background: [number, number, number, number] = [255, 255, 255, 1];
+          let ancestor: Element | null = element;
+
+          while (ancestor) {
+            const candidate = rgb(
+              window.getComputedStyle(ancestor).backgroundColor,
+            );
+
+            if (candidate[3] >= 1) {
+              background = candidate;
+              break;
+            }
+
+            ancestor = ancestor.parentElement;
+          }
+
+          const lighter = Math.max(
+            luminance([foreground[0], foreground[1], foreground[2]]),
+            luminance([background[0], background[1], background[2]]),
+          );
+          const darker = Math.min(
+            luminance([foreground[0], foreground[1], foreground[2]]),
+            luminance([background[0], background[1], background[2]]),
+          );
+
+          return (lighter + 0.05) / (darker + 0.05);
+        });
+
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   test("renders article series navigation with published previous and next neighbors only", async ({

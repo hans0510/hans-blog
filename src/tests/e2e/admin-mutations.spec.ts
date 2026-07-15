@@ -91,6 +91,7 @@ type Phase4MutationPostInput = {
   slug: string;
   excerpt?: string;
   bodyMarkdown?: string;
+  coverImage?: string | null;
   status?: "DRAFT" | "PUBLISHED";
   publishedAt?: Date | null;
   featured?: boolean;
@@ -138,6 +139,7 @@ async function seedPhase4MutationPost({
   slug,
   excerpt = "第四阶段发布流测试摘要。",
   bodyMarkdown = "# 第四阶段发布流\n\n公开正文。",
+  coverImage = null,
   status = "DRAFT",
   publishedAt = null,
   featured = false,
@@ -151,10 +153,25 @@ async function seedPhase4MutationPost({
         slug,
         excerpt,
         bodyMarkdown,
+        coverImage,
         status,
         publishedAt,
         featured,
       },
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+const phase6MediaSha256 = "e".repeat(64);
+
+async function cleanupPhase6MediaFixtures() {
+  const { prisma } = await import("../../lib/db/prisma");
+
+  try {
+    await prisma.mediaAsset.deleteMany({
+      where: { sha256: phase6MediaSha256 },
     });
   } finally {
     await prisma.$disconnect();
@@ -179,10 +196,12 @@ test.describe("admin post mutation boundary", () => {
   test.beforeAll(async () => {
     getRequiredMutationEnv();
     await cleanupPhase4MutationFixtures();
+    await cleanupPhase6MediaFixtures();
   });
 
   test.afterAll(async () => {
     await cleanupPhase4MutationFixtures();
+    await cleanupPhase6MediaFixtures();
   });
 
   for (const operation of adminPostOperations) {
@@ -337,6 +356,108 @@ test.describe("admin post mutation boundary", () => {
     await expect(page.getByText("更新后的公开正文。")).toBeVisible();
   });
 
+  test("rolls back publication when managed body or cover media is missing", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop");
+
+    const missingMediaUrl =
+      "/media/cmissing00000000000000000.webp";
+    const post = await seedPhase4MutationPost({
+      title: "第六阶段缺失媒体发布回滚",
+      slug: "phase-4-mutation-missing-media-rollback",
+      bodyMarkdown: `![missing](${missingMediaUrl})`,
+      coverImage: missingMediaUrl,
+    });
+    await signInAdmin(page);
+
+    const response = await page.request.post("/api/admin/posts/publish", {
+      headers: sameOriginHeaders,
+      data: { id: post.id },
+    });
+
+    expect(response.status()).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      fieldErrors: {
+        bodyMarkdown:
+          "正文引用的站内图片不存在，请重新上传或移除后再发布。",
+        coverImage:
+          "封面引用的站内图片不存在，请重新上传或移除后再发布。",
+      },
+    });
+    await expect(findPhase4MutationPostById(post.id)).resolves.toMatchObject({
+      status: "DRAFT",
+      publishedAt: null,
+    });
+  });
+
+  test("timestamps newly exposed media at the published edit transaction time", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop");
+
+    const historicalPublishedAt = new Date("2026-01-01T00:00:00.000Z");
+    const post = await seedPhase4MutationPost({
+      title: "第六阶段媒体曝光时间",
+      slug: "phase-4-mutation-media-exposure-time",
+      status: "PUBLISHED",
+      publishedAt: historicalPublishedAt,
+    });
+    const { prisma } = await import("../../lib/db/prisma");
+    const media = await prisma.mediaAsset.create({
+      data: {
+        data: Uint8Array.from([1, 2, 3, 4]),
+        mimeType: "image/webp",
+        byteLength: 4,
+        width: 2,
+        height: 2,
+        sha256: phase6MediaSha256,
+      },
+    });
+    await prisma.$disconnect();
+    await signInAdmin(page);
+    const requestStartedAt = new Date();
+
+    const response = await page.request.post("/api/admin/posts/edit", {
+      headers: sameOriginHeaders,
+      data: {
+        id: post.id,
+        title: post.title,
+        slug: post.slug,
+        excerpt: post.excerpt,
+        bodyMarkdown: `![new](/media/${media.id}.webp)`,
+        coverImage: null,
+        categoryId: null,
+        newCategoryName: "",
+        tagIds: [],
+        newTagNames: [],
+        seriesId: null,
+        newSeriesName: "",
+        seriesOrder: null,
+        featured: false,
+      },
+    });
+    const requestFinishedAt = new Date();
+
+    expect(response.status()).toBe(200);
+    const verifyClient = await import("../../lib/db/prisma");
+    const exposedMedia = await verifyClient.prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: media.id },
+    });
+    await verifyClient.prisma.$disconnect();
+
+    expect(exposedMedia.publicAt).not.toBeNull();
+    expect(exposedMedia.publicAt!.getTime()).toBeGreaterThanOrEqual(
+      requestStartedAt.getTime(),
+    );
+    expect(exposedMedia.publicAt!.getTime()).toBeLessThanOrEqual(
+      requestFinishedAt.getTime(),
+    );
+    expect(exposedMedia.publicAt!.toISOString()).not.toBe(
+      historicalPublishedAt.toISOString(),
+    );
+  });
+
   test("rejects cross-origin admin post mutation requests before cookie authorization", async ({
     page,
   }) => {
@@ -411,7 +532,7 @@ test.describe("admin post mutation boundary", () => {
     );
     const postBody = route.slice(postStart);
     const normalizedPostBody = postBody.replace(/\s+/g, " ");
-    const lazyReadCall = "runGuardedPostMutation(operation, () => request.json())";
+    const lazyReadCall = "readBoundedAdminPostJson(request)";
 
     expect(normalizedPostBody).toContain(lazyReadCall);
     expect(normalizedPostBody.replace(lazyReadCall, "")).not.toMatch(

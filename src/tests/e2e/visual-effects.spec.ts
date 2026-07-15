@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -71,6 +71,14 @@ function assertNoBannedWebGlImports() {
   expect(offenders).toEqual([]);
 }
 
+async function expectWebpAsset(page: Page, assetPath: string) {
+  const response = await page.request.get(new URL(assetPath, page.url()).href);
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^image\/webp(?:;|$)/);
+  expect((await response.body()).byteLength).toBeGreaterThan(0);
+}
+
 test.describe("homepage visual foundation @visual-effects", () => {
   test("renders a homepage-only signal canvas over a static lab fallback @visual-effects", async ({
     page,
@@ -128,7 +136,51 @@ test.describe("homepage visual foundation @visual-effects", () => {
     const fallbackImage = await staticFallback.evaluate((element) =>
       window.getComputedStyle(element).backgroundImage,
     );
-    expect(fallbackImage).not.toBe("none");
+    expect(fallbackImage).toContain(
+      "/images/mecha/hero-desktop-orbital.webp",
+    );
+  });
+
+  test("serves and decodes all three original WebP assets @visual-effects", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "the shared asset contract needs one browser project",
+    );
+
+    const assetPaths = [
+      "/images/mecha/hero-desktop-orbital.webp",
+      "/images/mecha/hero-mobile-orbital.webp",
+      "/images/mecha/note-fallback-orbital.webp",
+    ];
+
+    await page.goto("/");
+
+    for (const assetPath of assetPaths) {
+      await expectWebpAsset(page, assetPath);
+    }
+
+    const decoded = await page.evaluate(
+      (paths) =>
+        Promise.all(
+          paths.map(
+            (src) =>
+              new Promise<boolean>((resolve) => {
+                const image = new Image();
+
+                image.addEventListener("load", () => {
+                  resolve(image.complete && image.naturalWidth > 0);
+                });
+                image.addEventListener("error", () => resolve(false));
+                image.src = src;
+              }),
+          ),
+        ),
+      assetPaths,
+    );
+
+    expect(decoded).toEqual([true, true, true]);
   });
 
   test("keeps the static lab background readable before canvas hydration @visual-effects", async ({
@@ -143,7 +195,7 @@ test.describe("homepage visual foundation @visual-effects", () => {
 
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Hans 的技术实验室" }),
+      page.getByRole("heading", { level: 1, name: "Hans‘s Blog" }),
     ).toBeVisible();
     await expect(page.locator("[data-lab-background='homepage']")).toBeVisible();
     await expect(page.locator("[data-lab-static='true']")).toBeVisible();
@@ -205,6 +257,20 @@ test.describe("mobile visual safeguards @visual-effects", () => {
     );
 
     await page.goto("/");
+
+    await expectWebpAsset(page, "/images/mecha/hero-mobile-orbital.webp");
+
+    const mobileHeroImage = page.locator(".manga-hero__mobile-art img");
+    await expect(mobileHeroImage).toBeVisible();
+    await expect
+      .poll(() =>
+        mobileHeroImage.evaluate(
+          (image) =>
+            (image as HTMLImageElement).complete &&
+            (image as HTMLImageElement).naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
 
     const signalCanvas = page.locator("[data-signal-canvas]");
     await expect(signalCanvas).toHaveAttribute("data-pointer-follow", "disabled");

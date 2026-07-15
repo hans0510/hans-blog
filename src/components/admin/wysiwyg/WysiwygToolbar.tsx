@@ -1,24 +1,32 @@
 "use client";
 
 import {
-  useId,
+  useCallback,
   useRef,
   useState,
-  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import type { Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
 import {
+  Bold,
   Code2,
-  Heading2,
   ImageIcon,
   List,
+  ListOrdered,
   Quote,
   Table2,
+  Underline,
 } from "lucide-react";
 
-import { isAllowedMarkdownImageDestination } from "@/lib/security/url-policy";
+import {
+  isTextTone,
+  textTones,
+  type TextTone,
+} from "@/lib/markdown/markdown-policy";
+
+import { ImageInsertDialog } from "./ImageInsertDialog";
 
 type WysiwygToolbarProps = {
   editor: Editor | null;
@@ -34,6 +42,58 @@ type ToolbarButtonProps = {
   onFocus: () => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
   onClick: () => void;
+};
+
+type ToolbarButtonItem = {
+  id: string;
+  label: string;
+  active?: boolean;
+  icon: ReactNode;
+  onClick: () => void;
+};
+
+const blockStyles = [
+  {
+    value: "paragraph",
+    label: "正文",
+    isActive: (editor: Editor) => !editor.isActive("heading"),
+    apply: (editor: Editor) => editor.chain().focus().setParagraph().run(),
+  },
+  {
+    value: "heading-1",
+    label: "一级标题",
+    isActive: (editor: Editor) => editor.isActive("heading", { level: 1 }),
+    apply: (editor: Editor) =>
+      editor.chain().focus().setHeading({ level: 1 }).run(),
+  },
+  {
+    value: "heading-2",
+    label: "二级标题",
+    isActive: (editor: Editor) => editor.isActive("heading", { level: 2 }),
+    apply: (editor: Editor) =>
+      editor.chain().focus().setHeading({ level: 2 }).run(),
+  },
+  {
+    value: "heading-3",
+    label: "三级标题",
+    isActive: (editor: Editor) => editor.isActive("heading", { level: 3 }),
+    apply: (editor: Editor) =>
+      editor.chain().focus().setHeading({ level: 3 }).run(),
+  },
+  {
+    value: "heading-4",
+    label: "四级标题",
+    isActive: (editor: Editor) => editor.isActive("heading", { level: 4 }),
+    apply: (editor: Editor) =>
+      editor.chain().focus().setHeading({ level: 4 }).run(),
+  },
+] as const;
+
+const textToneLabels: Record<TextTone, string> = {
+  blue: "蓝色",
+  red: "红色",
+  green: "绿色",
+  amber: "琥珀色",
 };
 
 function ToolbarButton({
@@ -68,16 +128,134 @@ function ToolbarButton({
 }
 
 export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
-  const imageInputId = useId();
-  const imageErrorId = `${imageInputId}-error`;
-  const [isImageFormOpen, setIsImageFormOpen] = useState(false);
-  const [imageUrl, setImageUrl] = useState("");
-  const [imageUrlError, setImageUrlError] = useState("");
+  const [isImageDialogOpen, setIsImageDialogOpen] = useState(false);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [focusedButtonIndex, setFocusedButtonIndex] = useState(0);
   const disabled = !editor;
+  const activeState = useEditorState({
+    editor,
+    selector: ({ editor: currentEditor }) => {
+      if (!currentEditor) {
+        return {
+          blockStyle: "paragraph",
+          tone: "",
+          bold: false,
+          underline: false,
+          blockquote: false,
+          bulletList: false,
+          orderedList: false,
+          codeBlock: false,
+        };
+      }
+
+      const tone = currentEditor.getAttributes("textTone").tone;
+
+      return {
+        blockStyle:
+          blockStyles.find((style) => style.isActive(currentEditor))?.value ??
+          "paragraph",
+        tone: isTextTone(tone) ? tone : "",
+        bold: currentEditor.isActive("bold"),
+        underline: currentEditor.isActive("underline"),
+        blockquote: currentEditor.isActive("blockquote"),
+        bulletList: currentEditor.isActive("bulletList"),
+        orderedList: currentEditor.isActive("orderedList"),
+        codeBlock: currentEditor.isActive("codeBlock"),
+      };
+    },
+  }) ?? {
+    blockStyle: "paragraph",
+    tone: "",
+    bold: false,
+    underline: false,
+    blockquote: false,
+    bulletList: false,
+    orderedList: false,
+    codeBlock: false,
+  };
+
+  function openImageDialog() {
+    if (!editor) {
+      return;
+    }
+
+    setIsImageDialogOpen(true);
+  }
+
+  const closeImageDialog = useCallback(() => {
+    setIsImageDialogOpen(false);
+  }, []);
+
+  const restoreImageButtonFocus = useCallback(() => {
+    buttonRefs.current.at(-1)?.focus();
+  }, []);
+
+  const toolbarButtons: ToolbarButtonItem[] = [
+    {
+      id: "bold",
+      label: "加粗",
+      active: activeState.bold,
+      icon: <Bold aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleBold().run(),
+    },
+    {
+      id: "underline",
+      label: "下划线",
+      active: activeState.underline,
+      icon: <Underline aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleUnderline().run(),
+    },
+    {
+      id: "blockquote",
+      label: "插入引用",
+      active: activeState.blockquote,
+      icon: <Quote aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      id: "bullet-list",
+      label: "无序列表",
+      active: activeState.bulletList,
+      icon: <List aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleBulletList().run(),
+    },
+    {
+      id: "ordered-list",
+      label: "有序列表",
+      active: activeState.orderedList,
+      icon: <ListOrdered aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      id: "code-block",
+      label: "插入代码块",
+      active: activeState.codeBlock,
+      icon: <Code2 aria-hidden="true" className="h-4 w-4" />,
+      onClick: () => editor?.chain().focus().toggleCodeBlock().run(),
+    },
+    {
+      id: "table",
+      label: "插入表格",
+      icon: <Table2 aria-hidden="true" className="h-4 w-4" />,
+      onClick: () =>
+        editor
+          ?.chain()
+          .focus()
+          .insertTable({ rows: 2, cols: 2, withHeaderRow: true })
+          .run(),
+    },
+    {
+      id: "image",
+      label: "插入图片",
+      active: isImageDialogOpen,
+      icon: <ImageIcon aria-hidden="true" className="h-4 w-4" />,
+      onClick: openImageDialog,
+    },
+  ];
 
   function toolbarButtonProps(index: number) {
+    const buttonCount = toolbarButtons.length;
+
     return {
       buttonRef: (button: HTMLButtonElement | null) => {
         buttonRefs.current[index] = button;
@@ -89,16 +267,16 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
 
         switch (event.key) {
           case "ArrowRight":
-            nextIndex = (index + 1) % 6;
+            nextIndex = (index + 1) % buttonCount;
             break;
           case "ArrowLeft":
-            nextIndex = (index + 5) % 6;
+            nextIndex = (index + buttonCount - 1) % buttonCount;
             break;
           case "Home":
             nextIndex = 0;
             break;
           case "End":
-            nextIndex = 5;
+            nextIndex = buttonCount - 1;
             break;
           default:
             return;
@@ -111,136 +289,101 @@ export function WysiwygToolbar({ editor }: WysiwygToolbarProps) {
     };
   }
 
-  function openImageForm() {
+  function applyBlockStyle(value: string) {
     if (!editor) {
       return;
     }
 
-    setImageUrlError("");
-    setIsImageFormOpen(true);
+    blockStyles.find((style) => style.value === value)?.apply(editor);
   }
 
-  function cancelImageForm() {
-    setImageUrl("");
-    setImageUrlError("");
-    setIsImageFormOpen(false);
-  }
-
-  function insertImage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  function applyTextTone(value: string) {
     if (!editor) {
       return;
     }
 
-    const src = imageUrl.trim();
-
-    if (!src) {
-      setImageUrlError("请输入图片 URL。");
+    if (isTextTone(value)) {
+      editor.chain().focus().setTextTone(value).run();
       return;
     }
 
-    if (!isAllowedMarkdownImageDestination(src)) {
-      setImageUrlError("仅支持站内、相对路径或 HTTPS 图片 URL。");
+    editor.chain().focus().unsetTextTone().run();
+  }
+
+  function insertImage({ src, alt }: { src: string; alt: string }) {
+    if (!editor) {
       return;
     }
 
-    editor.chain().focus().setImage({ src }).run();
-    cancelImageForm();
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(editor.state.selection.to, {
+        type: "image",
+        attrs: { src, alt },
+      })
+      .run();
   }
 
   return (
-    <div
-      role="toolbar"
-      aria-label="正文工具栏"
-      aria-orientation="horizontal"
-      className="lab-wysiwyg-toolbar"
-    >
-      <ToolbarButton
-        {...toolbarButtonProps(0)}
-        label="插入标题"
-        active={editor?.isActive("heading", { level: 2 }) ?? false}
-        disabled={disabled}
-        icon={<Heading2 aria-hidden="true" className="h-4 w-4" />}
-        onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-      />
-      <ToolbarButton
-        {...toolbarButtonProps(1)}
-        label="插入引用"
-        active={editor?.isActive("blockquote") ?? false}
-        disabled={disabled}
-        icon={<Quote aria-hidden="true" className="h-4 w-4" />}
-        onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-      />
-      <ToolbarButton
-        {...toolbarButtonProps(2)}
-        label="插入列表"
-        active={editor?.isActive("bulletList") ?? false}
-        disabled={disabled}
-        icon={<List aria-hidden="true" className="h-4 w-4" />}
-        onClick={() => editor?.chain().focus().toggleBulletList().run()}
-      />
-      <ToolbarButton
-        {...toolbarButtonProps(3)}
-        label="插入代码块"
-        active={editor?.isActive("codeBlock") ?? false}
-        disabled={disabled}
-        icon={<Code2 aria-hidden="true" className="h-4 w-4" />}
-        onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-      />
-      <ToolbarButton
-        {...toolbarButtonProps(4)}
-        label="插入表格"
-        disabled={disabled}
-        icon={<Table2 aria-hidden="true" className="h-4 w-4" />}
-        onClick={() =>
-          editor
-            ?.chain()
-            .focus()
-            .insertTable({ rows: 2, cols: 2, withHeaderRow: true })
-            .run()
-        }
-      />
-      <ToolbarButton
-        {...toolbarButtonProps(5)}
-        label="插入图片"
-        active={isImageFormOpen}
-        disabled={disabled}
-        icon={<ImageIcon aria-hidden="true" className="h-4 w-4" />}
-        onClick={openImageForm}
-      />
-      {isImageFormOpen ? (
-        <form className="lab-wysiwyg-image-form" onSubmit={insertImage}>
-          <label htmlFor={imageInputId}>图片 URL</label>
-          <input
-            id={imageInputId}
-            type="text"
-            inputMode="url"
-            value={imageUrl}
-            autoFocus
-            aria-invalid={Boolean(imageUrlError)}
-            aria-describedby={imageUrlError ? imageErrorId : undefined}
-            placeholder="https://example.com/image.png"
-            onChange={(event) => {
-              setImageUrl(event.target.value);
-              setImageUrlError("");
-            }}
+    <>
+      <div
+        role="toolbar"
+        aria-label="正文工具栏"
+        aria-orientation="horizontal"
+        className="lab-wysiwyg-toolbar"
+      >
+        <label className="lab-wysiwyg-toolbar-select-label">
+          <span className="sr-only">文本层级</span>
+          <select
+            aria-label="文本层级"
+            className="lab-wysiwyg-toolbar-select"
+            disabled={disabled}
+            value={activeState.blockStyle}
+            onChange={(event) => applyBlockStyle(event.target.value)}
+          >
+            {blockStyles.map((style) => (
+              <option key={style.value} value={style.value}>
+                {style.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="lab-wysiwyg-toolbar-select-label">
+          <span className="sr-only">文字颜色</span>
+          <select
+            aria-label="文字颜色"
+            className="lab-wysiwyg-toolbar-select"
+            disabled={disabled}
+            value={activeState.tone}
+            onChange={(event) => applyTextTone(event.target.value)}
+          >
+            <option value="">默认色（清除）</option>
+            {textTones.map((tone) => (
+              <option key={tone} value={tone}>
+                {textToneLabels[tone]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {toolbarButtons.map((button, index) => (
+          <ToolbarButton
+            key={button.id}
+            {...toolbarButtonProps(index)}
+            label={button.label}
+            active={button.active}
+            disabled={disabled}
+            icon={button.icon}
+            onClick={button.onClick}
           />
-          <button type="submit">确认插入图片</button>
-          <button type="button" onClick={cancelImageForm}>
-            取消
-          </button>
-          {imageUrlError ? (
-            <p
-              id={imageErrorId}
-              role="alert"
-              className="lab-wysiwyg-image-error"
-            >
-              {imageUrlError}
-            </p>
-          ) : null}
-        </form>
-      ) : null}
-    </div>
+        ))}
+      </div>
+      <ImageInsertDialog
+        open={isImageDialogOpen}
+        onClose={closeImageDialog}
+        onInsert={insertImage}
+        restoreFocus={restoreImageButtonFocus}
+      />
+    </>
   );
 }

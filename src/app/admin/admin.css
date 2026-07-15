@@ -340,24 +340,15 @@
   color: var(--admin-white);
 }
 
-.manga-admin-shell .lab-wysiwyg-image-form {
-  border-top: 1px solid rgba(16, 18, 23, 0.24);
-}
-
-.manga-admin-shell .lab-wysiwyg-image-form label {
-  color: var(--admin-graphite);
-}
-
-.manga-admin-shell .lab-wysiwyg-image-form input {
+.manga-admin-shell .lab-wysiwyg-toolbar-select {
   border-color: rgba(16, 18, 23, 0.38);
   background: var(--admin-white);
   color: var(--admin-ink);
 }
 
-.manga-admin-shell .lab-wysiwyg-image-form button {
-  border: 2px solid var(--admin-ink);
-  background: var(--admin-cobalt);
-  color: var(--admin-white);
+.manga-admin-shell .lab-wysiwyg-toolbar-select:hover,
+.manga-admin-shell .lab-wysiwyg-toolbar-select:focus-visible {
+  border-color: var(--admin-cobalt);
 }
 
 .manga-admin-shell .lab-wysiwyg-canvas,
@@ -379,6 +370,22 @@
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h3,
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror h4 {
   color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-text-tone-blue {
+  color: #075fce;
+}
+
+.manga-admin-shell .lab-text-tone-red {
+  color: #b71928;
+}
+
+.manga-admin-shell .lab-text-tone-green {
+  color: #087a54;
+}
+
+.manga-admin-shell .lab-text-tone-amber {
+  color: #7a4b00;
 }
 
 .manga-admin-shell .lab-wysiwyg-canvas .ProseMirror blockquote {
@@ -501,6 +508,39 @@
   border-color: var(--admin-ink);
   background: var(--admin-red);
   color: var(--admin-white);
+}
+
+.manga-admin-shell .lab-image-dialog-backdrop {
+  background: rgba(16, 18, 23, 0.68);
+}
+
+.manga-admin-shell .lab-image-dialog {
+  border-color: var(--admin-ink);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+  box-shadow: 7px 7px 0 var(--admin-ink);
+}
+
+.manga-admin-shell .lab-image-dialog input {
+  border-color: rgba(16, 18, 23, 0.38);
+  background: var(--admin-white);
+  color: var(--admin-ink);
+}
+
+.manga-admin-shell .lab-image-dialog input:focus-visible,
+.manga-admin-shell .lab-image-dialog button:focus-visible,
+.manga-admin-shell .lab-image-dropzone:focus-within {
+  outline-color: var(--admin-cobalt);
+}
+
+.manga-admin-shell .lab-image-dropzone {
+  border-color: rgba(16, 18, 23, 0.38);
+  background: var(--admin-panel);
+}
+
+.manga-admin-shell .lab-image-dropzone[data-dragging="true"] {
+  border-color: var(--admin-cobalt);
+  background: rgba(7, 95, 206, 0.1);
 }
 
 .manga-admin-shell .lab-markdown-preview {

@@ -114,3 +114,17 @@ model PostTag {
   @@id([postId, tagId])
   @@index([tagId])
 }
+
+model MediaAsset {
+  id         String    @id @default(cuid())
+  data       Bytes
+  mimeType   String
+  byteLength Int
+  width      Int
+  height     Int
+  sha256     String    @unique
+  publicAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+}

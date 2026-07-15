@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, FileUp, Save } from "lucide-react";
 
 import { AdminPublishControls } from "@/components/admin/AdminPublishControls";
 import { SeriesOrderInput } from "@/components/admin/SeriesOrderInput";
@@ -25,6 +26,12 @@ import type {
   AdminSeriesOption,
   AdminTaxonomyOption,
 } from "@/lib/admin/post-queries";
+import {
+  MAX_MARKDOWN_IMPORT_BYTES,
+  MarkdownImportError,
+  parseMarkdownImport,
+  slugifyPostTitle,
+} from "@/lib/admin/markdown-import";
 import { scanMarkdownCompatibility } from "@/lib/admin/wysiwyg/compatibility";
 
 type PostEditorShellProps = {
@@ -81,28 +88,6 @@ const draftFieldNames = new Set<keyof DraftFormState>([
 const invalidSlugMessage = "URL 路径只能使用小写字母、数字和连字符。";
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function slugifyTitle(title: string) {
-  const normalized = title
-    .trim()
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-");
-
-  if (normalized) {
-    return normalized;
-  }
-
-  const fallback = Array.from(title.trim())
-    .map((character) => character.codePointAt(0)?.toString(36))
-    .filter(Boolean)
-    .join("-");
-
-  return fallback ? `u-${fallback}` : "";
-}
-
 function createInitialState(post?: AdminPostEditorPost | null): DraftFormState {
   return {
     title: post?.title ?? "",
@@ -119,6 +104,44 @@ function createInitialState(post?: AdminPostEditorPost | null): DraftFormState {
     seriesOrder: post?.seriesOrder ? String(post.seriesOrder) : "",
     featured: post?.featured ?? false,
   };
+}
+
+function hasDraftContent(form: DraftFormState) {
+  return Boolean(
+    form.title.trim() ||
+      form.slug.trim() ||
+      form.excerpt.trim() ||
+      form.bodyMarkdown.trim() ||
+      form.coverImage.trim() ||
+      form.categoryId ||
+      form.newCategoryName.trim() ||
+      form.tagIds.length ||
+      form.newTagNames.trim() ||
+      form.seriesId ||
+      form.newSeriesName.trim() ||
+      form.seriesOrder.trim() ||
+      form.featured,
+  );
+}
+
+function normalizedOptionValue(value: string) {
+  return value.trim().toLocaleLowerCase();
+}
+
+function findTaxonomyOption<T extends AdminTaxonomyOption | AdminSeriesOption>(
+  options: T[],
+  value: string,
+) {
+  const normalized = normalizedOptionValue(value);
+
+  return options.find((option) => {
+    const label = "name" in option ? option.name : option.title;
+
+    return (
+      normalizedOptionValue(label) === normalized ||
+      normalizedOptionValue(option.slug) === normalized
+    );
+  });
 }
 
 function validateDraft(form: DraftFormState): DraftFieldErrors {
@@ -341,12 +364,18 @@ export function PostEditorShell({
   const router = useRouter();
   const excerptId = useId();
   const excerptErrorId = `${excerptId}-error`;
+  const markdownImportInputRef = useRef<HTMLInputElement | null>(null);
+  const importRequestRef = useRef(0);
+  const importBusyRef = useRef(false);
   const saveRequestRef = useRef(false);
   const publicationBusyRef = useRef(false);
+  const formRevisionRef = useRef(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [isPublicationBusy, setIsPublicationBusy] = useState(false);
   const [isRefreshing, startTransition] = useTransition();
   const [form, setForm] = useState(() => createInitialState(post));
+  const formRef = useRef(form);
   const [savedPostId, setSavedPostId] = useState(post?.id ?? "");
   const [publicationState, setPublicationState] =
     useState<EditorPublicationState>({
@@ -360,6 +389,7 @@ export function PostEditorShell({
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(mode === "edit");
   const [errors, setErrors] = useState<DraftFieldErrors>({});
   const [status, setStatus] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const hasSeries = Boolean(form.seriesId || form.newSeriesName.trim());
   const categoryOptions = taxonomyOptions(categories);
   const tagOptions = taxonomyOptions(tags);
@@ -371,12 +401,23 @@ export function PostEditorShell({
   );
   const showVisualEditor = mode === "create" || compatibility.compatible;
 
+  useEffect(() => {
+    formRef.current = form;
+  }, [form]);
+
   const handlePublicationBusyChange = useCallback((busy: boolean) => {
     publicationBusyRef.current = busy;
     setIsPublicationBusy((current) => (current === busy ? current : busy));
   }, []);
 
+  function markDraftChanged() {
+    formRevisionRef.current += 1;
+    setHasUnsavedChanges(true);
+    setStatus(null);
+  }
+
   function updateForm(patch: Partial<DraftFormState>) {
+    markDraftChanged();
     setForm((current) => ({
       ...current,
       ...patch,
@@ -384,15 +425,118 @@ export function PostEditorShell({
   }
 
   function updateTitle(title: string) {
+    markDraftChanged();
     setForm((current) => ({
       ...current,
       title,
-      slug: slugManuallyEdited ? current.slug : slugifyTitle(title),
+      slug: slugManuallyEdited ? current.slug : slugifyPostTitle(title),
     }));
   }
 
+  async function importMarkdown(file: File) {
+    if (importBusyRef.current) {
+      return;
+    }
+
+    const requestId = importRequestRef.current + 1;
+    importRequestRef.current = requestId;
+    importBusyRef.current = true;
+    setIsImporting(true);
+
+    try {
+      if (file.size > MAX_MARKDOWN_IMPORT_BYTES) {
+        throw new MarkdownImportError("Markdown 文件不能超过 1 MiB。");
+      }
+
+      const imported = parseMarkdownImport({
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        fileName: file.name,
+      });
+
+      if (requestId !== importRequestRef.current) {
+        return;
+      }
+
+      if (
+        hasDraftContent(formRef.current) &&
+        !window.confirm("导入会覆盖当前未保存的草稿内容，是否继续？")
+      ) {
+        return;
+      }
+
+      const category = imported.categoryName
+        ? findTaxonomyOption(categories, imported.categoryName)
+        : undefined;
+      const importedSeries = imported.seriesName
+        ? findTaxonomyOption(series, imported.seriesName)
+        : undefined;
+      const matchedTags = imported.tagNames
+        .map((name) => ({ name, option: findTaxonomyOption(tags, name) }))
+        .filter(
+          (entry): entry is typeof entry & { option: AdminTaxonomyOption } =>
+            Boolean(entry.option),
+        );
+      const matchedTagIds = Array.from(
+        new Set(matchedTags.map((entry) => entry.option.id)),
+      );
+      const matchedTagNames = new Set(
+        matchedTags.map((entry) => normalizedOptionValue(entry.name)),
+      );
+      const newTagNames = imported.tagNames.filter(
+        (name) => !matchedTagNames.has(normalizedOptionValue(name)),
+      );
+
+      markDraftChanged();
+      setForm({
+        ...createInitialState(),
+        title: imported.title,
+        slug: imported.slug,
+        excerpt: imported.excerpt,
+        coverImage: imported.coverImage,
+        bodyMarkdown: imported.bodyMarkdown,
+        categoryId: category?.id ?? "",
+        newCategoryName: category ? "" : imported.categoryName,
+        tagIds: matchedTagIds,
+        newTagNames: newTagNames.join(", "),
+        seriesId: importedSeries?.id ?? "",
+        newSeriesName: importedSeries ? "" : imported.seriesName,
+        seriesOrder: imported.seriesOrder ? String(imported.seriesOrder) : "",
+      });
+      setSlugManuallyEdited(true);
+      setErrors({});
+      setStatus(
+        `已导入 ${file.name}${
+          imported.normalizationNotes.length > 0
+            ? `；${imported.normalizationNotes.join("；")}`
+            : ""
+        }。请检查后保存草稿。`,
+      );
+    } catch (error) {
+      if (requestId !== importRequestRef.current) {
+        return;
+      }
+
+      setStatus(null);
+      setErrors({
+        form:
+          error instanceof MarkdownImportError
+            ? error.message
+            : "Markdown 文件读取失败。",
+      });
+    } finally {
+      if (requestId === importRequestRef.current) {
+        importBusyRef.current = false;
+        setIsImporting(false);
+      }
+    }
+  }
+
   async function saveDraft() {
-    if (saveRequestRef.current || publicationBusyRef.current) {
+    if (
+      saveRequestRef.current ||
+      publicationBusyRef.current ||
+      importBusyRef.current
+    ) {
       return;
     }
 
@@ -422,6 +566,7 @@ export function PostEditorShell({
     }
 
     saveRequestRef.current = true;
+    const submittedRevision = formRevisionRef.current;
     setIsSaving(true);
 
     try {
@@ -500,12 +645,19 @@ export function PostEditorShell({
             ? ""
             : String(payload?.post?.seriesOrder ?? nextForm.seriesOrder),
       };
+      const savedCurrentRevision =
+        formRevisionRef.current === submittedRevision;
 
       setForm((current) =>
         mergeCanonicalDraft(current, submittedForm, canonicalForm),
       );
       setErrors({});
-      setStatus(payload?.message ?? "草稿已保存");
+      setHasUnsavedChanges(!savedCurrentRevision);
+      setStatus(
+        savedCurrentRevision
+          ? (payload?.message ?? "草稿已保存")
+          : "已保存上一版本；仍有未保存更改",
+      );
       startTransition(() => {
         router.refresh();
       });
@@ -550,20 +702,52 @@ export function PostEditorShell({
           <p className="mt-3 text-[16px] leading-[1.5] text-lab-text-muted">
             将技术笔记先保存为聚焦的 Markdown 草稿。
           </p>
+          {mode === "create" ? (
+            <div className="mt-4">
+              <input
+                ref={markdownImportInputRef}
+                type="file"
+                accept=".md,.markdown,text/markdown,text/plain"
+                className="hidden"
+                data-testid="markdown-import-input"
+                disabled={isImporting}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+
+                  if (file) {
+                    void importMarkdown(file);
+                  }
+
+                  event.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                disabled={isImporting}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lab border border-[var(--lab-border-hairline)] bg-lab-surface px-3 text-[14px] font-semibold leading-[1.4] text-lab-text hover:border-[var(--lab-border-active)] hover:bg-lab-surface-strong"
+                onClick={() => markdownImportInputRef.current?.click()}
+              >
+                <FileUp aria-hidden="true" className="h-4 w-4" />
+                {isImporting ? "正在解析…" : "导入 Markdown"}
+              </button>
+            </div>
+          ) : null}
         </div>
       </header>
 
       <div
         data-testid="editor-actions"
-        aria-busy={isSaving || isRefreshing || isPublicationBusy}
+        aria-busy={
+          isSaving || isRefreshing || isPublicationBusy || isImporting
+        }
         className="flex flex-col items-stretch gap-2 lg:sticky lg:top-4 lg:z-20 lg:ml-auto lg:w-fit lg:max-w-full lg:rounded-lab lg:border lg:border-[var(--lab-border-hairline)] lg:bg-lab-surface lg:p-3 lg:shadow-[3px_3px_0_rgba(16,18,23,0.12)]"
       >
-        {status ? (
+        {status || hasUnsavedChanges ? (
           <p
             role="status"
             className="rounded-lab border border-[var(--lab-border-active)] px-3 py-2 text-[14px] leading-[1.4] text-lab-accent"
           >
-            {status}
+            {status ?? "有未保存更改"}
           </p>
         ) : null}
         {savedPostId ? (
@@ -572,7 +756,9 @@ export function PostEditorShell({
             title={publicationState.title}
             status={publicationState.status}
             featured={publicationState.featured}
-            disabled={isSaving || isRefreshing}
+            disabled={
+              isSaving || isRefreshing || isImporting || hasUnsavedChanges
+            }
             onBusyChange={handlePublicationBusyChange}
             onMutated={handlePublicationMutation}
           />
@@ -584,6 +770,7 @@ export function PostEditorShell({
             isSaving ||
             isRefreshing ||
             isPublicationBusy ||
+            isImporting ||
             !showVisualEditor
           }
           onClick={saveDraft}

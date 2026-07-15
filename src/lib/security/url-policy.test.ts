@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_IMAGE_URL_LENGTH,
   hasOnlyAllowedMarkdownImageDestinations,
+  hasOnlyAllowedMarkdownLinkDestinations,
   isAllowedCoverImageUrl,
   isAllowedMarkdownImageDestination,
+  isAllowedMarkdownLinkDestination,
 } from "./url-policy";
 
 describe("isAllowedCoverImageUrl", () => {
@@ -18,15 +20,23 @@ describe("isAllowedCoverImageUrl", () => {
     expect(isAllowedCoverImageUrl(null)).toBe(true);
     expect(isAllowedCoverImageUrl("   ")).toBe(true);
     expect(isAllowedCoverImageUrl("https://example.com/cover.png")).toBe(true);
-    expect(isAllowedCoverImageUrl("HTTPS://EXAMPLE.COM/cover.png")).toBe(true);
     expect(isAllowedCoverImageUrl(maximumLengthUrl)).toBe(true);
+    expect(
+      isAllowedCoverImageUrl(
+        "/media/cm1234567890abcdefghijklm.webp",
+      ),
+    ).toBe(true);
   });
 
   it.each([
     "/images/cover.png",
+    "/media/cm1234567890abcdefghijklm.png",
+    "/media/cm1234567890abcdefghijklm.webp?download=1",
+    "/media/not-a-cuid.webp",
     "../images/cover.png",
     "//attacker.example/cover.png",
     "http://example.com/cover.png",
+    "HTTPS://EXAMPLE.COM/cover.png",
     "javascript:alert(1)",
     "data:image/svg+xml;base64,PHN2Zz4=",
     "file:///etc/passwd",
@@ -55,7 +65,6 @@ describe("isAllowedMarkdownImageDestination", () => {
     "images/relative.png",
     "assets/diagram.svg?theme=light&size=2#preview",
     "https://example.com/image.png",
-    "HTTPS://EXAMPLE.COM/image.png",
   ])("accepts supported image destination %s", (value) => {
     expect(isAllowedMarkdownImageDestination(value)).toBe(true);
   });
@@ -65,6 +74,7 @@ describe("isAllowedMarkdownImageDestination", () => {
     "//attacker.example/image.png",
     "\\\\attacker.example\\image.png",
     "http://example.com/image.png",
+    "HTTPS://EXAMPLE.COM/image.png",
     "JaVaScRiPt:alert(1)",
     "data:image/svg+xml;base64,PHN2Zz4=",
     "file:///etc/passwd",
@@ -203,5 +213,46 @@ describe("hasOnlyAllowedMarkdownImageDestinations", () => {
     ].join("\n");
 
     expect(hasOnlyAllowedMarkdownImageDestinations(markdown)).toBe(false);
+  });
+});
+
+describe("Markdown link destinations", () => {
+  it.each([
+    "https://example.com/path",
+    "http://example.com/path",
+    "mailto:owner@example.com",
+    "/notes/local",
+    "../relative/page",
+    "#section",
+  ])("accepts safe link destination %s", (value) => {
+    expect(isAllowedMarkdownLinkDestination(value)).toBe(true);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "file:///etc/passwd",
+    "vbscript:msgbox(1)",
+    "//attacker.example/path",
+    "https://example.com/control\u0000path",
+  ])("rejects unsafe link destination %s", (value) => {
+    expect(isAllowedMarkdownLinkDestination(value)).toBe(false);
+  });
+
+  it("checks inline and referenced links after Markdown decoding", () => {
+    expect(
+      hasOnlyAllowedMarkdownLinkDestinations(
+        "[safe](https://example.com) and [local](/notes/local)",
+      ),
+    ).toBe(true);
+
+    for (const markdown of [
+      "[script](javascript:alert(1))",
+      "[entity](javascript&colon;alert(1))",
+      "[reference][unsafe]\n\n[unsafe]: data:text/html,unsafe",
+    ]) {
+      expect(hasOnlyAllowedMarkdownLinkDestinations(markdown)).toBe(false);
+    }
   });
 });

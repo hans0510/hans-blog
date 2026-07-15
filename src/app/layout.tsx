@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { siteConfig } from "@/config/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hans 的技术实验室",
-  description: "记录技术笔记、系统草图和软件构建实验的个人技术实验室。",
+  title: siteConfig.brand.en,
+  description: "记录技术笔记、系统草图和软件构建实验的个人技术博客。",
 };
 
 export default function RootLayout({

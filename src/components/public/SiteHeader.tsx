@@ -33,7 +33,7 @@ export function SiteHeader() {
           <span className="min-w-0">
             <span
               className="block truncate text-[16px] font-semibold leading-[1.5] text-lab-text"
-              lang="zh-Hans"
+              lang="en"
             >
               {siteConfig.brand.en}
             </span>

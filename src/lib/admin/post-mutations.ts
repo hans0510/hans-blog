@@ -2,6 +2,7 @@ import "server-only";
 
 import { PublicationStatus } from "@/generated/prisma/enums";
 import {
+  AdminPostRequestError,
   AdminPostValidationError,
   duplicateCategoryMessage,
   duplicateSeriesMessage,
@@ -24,6 +25,14 @@ import {
 } from "@/lib/admin/post-input";
 import { requireAdmin } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db/prisma";
+import {
+  ManagedMediaNotFoundError,
+  markMediaPublic,
+} from "@/lib/media/media-service";
+import {
+  collectManagedMediaIds,
+  extractManagedMediaId,
+} from "@/lib/media/media-url";
 import {
   revalidatePublicPostPaths,
   type PublicPostPathSnapshot,
@@ -178,7 +187,11 @@ function publicationResponse({
 async function readAdminPostInput(readInput: LazyInputReader) {
   try {
     return await readInput();
-  } catch {
+  } catch (error) {
+    if (error instanceof AdminPostRequestError) {
+      throw error;
+    }
+
     throw new AdminPostValidationError({
       form: "请求内容无效。",
     });
@@ -196,6 +209,8 @@ const postMutationSelect = {
   categoryId: true,
   seriesId: true,
   seriesOrder: true,
+  bodyMarkdown: true,
+  coverImage: true,
 } as const;
 
 const publicPathSnapshotSelect = {
@@ -488,6 +503,46 @@ function missingPostError(): never {
   });
 }
 
+async function exposeReferencedMedia(
+  tx: Parameters<typeof markMediaPublic>[0],
+  post: {
+    bodyMarkdown: string;
+    coverImage: string | null;
+  },
+  exposedAt: Date,
+) {
+  try {
+    await markMediaPublic(tx, post, exposedAt);
+  } catch (error) {
+    if (!(error instanceof ManagedMediaNotFoundError)) {
+      throw error;
+    }
+
+    const missingIds = new Set(error.missingIds);
+    const bodyMediaIds = collectManagedMediaIds({
+      bodyMarkdown: post.bodyMarkdown,
+      coverImage: null,
+    });
+    const coverMediaId = extractManagedMediaId(post.coverImage);
+    const fieldErrors: {
+      bodyMarkdown?: string;
+      coverImage?: string;
+    } = {};
+
+    if (bodyMediaIds.some((id) => missingIds.has(id))) {
+      fieldErrors.bodyMarkdown =
+        "正文引用的站内图片不存在，请重新上传或移除后再发布。";
+    }
+
+    if (coverMediaId && missingIds.has(coverMediaId)) {
+      fieldErrors.coverImage =
+        "封面引用的站内图片不存在，请重新上传或移除后再发布。";
+    }
+
+    throw new AdminPostValidationError(fieldErrors);
+  }
+}
+
 function isRecordWithCode(error: unknown): error is { code: string } {
   return (
     typeof error === "object" &&
@@ -550,6 +605,7 @@ async function editDraftPost(input: unknown, adminEmail: string) {
 
   try {
     const { next, post, previous } = await prisma.$transaction(async (tx) => {
+      const exposedAt = new Date();
       const previousPost = await tx.post.findUnique({
         where: {
           id: parsedInput.id,
@@ -585,6 +641,13 @@ async function editDraftPost(input: unknown, adminEmail: string) {
         },
         select: postMutationSelect,
       });
+
+      if (
+        updatedPost.status === PublicationStatus.PUBLISHED &&
+        updatedPost.publishedAt
+      ) {
+        await exposeReferencedMedia(tx, updatedPost, exposedAt);
+      }
 
       await replacePostTags(tx, updatedPost.id, tagIds);
 
@@ -677,7 +740,7 @@ async function mutatePostPublicationState({
   operation: AdminPostPublicationResult["operation"];
   parseInput: (input: unknown) => { id: string };
   status: AdminPostPublicationResult["status"];
-  updateData: (current: PublicPostPathSnapshot) => {
+  updateData: (current: PublicPostPathSnapshot, exposedAt: Date) => {
     status?: PublicationStatus;
     publishedAt?: Date | string | null;
     featured?: boolean;
@@ -687,6 +750,7 @@ async function mutatePostPublicationState({
 
   try {
     const { next, post, previous } = await prisma.$transaction(async (tx) => {
+      const exposedAt = new Date();
       const previousPost = await tx.post.findUnique({
         where: {
           id: parsedInput.id,
@@ -702,9 +766,17 @@ async function mutatePostPublicationState({
         where: {
           id: parsedInput.id,
         },
-        data: updateData(previousPost),
+        data: updateData(previousPost, exposedAt),
         select: postMutationSelect,
       });
+
+      if (
+        updatedPost.status === PublicationStatus.PUBLISHED &&
+        updatedPost.publishedAt
+      ) {
+        await exposeReferencedMedia(tx, updatedPost, exposedAt);
+      }
+
       const tagIds = await readPostTagIds(tx, updatedPost.id);
       const nextPost = await tx.post.findUnique({
         where: {
@@ -753,9 +825,9 @@ async function publishPost(input: unknown, adminEmail: string) {
     operation: "publish",
     parseInput: parsePublishPostInput,
     status: "published",
-    updateData: (current) => ({
+    updateData: (current, exposedAt) => ({
       status: PublicationStatus.PUBLISHED,
-      publishedAt: current.publishedAt ?? new Date(),
+      publishedAt: current.publishedAt ?? exposedAt,
     }),
   });
 }

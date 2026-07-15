@@ -162,7 +162,7 @@ export function MobileNav({ routes }: { routes: readonly ContentRoute[] }) {
           <div className="min-w-0">
             <p
               className="truncate text-[16px] font-semibold leading-[1.5]"
-              lang="zh-Hans"
+              lang="en"
             >
               {siteConfig.brand.en}
             </p>

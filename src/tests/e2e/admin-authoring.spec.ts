@@ -453,7 +453,7 @@ test.describe("admin authoring workflow", () => {
       -1,
     );
     const postBody = route.slice(postStart).replace(/\s+/g, " ");
-    const lazyReadCall = "runGuardedPostMutation(operation, () => request.json())";
+    const lazyReadCall = "readBoundedAdminPostJson(request)";
 
     expect(postBody).toContain(lazyReadCall);
     expect(postBody.replace(lazyReadCall, "")).not.toMatch(
@@ -715,6 +715,222 @@ test.describe("admin authoring workflow", () => {
     );
   });
 
+  test("imports a local Markdown file into a reviewable draft", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    const importedHardBreakMarkdown = "硬换行第一行   \n硬换行第二行";
+    const canonicalHardBreakMarkdown = "硬换行第一行  \n硬换行第二行";
+
+    await page.getByTestId("markdown-import-input").setInputFiles({
+      name: "ignored-file-name.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from(`---
+title: 第三阶段 Markdown 导入
+slug: phase-3-imported-markdown
+description: 从本地文件安全导入。
+tags: 第三阶段 Import, 第三阶段 Markdown
+category: 第三阶段导入分类
+series: 第三阶段导入系列
+seriesOrder: 1
+status: published
+featured: true
+---
+# 第三阶段 Markdown 导入
+
+导入正文
+--------
+
+导入后仍需手动保存和发布。
+
+导入 ++下划线++ 与 ++**粗体下划线**++。
+
+${importedHardBreakMarkdown}
+
+* _星号列表_
+
+- [ ] 待办
+- [x] 已完成
+
+~~删除内容~~
+
+:tone-purple[未知颜色转普通文字] 与 :tone-blue[蓝色文字]。
+
+阅读 [参考资料][guide] 或访问 https://example.com/path。
+
+[guide]: https://example.com/guide
+
+发布于 12:30，访问 localhost:3000，版本:beta。
+`),
+    });
+
+    await expect(page.getByLabel("标题", { exact: true })).toHaveValue(
+      "第三阶段 Markdown 导入",
+    );
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "phase-3-imported-markdown",
+    );
+    await expect(page.getByLabel("摘要")).toHaveValue(
+      "从本地文件安全导入。",
+    );
+    await expect(page.getByLabel("新建分类")).toHaveValue(
+      "第三阶段导入分类",
+    );
+    await expect(page.getByLabel("新建标签")).toHaveValue(
+      "第三阶段 Import, 第三阶段 Markdown",
+    );
+    await expect(page.getByLabel("新建系列")).toHaveValue(
+      "第三阶段导入系列",
+    );
+    await expect(page.getByLabel("系列排序")).toHaveValue("1");
+    await expectDraftEditorToContain(page, "导入后仍需手动保存和发布。");
+    await expect(page.locator(".lab-wysiwyg-canvas u")).toHaveText([
+      "下划线",
+      "粗体下划线",
+    ]);
+    await expect(
+      page.locator(".lab-wysiwyg-canvas strong u"),
+    ).toHaveText("粗体下划线");
+    await expectDraftEditorToContain(page, "硬换行第一行");
+    await expectDraftEditorToContain(page, "硬换行第二行");
+    await expectDraftEditorToContain(page, "星号列表");
+    await expectDraftEditorToContain(page, "未知颜色转普通文字");
+    await expect(page.locator(".lab-wysiwyg-canvas s")).toHaveText(
+      "删除内容",
+    );
+    await expect(
+      page.locator('.lab-wysiwyg-canvas input[type="checkbox"]'),
+    ).toHaveCount(2);
+    await expect(
+      page.locator('.lab-wysiwyg-canvas input[type="checkbox"]:checked'),
+    ).toHaveCount(1);
+    await expect(
+      page.locator(".lab-wysiwyg-canvas .lab-text-tone-blue"),
+    ).toHaveText("蓝色文字");
+    await expect(
+      page.locator(".lab-wysiwyg-canvas .lab-text-tone-purple"),
+    ).toHaveCount(0);
+    await expectDraftEditorToContain(page, "localhost:3000");
+    await expect(page.getByText(/已导入 ignored-file-name\.md/)).toBeVisible();
+    await expect(
+      page.getByText(/不支持的文字颜色已转为普通文字/),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /发布/ })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const imported = await findPhase3PostWithTaxonomyBySlug(
+      "phase-3-imported-markdown",
+    );
+    expect(imported).toMatchObject({
+      excerpt: "从本地文件安全导入。",
+      status: "DRAFT",
+      featured: false,
+    });
+    expect(imported?.bodyMarkdown).toContain("## 导入正文");
+    expect(imported?.bodyMarkdown).toContain("++下划线++");
+    expect(imported?.bodyMarkdown).toContain("++**粗体下划线**++");
+    expect(imported?.bodyMarkdown).toContain(canonicalHardBreakMarkdown);
+    expect(imported?.bodyMarkdown).toContain("- *星号列表*");
+    expect(imported?.bodyMarkdown).toContain("- [ ] 待办");
+    expect(imported?.bodyMarkdown).toContain("- [x] 已完成");
+    expect(imported?.bodyMarkdown).toContain("~~删除内容~~");
+    expect(imported?.bodyMarkdown).toContain("未知颜色转普通文字");
+    expect(imported?.bodyMarkdown).not.toContain(":tone-purple[");
+    expect(imported?.bodyMarkdown).toContain(":tone-blue[蓝色文字]");
+    expect(imported?.bodyMarkdown).toContain("发布于 12:30");
+    expect(imported?.bodyMarkdown).toContain("localhost:3000");
+    expect(imported?.bodyMarkdown).not.toContain(
+      "# 第三阶段 Markdown 导入\n",
+    );
+    expect(imported?.category?.name).toBe("第三阶段导入分类");
+    expect(imported?.series?.title).toBe("第三阶段导入系列");
+  });
+
+  test("rejects oversized Markdown before reading it and preserves the draft", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const originalArrayBuffer = Blob.prototype.arrayBuffer;
+      const testWindow = window as Window & {
+        __markdownImportArrayBufferReads?: number;
+      };
+
+      testWindow.__markdownImportArrayBufferReads = 0;
+      Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
+        if (this instanceof File && this.name === "too-large.md") {
+          testWindow.__markdownImportArrayBufferReads =
+            (testWindow.__markdownImportArrayBufferReads ?? 0) + 1;
+        }
+
+        return originalArrayBuffer.call(this);
+      };
+    });
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    await page.getByLabel("标题", { exact: true }).fill("保留中的草稿");
+    await page.getByLabel("URL 路径").fill("preserve-before-large-import");
+
+    await page.getByTestId("markdown-import-input").setInputFiles({
+      name: "too-large.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.alloc(1024 * 1024 + 1, 0x61),
+    });
+
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Markdown 文件不能超过 1 MiB。" }),
+    ).toContainText("Markdown 文件不能超过 1 MiB。");
+    await expect(page.getByLabel("标题", { exact: true })).toHaveValue(
+      "保留中的草稿",
+    );
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "preserve-before-large-import",
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            window as Window & {
+              __markdownImportArrayBufferReads?: number;
+            }
+          ).__markdownImportArrayBufferReads,
+      ),
+    ).toBe(0);
+  });
+
+  test("asks before replacing a slug-only draft and cancellation changes nothing", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    await page.getByLabel("URL 路径").fill("keep-this-manual-slug");
+
+    let confirmMessage = "";
+    const confirmation = new Promise<void>((resolve) => {
+      page.once("dialog", async (dialog) => {
+        confirmMessage = dialog.message();
+        await dialog.dismiss();
+        resolve();
+      });
+    });
+
+    await page.getByTestId("markdown-import-input").setInputFiles({
+      name: "replacement.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from("# Replacement\n\nReplacement body."),
+    });
+    await confirmation;
+
+    expect(confirmMessage).toBe("导入会覆盖当前未保存的草稿内容，是否继续？");
+    await expect(page.getByLabel("URL 路径")).toHaveValue(
+      "keep-this-manual-slug",
+    );
+    await expect(page.getByLabel("标题", { exact: true })).toHaveValue("");
+    await expect(page.getByText(/已导入 replacement\.md/)).toHaveCount(0);
+  });
+
   test("blocks editing incompatible legacy markdown", async ({
     page,
   }) => {
@@ -830,9 +1046,9 @@ test.describe("admin authoring workflow", () => {
     await page.getByLabel("URL 路径").fill("phase-3-image-insert-regression");
     await page.getByRole("button", { name: "插入图片" }).click();
     await page
-      .getByRole("textbox", { name: "图片 URL" })
+      .getByRole("textbox", { name: "或使用图片 URL" })
       .fill("https://example.com/phase-3-inline-image.png");
-    await page.getByRole("button", { name: "确认插入图片" }).click();
+    await page.getByRole("button", { name: "插入 URL" }).click();
 
     await expect(
       page
@@ -852,6 +1068,146 @@ test.describe("admin authoring workflow", () => {
     );
   });
 
+  test("uploads images by picker, drop, and paste with draft-private publishing", async ({
+    browser,
+    page,
+  }) => {
+    const { randomBytes } = await import("node:crypto");
+    const { default: sharp } = await import("sharp");
+    const image = await sharp(randomBytes(32 * 24 * 3), {
+      raw: {
+        width: 32,
+        height: 24,
+        channels: 3,
+      },
+    })
+      .png()
+      .toBuffer();
+    const imageBase64 = image.toString("base64");
+
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+    await page.getByLabel("标题", { exact: true }).fill("第三阶段本地图片回归");
+    await page.getByLabel("URL 路径").fill("phase-3-local-image-regression");
+
+    await page.getByRole("button", { name: "插入图片" }).click();
+    let dialog = page.getByRole("dialog", { name: "插入图片" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("图片说明（建议填写）").fill("本地选择图片");
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "picker.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.locator('.lab-wysiwyg-canvas img[alt="本地选择图片"]'),
+    ).toHaveCount(1);
+
+    await page.getByRole("button", { name: "插入图片" }).click();
+    dialog = page.getByRole("dialog", { name: "插入图片" });
+    await dialog.getByLabel("图片说明（建议填写）").fill("拖入图片");
+    await dialog.locator(".lab-image-dropzone").evaluate(
+      (dropzone, encoded) => {
+        const bytes = Uint8Array.from(atob(encoded), (value) =>
+          value.charCodeAt(0),
+        );
+        const transfer = new DataTransfer();
+        transfer.items.add(
+          new File([bytes], "drop.png", { type: "image/png" }),
+        );
+        dropzone.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+          }),
+        );
+      },
+      imageBase64,
+    );
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole("button", { name: "插入图片" }).click();
+    dialog = page.getByRole("dialog", { name: "插入图片" });
+    await dialog.getByLabel("图片说明（建议填写）").fill("粘贴图片");
+    await dialog.evaluate(
+      (dialogElement, encoded) => {
+        const bytes = Uint8Array.from(atob(encoded), (value) =>
+          value.charCodeAt(0),
+        );
+        const transfer = new DataTransfer();
+        transfer.items.add(
+          new File([bytes], "paste.png", { type: "image/png" }),
+        );
+        dialogElement.dispatchEvent(
+          new ClipboardEvent("paste", {
+            bubbles: true,
+            cancelable: true,
+            clipboardData: transfer,
+          }),
+        );
+      },
+      imageBase64,
+    );
+    await expect(dialog).toHaveCount(0);
+
+    const managedImages = page.locator(
+      '.lab-wysiwyg-canvas img[src^="/media/"][src$=".webp"]',
+    );
+    await expect(managedImages).toHaveCount(3);
+    await page.getByRole("button", { name: "保存草稿" }).click();
+    await expect(page.getByText("草稿已保存")).toBeVisible();
+
+    const createdPost = await findPhase3PostBySlug(
+      "phase-3-local-image-regression",
+    );
+    const managedUrls =
+      createdPost?.bodyMarkdown.match(
+        /\/media\/c[a-z0-9]{24}\.webp/g,
+      ) ?? [];
+
+    expect(managedUrls).toHaveLength(3);
+    expect(new Set(managedUrls).size).toBe(1);
+
+    const managedUrl = managedUrls[0];
+    const adminMedia = await page.request.get(managedUrl);
+    expect(adminMedia.status()).toBe(200);
+    expect(adminMedia.headers()["cache-control"]).toBe("private, no-store");
+
+    const anonymousContext = await browser.newContext();
+
+    try {
+      const privateMedia = await anonymousContext.request.get(
+        `http://127.0.0.1:3000${managedUrl}`,
+      );
+      expect(privateMedia.status()).toBe(404);
+
+      await page.getByRole("button", { name: "发布文章" }).click();
+      await expect(page.getByRole("button", { name: "取消发布" })).toBeVisible();
+
+      const publicMedia = await anonymousContext.request.get(
+        `http://127.0.0.1:3000${managedUrl}`,
+      );
+      expect(publicMedia.status()).toBe(200);
+      expect(publicMedia.headers()["content-type"]).toBe("image/webp");
+      expect(publicMedia.headers()["cache-control"]).toBe(
+        "public, max-age=31536000, immutable",
+      );
+      expect(publicMedia.headers()["x-content-type-options"]).toBe("nosniff");
+      const etag = publicMedia.headers().etag;
+      expect(etag).toBeTruthy();
+
+      const notModified = await anonymousContext.request.get(
+        `http://127.0.0.1:3000${managedUrl}`,
+        { headers: { "If-None-Match": etag } },
+      );
+      expect(notModified.status()).toBe(304);
+    } finally {
+      await anonymousContext.close();
+    }
+  });
+
   test("renders the WYSIWYG canvas without the legacy Markdown preview", async ({
     page,
   }) => {
@@ -862,14 +1218,18 @@ test.describe("admin authoring workflow", () => {
       page.getByRole("region", { name: "正文画布" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "插入标题" }),
+      page.getByRole("combobox", { name: "文本层级" }),
     ).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "文字颜色" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "加粗" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "下划线" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "插入引用" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "插入列表" }),
+      page.getByRole("button", { name: "无序列表" }),
     ).toBeVisible();
+    await expect(page.getByRole("button", { name: "有序列表" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "插入代码块" }),
     ).toBeVisible();
@@ -890,6 +1250,62 @@ test.describe("admin authoring workflow", () => {
     await expect(page.getByRole("button", { name: "预览" })).toHaveCount(0);
     await expect(page.getByLabel("正文预览")).toHaveCount(0);
     await expect(page.getByTestId("markdown-editor-client")).toHaveCount(0);
+  });
+
+  test("formats selections with levels, bold, underline, lists, and fixed text tones", async ({
+    page,
+  }) => {
+    await signInAdmin(page);
+    await page.goto("/admin/posts/new");
+
+    const canvas = page.locator(".lab-wysiwyg-canvas .ProseMirror");
+    const levelSelect = page.getByRole("combobox", { name: "文本层级" });
+    const toneSelect = page.getByRole("combobox", { name: "文字颜色" });
+
+    await canvas.fill("格式化内容");
+
+    for (const [value, tag] of [
+      ["heading-1", "h1"],
+      ["heading-2", "h2"],
+      ["heading-3", "h3"],
+      ["heading-4", "h4"],
+    ] as const) {
+      await levelSelect.selectOption(value);
+      await expect(canvas.locator(tag)).toContainText("格式化内容");
+      await expect(levelSelect).toHaveValue(value);
+    }
+
+    await levelSelect.selectOption("paragraph");
+    await canvas.click();
+    await page.keyboard.press("Control+A");
+    await page.getByRole("button", { name: "加粗" }).click();
+    await expect(canvas.locator("strong")).toContainText("格式化内容");
+    await expect(page.getByRole("button", { name: "加粗" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "下划线" }).click();
+    await expect(canvas.locator("u")).toContainText("格式化内容");
+    await expect(page.getByRole("button", { name: "下划线" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await toneSelect.selectOption("blue");
+    await expect(canvas.locator(".lab-text-tone-blue")).toContainText(
+      "格式化内容",
+    );
+    await expect(toneSelect).toHaveValue("blue");
+    await toneSelect.selectOption("");
+    await expect(canvas.locator(".lab-text-tone-blue")).toHaveCount(0);
+
+    await canvas.click();
+    await page.keyboard.press("Control+A");
+    await page.getByRole("button", { name: "无序列表" }).click();
+    await expect(canvas.locator("ul")).toBeVisible();
+    await page.getByRole("button", { name: "无序列表" }).click();
+    await page.getByRole("button", { name: "有序列表" }).click();
+    await expect(canvas.locator("ol")).toBeVisible();
   });
 
   test("gives the WYSIWYG canvas comfortable desktop width", async ({

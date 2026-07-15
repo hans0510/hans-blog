@@ -1,4 +1,3 @@
-import { ArticlePreviewShell } from "@/components/public/ArticlePreviewShell";
 import { ContentRouteStrip } from "@/components/public/ContentRouteStrip";
 import { FeaturedNotesModule } from "@/components/public/content/FeaturedNotesModule";
 import { HeroIdentity } from "@/components/public/HeroIdentity";
@@ -26,7 +25,6 @@ export default async function Home() {
       </section>
 
       <ContentRouteStrip />
-      <ArticlePreviewShell />
     </>
   );
 }

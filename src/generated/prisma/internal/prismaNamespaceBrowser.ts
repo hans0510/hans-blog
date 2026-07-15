@@ -58,7 +58,8 @@ export const ModelName = {
   Tag: 'Tag',
   Category: 'Category',
   Series: 'Series',
-  PostTag: 'PostTag'
+  PostTag: 'PostTag',
+  MediaAsset: 'MediaAsset'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -175,6 +176,21 @@ export const PostTagScalarFieldEnum = {
 } as const
 
 export type PostTagScalarFieldEnum = (typeof PostTagScalarFieldEnum)[keyof typeof PostTagScalarFieldEnum]
+
+
+export const MediaAssetScalarFieldEnum = {
+  id: 'id',
+  data: 'data',
+  mimeType: 'mimeType',
+  byteLength: 'byteLength',
+  width: 'width',
+  height: 'height',
+  sha256: 'sha256',
+  publicAt: 'publicAt',
+  createdAt: 'createdAt'
+} as const
+
+export type MediaAssetScalarFieldEnum = (typeof MediaAssetScalarFieldEnum)[keyof typeof MediaAssetScalarFieldEnum]
 
 
 export const SortOrder = {

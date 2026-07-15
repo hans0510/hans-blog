@@ -12,13 +12,17 @@ import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import { MarkdownAsync, type Components } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
+import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
 import { bundledLanguages, codeToHast, type BundledLanguage } from "shiki";
 
 import {
   markdownPreviewAllowedElements,
   markdownPreviewDisallowedRawHtmlPolicy,
+  textToneClassNames,
 } from "@/lib/markdown/markdown-policy";
+import { remarkTextTone } from "@/lib/markdown/remark-text-tone";
+import { remarkUnderline } from "@/lib/markdown/remark-underline";
 
 export type PublicMarkdownHeading = {
   depth: number;
@@ -33,12 +37,15 @@ export type PublicMarkdownResult = {
 
 const publicMarkdownAllowedElements = [
   ...markdownPreviewAllowedElements,
-  "del",
   "img",
 ] as const;
 
 const markdownSanitizeSchema = {
   ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), "u"],
+  // Heading IDs are generated from normalized text above, never copied from
+  // author-supplied HTML attributes, so no clobber prefix is required.
+  clobberPrefix: "",
   attributes: {
     ...defaultSchema.attributes,
     h1: [...(defaultSchema.attributes?.h1 ?? []), ["id"]],
@@ -53,6 +60,11 @@ const markdownSanitizeSchema = {
       ["alt"],
       ["title"],
     ],
+    input: [
+      ...(defaultSchema.attributes?.input ?? []),
+      ["checked", true],
+    ],
+    span: [["className", ...textToneClassNames]],
   },
 };
 
@@ -61,6 +73,17 @@ const languageAliases: Record<string, BundledLanguage> = {
   shell: "bash",
   sh: "bash",
   ts: "typescript",
+};
+
+type MarkdownTreeNode = {
+  type?: string;
+  depth?: number;
+  value?: string;
+  alt?: string;
+  data?: {
+    hProperties?: Record<string, unknown>;
+  };
+  children?: MarkdownTreeNode[];
 };
 
 function extractText(children: ReactNode): string {
@@ -79,15 +102,24 @@ function extractText(children: ReactNode): string {
     .join("");
 }
 
-function normalizeHeadingText(value: string) {
-  return value
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[`*_~]/g, "")
-    .trim();
+function extractMarkdownText(node: MarkdownTreeNode): string {
+  if (node.type === "image" || node.type === "imageReference") {
+    return node.alt ?? "";
+  }
+
+  if (typeof node.value === "string") {
+    return node.value;
+  }
+
+  return (node.children ?? []).map(extractMarkdownText).join("");
+}
+
+function normalizeHeadingText(node: MarkdownTreeNode) {
+  return extractMarkdownText(node).replace(/\s+/g, " ").trim();
 }
 
 function createHeadingId(text: string, counts: Map<string, number>) {
-  const base =
+  const normalized =
     text
       .trim()
       .toLowerCase()
@@ -95,69 +127,43 @@ function createHeadingId(text: string, counts: Map<string, number>) {
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "") || "section";
+  const base = `article-heading-${normalized}`;
   const count = counts.get(base) ?? 0;
   counts.set(base, count + 1);
 
   return count === 0 ? base : `${base}-${count}`;
 }
 
-function collectMarkdownHeadings(markdown: string): PublicMarkdownHeading[] {
+function createHeadingCollector(headings: PublicMarkdownHeading[]) {
   const counts = new Map<string, number>();
-  const headings: PublicMarkdownHeading[] = [];
-  let insideFence = false;
 
-  for (const line of markdown.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      insideFence = !insideFence;
-      continue;
+  function collect(node: MarkdownTreeNode) {
+    if (node.type === "heading" && typeof node.depth === "number") {
+      const text = normalizeHeadingText(node);
+
+      if (text) {
+        const id = createHeadingId(text, counts);
+        node.data = {
+          ...node.data,
+          hProperties: {
+            ...node.data?.hProperties,
+            id,
+          },
+        };
+        headings.push({ depth: node.depth, id, text });
+      }
     }
 
-    if (insideFence) {
-      continue;
+    for (const child of node.children ?? []) {
+      collect(child);
     }
-
-    const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-
-    if (!match) {
-      continue;
-    }
-
-    const text = normalizeHeadingText(match[2] ?? "");
-
-    if (!text) {
-      continue;
-    }
-
-    headings.push({
-      depth: match[1]?.length ?? 1,
-      id: createHeadingId(text, counts),
-      text,
-    });
   }
 
-  return headings;
-}
-
-function stripRawHtml(markdown: string) {
-  let insideFence = false;
-
-  return markdown
-    .split("\n")
-    .map((line) => {
-      if (/^\s*(```|~~~)/.test(line)) {
-        insideFence = !insideFence;
-        return line;
-      }
-
-      if (insideFence) {
-        return line;
-      }
-
-      return line
-        .replace(/<([A-Za-z][\w:-]*)(?:\s[^>]*)?>[\s\S]*?<\/\1>/g, "")
-        .replace(/<[^>\n]+>/g, "");
-    })
-    .join("\n");
+  return function remarkCollectPublicHeadings() {
+    return (tree: MarkdownTreeNode) => {
+      collect(tree);
+    };
+  };
 }
 
 function normalizeLanguage(className?: string): BundledLanguage | null {
@@ -168,9 +174,14 @@ function normalizeLanguage(className?: string): BundledLanguage | null {
   }
 
   const language = rawLanguage.toLowerCase();
-  const normalized = languageAliases[language] ?? language;
+  const normalized = Object.prototype.hasOwnProperty.call(
+    languageAliases,
+    language,
+  )
+    ? languageAliases[language]
+    : language;
 
-  return normalized in bundledLanguages
+  return Object.prototype.hasOwnProperty.call(bundledLanguages, normalized)
     ? (normalized as BundledLanguage)
     : null;
 }
@@ -217,10 +228,17 @@ async function collectHighlightedCode(markdown: string) {
     if (fenceMatch) {
       if (fenceLanguage) {
         const code = fenceLines.join("\n");
-        highlightedCode.set(
-          createCodeKey(fenceLanguage, code),
-          await renderHighlightedCode(code, fenceLanguage),
-        );
+
+        try {
+          highlightedCode.set(
+            createCodeKey(fenceLanguage, code),
+            await renderHighlightedCode(code, fenceLanguage),
+          );
+        } catch {
+          // Highlighting is progressive enhancement. The renderer below keeps
+          // the original fenced code readable when a grammar fails to load.
+        }
+
         fenceLanguage = null;
         fenceLines = [];
         continue;
@@ -247,7 +265,6 @@ type MarkdownCodeProps = ComponentPropsWithoutRef<"code"> & {
 };
 
 function createPublicMarkdownComponents(
-  headingCounts: Map<string, number>,
   highlightedCode: Map<string, JSX.Element>,
 ): Components {
   function createHeadingComponent(
@@ -268,13 +285,11 @@ function createPublicMarkdownComponents(
       node?: unknown;
     }) {
       void node;
-      const id = createHeadingId(extractText(children), headingCounts);
 
       return createElement(
         Heading,
         {
           ...props,
-          id,
           className: ["scroll-mt-24", className].filter(Boolean).join(" "),
         },
         children,
@@ -314,6 +329,14 @@ function createPublicMarkdownComponents(
         return highlighted;
       }
 
+      if (className?.match(/(?:^|\s)language-[^\s]+/)) {
+        return createElement(
+          "pre",
+          { className: "lab-code-block" },
+          createElement("code", { ...props, className }, children),
+        );
+      }
+
       return createElement("code", { ...props, className }, children);
     }) as Components["code"],
     h1: createHeadingComponent("h2"),
@@ -322,10 +345,19 @@ function createPublicMarkdownComponents(
     h4: createHeadingComponent("h5"),
     h5: createHeadingComponent("h6"),
     h6: createHeadingComponent("h6"),
-    img({ alt, node, ...props }) {
+    img({ alt, node, src, ...props }) {
       void node;
 
-      return createElement("img", { ...props, alt: alt ?? "", loading: "lazy" });
+      return createElement("img", {
+        ...props,
+        alt: alt ?? "",
+        loading: "lazy",
+        referrerPolicy:
+          typeof src === "string" && /^https:\/\//i.test(src)
+            ? "no-referrer"
+            : undefined,
+        src,
+      });
     },
     pre({ children }) {
       return createElement(Fragment, null, children);
@@ -345,17 +377,21 @@ function createPublicMarkdownComponents(
 export async function renderPublicMarkdown(
   markdown: string,
 ): Promise<PublicMarkdownResult> {
-  const safeMarkdown = stripRawHtml(markdown);
-  const headings = collectMarkdownHeadings(safeMarkdown);
-  const headingCounts = new Map<string, number>();
-  const highlightedCode = await collectHighlightedCode(safeMarkdown);
+  const headings: PublicMarkdownHeading[] = [];
+  const highlightedCode = await collectHighlightedCode(markdown);
   const content = await MarkdownAsync({
     allowedElements: [...publicMarkdownAllowedElements],
-    components: createPublicMarkdownComponents(headingCounts, highlightedCode),
+    components: createPublicMarkdownComponents(highlightedCode),
     rehypePlugins: [[rehypeSlug], [rehypeSanitize, markdownSanitizeSchema]],
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: [
+      remarkGfm,
+      remarkDirective,
+      remarkTextTone,
+      remarkUnderline,
+      createHeadingCollector(headings),
+    ],
     skipHtml: markdownPreviewDisallowedRawHtmlPolicy.skipHtml,
-    children: safeMarkdown,
+    children: markdown,
   });
 
   return {

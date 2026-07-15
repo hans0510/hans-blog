@@ -174,6 +174,16 @@ function isFenceClose(
   );
 }
 
+function normalizeBackslashHardBreak(line: string): string {
+  const lastIndex = line.length - 1;
+
+  return lastIndex >= 0 &&
+    line[lastIndex] === "\\" &&
+    !isEscapedAt(line, lastIndex)
+    ? `${line.slice(0, -1)}  `
+    : line;
+}
+
 export function normalizeMarkdownRoundTrip(markdown: string): string {
   const lines = markdown
     .replace(/\r\n?/g, "\n")
@@ -228,7 +238,7 @@ export function normalizeMarkdownRoundTrip(markdown: string): string {
       continue;
     }
 
-    normalizedLines.push(line);
+    normalizedLines.push(normalizeBackslashHardBreak(line));
   }
 
   return normalizedLines.join("\n");

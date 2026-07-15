@@ -12,10 +12,11 @@ export function HeroIdentity() {
       <div className="manga-hero__mobile-art" aria-hidden="true">
         <div className="relative h-full w-full">
           <Image
-            src="/images/mecha/hero-mobile.webp"
+            src="/images/mecha/hero-mobile-ares-hd.webp"
             alt=""
             fill
             priority
+            quality={90}
             sizes="(max-width: 767px) 100vw, 1px"
             className="object-cover object-center"
           />
@@ -25,16 +26,15 @@ export function HeroIdentity() {
         <div className="manga-hero__copy max-w-[590px]">
           <p className="manga-kicker inline-flex min-h-10 items-center gap-2 font-mono text-[13px] font-semibold leading-[1.4] text-lab-accent">
             <Terminal size={16} aria-hidden="true" strokeWidth={1.8} />
-            <span lang="zh-Hans">{siteConfig.hero.eyebrow}</span>
+            <span lang="en">{siteConfig.hero.eyebrow}</span>
           </p>
 
           <h1
             aria-label={siteConfig.hero.title}
             className="manga-hero__title mt-5 text-balance text-[48px] font-black leading-[1.05] text-lab-text"
-            lang="zh-Hans"
+            lang="en"
           >
-            <span>Hans 的</span>
-            <span>技术实验室</span>
+            <span>{siteConfig.hero.title}</span>
           </h1>
 
           <div className="manga-title-rule mt-6" aria-hidden="true" />

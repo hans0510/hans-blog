@@ -221,12 +221,36 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 05-05: Publish the final release report and validate every local evidence link.
+- [x] 05-05: Publish the final release report and validate every local evidence link.
+
+### Phase 6: Brand, Homepage, and Secure Authoring Upgrade
+
+**Goal:** As the site owner, I want the blog to use the final brand and original artwork while the administrator can import Markdown and author rich technical notes with secure local images, so the revised product is ready for a fresh release verification.
+**Mode:** mvp
+**UI hint**: yes
+**Depends on:** Phase 5
+**Requirements:** VIS-06, EDIT-05, EDIT-06, EDIT-07, QUAL-06
+**Success Criteria** (what must be TRUE):
+
+  1. All current public/admin brand surfaces say `Hans‘s Blog`, the homepage reading-preview block is absent, and desktop/mobile/fallback mecha assets are original and responsive.
+  2. The editor supports bold, ordered/unordered lists, body/H1-H4, safe preset text tones, code blocks, and Markdown round trips without allowing raw HTML.
+  3. A modal accepts local selection, drag/drop, and paste; the server authenticates before parsing, validates signatures/dimensions, strips metadata, transcodes to WebP, and stores bytes durably in PostgreSQL.
+  4. A local Markdown file can populate a new draft atomically after bounded parsing and compatibility validation; import never publishes content.
+  5. Unit, Prisma, build, source/dependency security, headed browser, production smoke, and current responsive visual checks pass, with external provider controls still reported honestly.
+
+**Plans:** 4/4 plans complete
+
+Plans:
+
+- [x] 06-01-PLAN.md — Final brand, homepage simplification, and original visual assets.
+- [x] 06-02-PLAN.md — Markdown-backed editor formatting, safe text tones, and local Markdown import.
+- [x] 06-03-PLAN.md — Guard-first PostgreSQL image upload, modal, drag/drop, and paste.
+- [x] 06-04-PLAN.md — Full security, browser, responsive visual, and release reverification.
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -235,6 +259,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 3. Markdown Authoring Workflow | 3/3 | Complete    | 2026-07-06 |
 | 4. Public Content Library | 11/11 | Complete    | 2026-07-07 |
 | 5. Interaction Polish and Verification | 5/5 | Complete   | 2026-07-11 |
+| 6. Brand, Homepage, and Secure Authoring Upgrade | 4/4 | Technical Complete | 2026-07-12 |
 
 ## Coverage
 
@@ -245,9 +270,10 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 | 3 | 14 | CMS-01, CMS-02, CMS-03, CMS-04, CMS-07, EDIT-01, EDIT-02, EDIT-03, EDIT-04, TAX-01, TAX-02, TAX-03, TAX-04, QUAL-01 |
 | 4 | 20 | READ-01, READ-02, READ-03, READ-04, READ-05, READ-06, READ-07, ORG-01, ORG-02, ORG-03, ORG-04, ORG-05, ORG-06, SRCH-01, SRCH-02, SRCH-03, CMS-05, CMS-06, TAX-05, QUAL-04 |
 | 5 | 1 | QUAL-05 |
+| 6 | 5 | VIS-06, EDIT-05, EDIT-06, EDIT-07, QUAL-06 |
 
 **Coverage:**
 
-- v1 requirements: 46 total
-- Mapped to phases: 46
+- v1 requirements: 51 total
+- Mapped to phases: 51
 - Unmapped: 0

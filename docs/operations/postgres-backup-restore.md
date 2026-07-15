@@ -1,8 +1,8 @@
 # PostgreSQL 备份与隔离恢复演练
 
-本 runbook 用于 Personal Tech Lab Blog 的 PostgreSQL 逻辑备份、加密离站存储和隔离恢复验证。它不绑定云厂商，也不包含真实主机、域名、账号或凭据。
+本 runbook 用于 Hans‘s Blog 的 PostgreSQL 逻辑备份、加密离站存储和隔离恢复验证。数据库同时保存文章、taxonomy、管理员会话和规范化 WebP 媒体字节；恢复验证必须覆盖这些数据，而不能只检查文章表。它不绑定云厂商，也不包含真实主机、域名、账号或凭据。
 
-**写完或阅读本 runbook 不代表恢复门禁已经通过。** 公网发布前，必须在最终数据库和运行环境中完成一次有证据的演练；在此之前，[安全审计](../security/public-exposure-audit-2026-07-11.md)中的 `public_exposure: blocked_pending_provider_controls` 保持不变。
+**写完或阅读本 runbook 不代表恢复门禁已经通过。** 公网发布前，必须在最终数据库和运行环境中完成一次有证据的演练；在此之前，[安全审计](../security/public-exposure-audit-2026-07-11.md)中的 `public_exposure: blocked_pending_provider_controls` 保持不变。该缺口属于 `T-06-39`；边缘/秘密/私有数据库供应商证据仍由 `T-06-38` 阻塞。
 
 ## 安全原则
 
@@ -184,7 +184,8 @@ PGSSLMODE=verify-full \
 PGSSLROOTCERT="$PGSSLROOTCERT" \
 psql -X --set=ON_ERROR_STOP=1 \
   --command='SELECT count(*) AS migration_count FROM "_prisma_migrations";' \
-  --command='SELECT status, count(*) FROM "Post" GROUP BY status ORDER BY status;'
+  --command='SELECT status, count(*) FROM "Post" GROUP BY status ORDER BY status;' \
+  --command='SELECT count(*) AS media_count, COALESCE(sum("byteLength"), 0) AS media_bytes, count(*) FILTER (WHERE "publicAt" IS NOT NULL) AS public_media_count FROM "MediaAsset";'
 ```
 
 把隔离数据库连接通过临时 secret 注入为该终端的 `DATABASE_URL`，不要把连接串写入命令、文档或仓库。然后从已批准的应用提交运行：
@@ -222,6 +223,7 @@ xvfb-run --auto-servernum npm run security:smoke
 - `/api/health` 返回进程 liveness；
 - `/api/health/ready` 返回 `200 {"status":"ready"}`，而不是仅凭 liveness 判定数据库可用；
 - `/notes` 和选定的已发布文章可以读取，草稿不出现在公开面；
+- `MediaAsset` 总数、总字节数与公开媒体数符合备份证据；至少一项已发布文章引用的站内媒体可匿名读取，私有媒体仍要求管理员且不会进入共享缓存；
 - `security:smoke` 的管理员登录与 POST 退出、安全头、受保护路由和生产诊断路由检查全部通过；
 - 关键表数量与备份证据一致，迁移无 failed 状态，应用日志没有数据库或 5xx 异常。
 
@@ -241,12 +243,12 @@ xvfb-run --auto-servernum npm run security:smoke
 | 完整性 | SHA-256 algorithm/value、上传前和下载后校验结果 |
 | 隔离目标 | 非生产项目/网络/数据库 ID，以及与生产隔离的证明 |
 | 恢复结果 | `pg_restore`、Prisma validate/migrate、关键行数对比 |
-| 应用 smoke | liveness、readiness、公开读取、管理员登录/退出的结果 |
+| 应用 smoke | liveness、readiness、公开文章/站内媒体读取、私有媒体隔离、管理员登录/退出的结果 |
 | 恢复指标 | 实际恢复点、数据新鲜度、总耗时，与批准 RPO/RTO 的比较 |
 | 清理 | 应用停止、临时秘密撤销、隔离数据库/卷销毁和复核结果 |
 | 最终判定 | PASS/FAIL、未解决问题、负责人和截止时间 |
 
-证据必须进入受控审计存储，不能包含连接串、密码、session token、完整文章正文或可下载备份的公开 URL。
+证据必须进入受控审计存储，不能包含连接串、密码、session token、完整文章正文或可下载备份的公开 URL。应用目前没有覆盖上传、媒体曝光、文章编辑/删除的持久化安全审计事件（非阻塞 `T-06-41`），因此外部工单、数据库/平台日志和本 runbook 证据链不能由普通 mutation 响应或模型时间戳替代。
 
 完成取证后按以下顺序清理：
 
@@ -293,4 +295,4 @@ dropdb --maintenance-db=postgres --if-exists "$RESTORE_DB_NAME"
 - 每月抽查离站对象的访问控制、保留期、不可变状态和下载后 checksum。
 - 每次演练失败后，修复完成必须重新执行全流程，不能只补写 PASS 记录。
 
-公网发布需要最终供应商环境中的新鲜 PASS 证据。仓库中的示例命令、CI 成功或本地应用审计都不能替代该证据。
+公网发布需要最终供应商环境中的新鲜 PASS 证据。只有 `T-06-38` 的边缘/秘密/私有数据库证据和 `T-06-39` 的恢复/监控/事件响应证据都关闭后才能放行；仓库中的示例命令、CI 成功或本地应用审计都不能替代该证据。

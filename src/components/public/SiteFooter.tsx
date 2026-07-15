@@ -9,7 +9,7 @@ export function SiteFooter() {
         <div className="max-w-[68ch]">
           <p
             className="text-[16px] font-semibold leading-[1.5] text-lab-text"
-            lang="zh-Hans"
+            lang="en"
           >
             {siteConfig.brand.en}
           </p>

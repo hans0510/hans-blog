@@ -32,7 +32,7 @@ export function ContentRouteStrip() {
             id="lab-index-heading"
             className="mt-3 text-[26px] font-black leading-[1.15] text-lab-text"
           >
-            实验室索引
+            博客索引
           </h2>
           <p
             className="mt-3 text-[16px] font-normal leading-[1.5] text-lab-text-muted"

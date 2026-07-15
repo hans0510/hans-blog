@@ -130,6 +130,13 @@ async function findAdminUiPost(slug: string) {
         bodyMarkdown: true,
         coverImage: true,
         id: true,
+        status: true,
+        title: true,
+        tags: {
+          select: {
+            tagId: true,
+          },
+        },
       },
     });
   } finally {
@@ -468,9 +475,9 @@ test.describe("admin visual contract", () => {
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
 
-    const headingButton = page.getByRole("button", { name: "插入标题" });
-    await headingButton.focus();
-    const focusOutline = await headingButton.evaluate((element) => {
+    const boldButton = page.getByRole("button", { name: "加粗" });
+    await boldButton.focus();
+    const focusOutline = await boldButton.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         style: style.outlineStyle,
@@ -575,13 +582,18 @@ test.describe("admin visual contract", () => {
     );
 
     await page.getByRole("button", { name: "插入图片" }).click();
-    await page
-      .getByRole("textbox", { name: "图片 URL" })
+    const imageDialog = page.getByRole("dialog", { name: "插入图片" });
+    await expect(imageDialog).toBeFocused();
+    await imageDialog
+      .getByRole("textbox", { name: "或使用图片 URL" })
       .fill("javascript:alert(1)");
-    await page.getByRole("button", { name: "确认插入图片" }).click();
+    await imageDialog.getByRole("button", { name: "插入 URL" }).click();
     await expect(
-      page.getByText("仅支持站内、相对路径或 HTTPS 图片 URL。"),
+      imageDialog.getByText("仅支持站内、相对路径或 HTTPS 图片 URL。"),
     ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(imageDialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "插入图片" })).toBeFocused();
 
     await page.goto("/admin/posts");
     const draftRow = page.getByTestId(`post-row-${fixtures.draft.id}`);
@@ -628,7 +640,7 @@ test.describe("admin visual contract", () => {
     expect(editorFocusOutline.width).toBeGreaterThanOrEqual(2);
   });
 
-  test("toolbar uses roving focus and horizontal keyboard navigation", async ({
+  test("toolbar uses dynamic roving focus and horizontal keyboard navigation", async ({
     page,
   }) => {
     await signInAdmin(page);
@@ -636,10 +648,13 @@ test.describe("admin visual contract", () => {
 
     const toolbar = page.getByRole("toolbar", { name: "正文工具栏" });
     const buttons = toolbar.locator(":scope > button");
-    await expect(buttons).toHaveCount(6);
+    const buttonCount = await buttons.count();
+    const lastButtonIndex = buttonCount - 1;
+
+    expect(buttonCount).toBeGreaterThan(6);
     await expect(buttons.nth(0)).toHaveAttribute("tabindex", "0");
 
-    for (let index = 1; index < 6; index += 1) {
+    for (let index = 1; index < buttonCount; index += 1) {
       await expect(buttons.nth(index)).toHaveAttribute("tabindex", "-1");
     }
 
@@ -650,11 +665,11 @@ test.describe("admin visual contract", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(buttons.nth(0)).toBeFocused();
     await page.keyboard.press("ArrowLeft");
-    await expect(buttons.nth(5)).toBeFocused();
+    await expect(buttons.nth(lastButtonIndex)).toBeFocused();
     await page.keyboard.press("Home");
     await expect(buttons.nth(0)).toBeFocused();
     await page.keyboard.press("End");
-    await expect(buttons.nth(5)).toBeFocused();
+    await expect(buttons.nth(lastButtonIndex)).toBeFocused();
   });
 
   test("save request stays pending, blocks duplicates, and reports an aborted network request", async ({
@@ -703,11 +718,19 @@ test.describe("admin visual contract", () => {
     const saveGate = new Promise<void>((resolve) => {
       releaseSave = resolve;
     });
+    let saveRequests = 0;
     let publishRequests = 0;
 
     await signInAdmin(page);
     await page.goto(`/admin/posts/${fixtures.draft.id}`);
     await page.route("**/api/admin/posts/edit", async (route) => {
+      saveRequests += 1;
+
+      if (saveRequests > 1) {
+        await route.continue();
+        return;
+      }
+
       await saveGate;
       await route.fulfill({
         status: 200,
@@ -731,7 +754,16 @@ test.describe("admin visual contract", () => {
     });
     await page.route("**/api/admin/posts/publish", async (route) => {
       publishRequests += 1;
-      await route.abort("failed");
+      await route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fieldErrors: {
+            bodyMarkdown:
+              "正文引用的站内图片不存在，请重新上传或移除后再发布。",
+          },
+        }),
+      });
     });
 
     const titleInput = page.getByLabel("标题", { exact: true });
@@ -756,12 +788,33 @@ test.describe("admin visual contract", () => {
     await expect(saveButton).toBeEnabled();
     await expect(titleInput).toHaveValue("保存期间的新标题");
     await expect(tagChoice).toBeChecked();
+    await expect(page.getByRole("status")).toHaveText(
+      "已保存上一版本；仍有未保存更改",
+    );
+    await expect(publishButton).toBeDisabled();
+    await expect(featureButton).toBeDisabled();
+    await publishButton.evaluate((element) => {
+      (element as HTMLButtonElement).click();
+    });
+    expect(publishRequests).toBe(0);
+
+    await saveButton.click();
+    await expect(page.getByRole("status")).toHaveText("草稿已保存");
+    await expect.poll(() => saveRequests).toBe(2);
     await expect(publishButton).toBeEnabled();
+    await expect(featureButton).toBeEnabled();
+    await expect(findAdminUiPost(fixtures.draft.slug)).resolves.toMatchObject({
+      status: "DRAFT",
+      title: "保存期间的新标题",
+      tags: [{ tagId: taxonomies.tag.id }],
+    });
 
     await publishButton.click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "网络" }),
-    ).toContainText("网络");
+      page.getByRole("alert").filter({ hasText: "站内图片不存在" }),
+    ).toHaveText(
+      "正文引用的站内图片不存在，请重新上传或移除后再发布。",
+    );
     await expect(publishButton).toBeEnabled();
     await expect(featureButton).toBeEnabled();
     await expect(saveButton).toBeEnabled();

@@ -63,6 +63,13 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **EDIT-02**: Administrator can see the rendered article shape while editing in the WYSIWYG canvas.
 - [x] **EDIT-03**: The editor canvas uses article-like typography and code/table styling close enough to make writing decisions reliable.
 - [x] **EDIT-04**: Public Markdown rendering prevents unsafe raw HTML or sanitizes it before display.
+- [x] **EDIT-05**: Administrator can format selected text with bold, ordered and unordered lists, body/H1-H4 levels, safe preset colors, and code blocks while preserving Markdown round trips.
+- [x] **EDIT-06**: Administrator can insert a local image through an accessible modal, file picker, drag-and-drop, or clipboard paste; uploaded files are validated, metadata-stripped, and stored durably.
+- [x] **EDIT-07**: Administrator can import a local `.md` or `.markdown` file into a new draft with safe frontmatter/title parsing and compatibility validation before any form state is replaced.
+
+### Brand Revision
+
+- [x] **VIS-06**: The public and administrator surfaces use the `Hans‘s Blog` brand, the redundant homepage reading-layout preview is absent, and all public mecha artwork uses an original non-infringing visual identity.
 
 ### Taxonomy and Series Management
 
@@ -79,6 +86,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **QUAL-03**: Heavy visual effects are isolated so article reading remains responsive.
 - [x] **QUAL-04**: Publishing, unpublishing, and editing revalidate affected public pages or indexes so visitors see current content.
 - [x] **QUAL-05**: Core public flows and admin publishing flows are covered by automated or scripted verification.
+- [x] **QUAL-06**: The revised brand, authoring, media, Markdown import, responsive visuals, and public-exposure security boundaries are reverified with current automated and visual evidence.
 
 ## v2 Requirements
 
@@ -163,6 +171,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | EDIT-02 | Phase 3 | Complete |
 | EDIT-03 | Phase 3 | Complete |
 | EDIT-04 | Phase 3 | Complete |
+| EDIT-05 | Phase 6 | Complete |
+| EDIT-06 | Phase 6 | Complete |
+| EDIT-07 | Phase 6 | Complete |
 | TAX-01 | Phase 3 | Complete |
 | TAX-02 | Phase 3 | Complete |
 | TAX-03 | Phase 3 | Complete |
@@ -173,13 +184,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QUAL-03 | Phase 1 | Complete |
 | QUAL-04 | Phase 4 | Complete |
 | QUAL-05 | Phase 5 | Complete |
+| VIS-06 | Phase 6 | Complete |
+| QUAL-06 | Phase 6 | Complete |
 
 **Coverage:**
 
-- v1 requirements: 46 total
-- Mapped to phases: 46
+- v1 requirements: 51 total
+- Mapped to phases: 51
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-30*
-*Last updated: 2026-07-09 after WYSIWYG editor cutover and Phase 4 completion*
+*Last updated: 2026-07-12 for Phase 6 technical completion*

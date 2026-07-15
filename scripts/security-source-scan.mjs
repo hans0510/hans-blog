@@ -154,10 +154,30 @@ function trackedAndPendingFiles() {
     throw new Error(stderr || `git ls-files exited ${result.status}`);
   }
 
+  const deleted = spawnSync("git", ["ls-files", "--deleted", "-z"], {
+    cwd: process.cwd(),
+    encoding: "buffer",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+  if (deleted.error) {
+    throw deleted.error;
+  }
+
+  if (deleted.status !== 0) {
+    const stderr = deleted.stderr?.toString("utf8").trim();
+    throw new Error(stderr || `git ls-files --deleted exited ${deleted.status}`);
+  }
+
+  const deletedPaths = new Set(
+    deleted.stdout.toString("utf8").split("\0").filter(Boolean),
+  );
+
   return result.stdout
     .toString("utf8")
     .split("\0")
     .filter(Boolean)
+    .filter((path) => !deletedPaths.has(path))
     .sort((left, right) => left.localeCompare(right));
 }
 
@@ -332,6 +352,15 @@ async function runSelfTest() {
     const clean = runScanner(cleanRoot);
 
     assert.equal(clean.status, 0, clean.stderr);
+
+    const deletedRoot = await createGitFixture({
+      "removed.txt": "no longer present\n",
+    });
+    roots.push(deletedRoot);
+    await rm(join(deletedRoot, "removed.txt"));
+    const deletedFile = runScanner(deletedRoot);
+
+    assert.equal(deletedFile.status, 0, deletedFile.stderr);
 
     const gitFailureRoot = await mkdtemp(
       join(tmpdir(), "security-source-scan-not-git-"),

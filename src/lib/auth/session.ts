@@ -7,7 +7,8 @@ import { prisma } from "@/lib/db/prisma";
 import { getAuthEnv } from "@/lib/auth/env";
 
 export const ADMIN_SESSION_COOKIE = "admin_session";
-export const ADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+export const ADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+export const ADMIN_SESSION_IDLE_TIMEOUT_SECONDS = 60 * 60 * 2;
 
 export type AdminSession = {
   id: string;
@@ -121,14 +122,42 @@ export async function getAdminSession() {
   }
 
   const now = new Date();
-  if (session.expiresAt <= now) {
-    await prisma.adminSession.deleteMany({ where: { tokenHash } });
+  const absoluteCutoff = new Date(
+    now.getTime() - ADMIN_SESSION_MAX_AGE_SECONDS * 1000,
+  );
+  const idleCutoff = new Date(
+    now.getTime() - ADMIN_SESSION_IDLE_TIMEOUT_SECONDS * 1000,
+  );
+  const invalidSessionTimeConditions = [
+    { expiresAt: { lte: now } },
+    { createdAt: { lte: absoluteCutoff } },
+    { lastSeenAt: { lte: idleCutoff } },
+  ];
+
+  if (
+    session.expiresAt <= now ||
+    session.createdAt <= absoluteCutoff ||
+    session.lastSeenAt <= idleCutoff
+  ) {
+    await prisma.adminSession.deleteMany({
+      where: {
+        tokenHash,
+        OR: invalidSessionTimeConditions,
+      },
+    });
     return null;
   }
 
   const { ADMIN_EMAIL } = getAuthEnv();
   if (session.adminUser.email !== ADMIN_EMAIL) {
-    await prisma.adminSession.deleteMany({ where: { tokenHash } });
+    await prisma.adminSession.deleteMany({
+      where: {
+        tokenHash,
+        adminUser: {
+          email: { not: ADMIN_EMAIL },
+        },
+      },
+    });
     return null;
   }
 
@@ -137,6 +166,12 @@ export async function getAdminSession() {
       tokenHash,
       expiresAt: {
         gt: now,
+      },
+      createdAt: {
+        gt: absoluteCutoff,
+      },
+      lastSeenAt: {
+        gt: idleCutoff,
       },
     },
     data: {

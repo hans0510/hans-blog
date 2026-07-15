@@ -19,11 +19,14 @@ export function PostVisualBlock({ coverImage, title }: PostVisualBlockProps) {
           sizes="(min-width: 1024px) 280px, 100vw"
           className="object-cover"
           data-testid="post-visual-cover"
+          referrerPolicy={
+            /^https:\/\//i.test(coverImage) ? "no-referrer" : undefined
+          }
           unoptimized
         />
       ) : (
         <Image
-          src="/images/mecha/note-fallback.webp"
+          src="/images/mecha/note-fallback-orbital.webp"
           alt=""
           aria-hidden="true"
           fill

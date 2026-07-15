@@ -2,18 +2,18 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-current_phase: 05
-current_phase_name: Interaction Polish and Verification
-status: verifying
-stopped_at: Completed 05-05-PLAN.md
-last_updated: "2026-07-11T13:49:10.926Z"
-last_activity: 2026-07-11
-last_activity_desc: Phase 05 execution started
+current_phase: 06
+current_phase_name: Brand, Homepage, and Secure Authoring Upgrade
+status: human_needed
+stopped_at: Phase 06 technically complete; awaiting human visual approval and provider launch evidence
+last_updated: "2026-07-12T02:19:43+08:00"
+last_activity: 2026-07-12
+last_activity_desc: Phase 06 technical closeout completed
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 29
-  completed_plans: 29
+  total_phases: 6
+  completed_phases: 6
+  total_plans: 33
+  completed_plans: 33
   percent: 100
 ---
 
@@ -24,24 +24,24 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-30)
 
 **Core value:** Publish technical notes through a visually distinctive developer blog that feels memorable on entry and remains useful for reading, searching, and revisiting technical content.
-**Current focus:** Phase 05 — Interaction Polish and Verification
+**Current focus:** Phase 06 technical closeout — human visual approval and provider launch evidence pending
 
 ## Current Position
 
-Phase: 05 (Interaction Polish and Verification) — EXECUTING
-Plan: 5 of 5
-Status: Phase complete — ready for verification
-Last activity: 2026-07-11 — Phase 05 execution started
+Phase: 06 (Brand, Homepage, and Secure Authoring Upgrade) — TECHNICALLY COMPLETE
+Plan: 4 of 4
+Status: Technical verification passed; human visual approval required; public exposure blocked pending provider controls
+Last activity: 2026-07-12 — Phase 06 technical closeout completed
 
-Overall progress: [█████████░] 86%
+Overall progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 24
-- Average duration: 13min
-- Total execution time: 2.77 hours
+- Total plans completed: 33
+- Average duration: 13min across summaries with recorded timing
+- Total execution time: 2.77 hours across summaries with recorded timing
 
 **By Phase:**
 
@@ -51,11 +51,13 @@ Overall progress: [█████████░] 86%
 | 02 | 3 | - | - |
 | 03 | 3 | 90min | 30min |
 | 04 | 11 | - | - |
+| 05 | 5 | - | - |
+| 06 | 4 | - | - |
 
 **Recent Trend:**
 
-- Last 5 plans: 02-02, 02-03, 03-01, 03-02, 03-03
-- Trend: 13 plans completed
+- Last 5 plans: 05-05, 06-01, 06-02, 06-03, 06-04
+- Trend: 33 plans completed
 
 *Updated after each plan completion*
 | Phase 01 P01 | 2min | 1 tasks | 4 files |
@@ -172,6 +174,10 @@ Recent decisions affecting current work:
 - [Phase 05]: Accepted the v1 application locally only after current mandatory gates, 44/44 visual rows, 10/10 evidence integrity checks, and 27/27 local Markdown targets passed. — Keeps the Phase 5 release decision tied to fresh auditable evidence.
 - [Phase 05]: Kept public exposure blocked on final HTTPS/Host, secrets, private TLS PostgreSQL, restore, proxy/WAF, monitoring, and independent infrastructure evidence. — Repository application readiness cannot prove provider controls.
 - [Phase 05]: Carried the five existing D-15 product deferrals forward without implementing or expanding them. — Preserves the approved v1 scope boundary.
+- [Phase 06]: Applied the exact `Hans‘s Blog` brand, removed the homepage reading preview, and replaced the public artwork with original responsive orbital assets. — Preserves the selected visual direction without retaining recognizable third-party franchise identifiers.
+- [Phase 06]: Extended the existing Markdown-backed Tiptap editor with fixed formatting/tone controls, bounded atomic Markdown import, and guarded PostgreSQL-backed image insertion. — Keeps raw HTML disabled and avoids replacing the accepted editor architecture.
+- [Phase 06]: Made managed media private until transactional publication and added bounded ingest, quota, reclamation, and race-safe exposure controls. — Keeps untrusted bytes behind authentication and makes public exposure monotonic.
+- [Phase 06]: Declared 4/4 plans and 5/5 mapped requirements technically complete after clean backend/UI reviews. — Overall verification remains `human_needed` for visual approval, and `06-SECURITY.md` remains blocked on provider evidence.
 
 ### Pending Todos
 
@@ -179,14 +185,17 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 2 should decide deployment/database/image-storage provider before production wiring.
-- `npm audit --json` currently reports 5 moderate advisories in Next/PostCSS and Prisma/@hono chains; framework/tooling upgrades remain separate maintenance work.
+- Human approval is still required for the final Phase 6 desktop, 390 px, 320 px, editor, and image-modal visual evidence.
+- Public exposure remains blocked by `T-06-38` and `T-06-39` until the final provider supplies auditable Host/TLS/proxy/WAF, secret custody, private database, restore, monitoring/alerting, incident-response, and independent infrastructure evidence.
+- `06-SECURITY.md` remains `status: blocked`; the lower-severity CSP, third-party image privacy, and durable auditability items also remain recorded for remediation.
 
 ### Roadmap Evolution
 
 - Phase 03 edited: edited fields: goal
 - Phase 03 post-completion editor model changed from split Markdown source/preview to Tiptap WYSIWYG canvas; sketch variant A selected and implemented.
 - Phase 04 complete: published-only public queries and real publish/unpublish behavior are implemented.
+- Phase 6 added: Brand, homepage, and secure authoring experience upgrade with final release re-verification
+- Phase 6 technically complete: 4/4 plans and 5/5 requirements complete; human visual approval and provider launch gates remain open
 
 ## Deferred Items
 
@@ -202,6 +211,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-11T13:49:10.917Z
-Stopped at: Completed 05-05-PLAN.md
-Resume file: None
+Last session: 2026-07-12T02:19:43+08:00
+Stopped at: Phase 06 technical closeout complete; awaiting human visual approval and provider launch evidence
+Resume file: .planning/phases/06-brand-homepage-and-secure-authoring-experience-upgrade-with-/06-VERIFICATION.md

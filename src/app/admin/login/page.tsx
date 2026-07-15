@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, ShieldCheck } from "lucide-react";
 
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { siteConfig } from "@/config/site";
 import { getAdminSession } from "@/lib/auth/admin";
 
 type AdminLoginPageProps = {
@@ -44,7 +45,7 @@ export default async function AdminLoginPage({
           <div>
             <p className="flex items-center gap-2 font-mono text-[14px] font-normal leading-[1.4] text-lab-accent">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-              <span lang="zh-Hans">Hans 的技术实验室</span>
+              <span lang="en">{siteConfig.brand.en}</span>
             </p>
             <p
               className="mt-2 text-[14px] font-normal leading-[1.4] text-lab-text-muted"
@@ -80,7 +81,7 @@ export default async function AdminLoginPage({
           href="/"
           className="manga-admin-login-home mt-6 inline-flex min-h-11 items-center rounded-lab border border-transparent text-[14px] font-normal leading-[1.4] text-lab-text-muted transition-colors duration-150 hover:text-lab-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lab-accent"
         >
-          返回实验室首页
+          返回博客首页
         </Link>
       </section>
     </main>

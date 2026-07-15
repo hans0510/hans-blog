@@ -32,7 +32,7 @@ export default async function NotesPage() {
       ) : (
         <PublicEmptyState
           title="还没有已发布的笔记"
-          body="暂时没有公开笔记。可以先回到实验室首页查看其他入口。"
+          body="暂时没有公开笔记。可以先回到博客首页查看其他入口。"
         />
       )}
     </section>

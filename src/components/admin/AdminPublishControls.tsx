@@ -27,6 +27,8 @@ type AdminMutationPostPayload = {
 };
 
 type AdminMutationPayload = {
+  error?: string;
+  fieldErrors?: Record<string, string>;
   message?: string;
   post?: AdminMutationPostPayload;
 };
@@ -40,6 +42,17 @@ const secondaryButton =
 
 function buttonClass(primary = false) {
   return `${buttonBase} ${primary ? primaryButton : secondaryButton}`;
+}
+
+function mutationErrorMessage(payload: AdminMutationPayload | null) {
+  const fieldError = Object.values(payload?.fieldErrors ?? {}).find(Boolean);
+
+  return (
+    fieldError ??
+    payload?.message ??
+    payload?.error ??
+    "发布状态更新失败，请重试。"
+  );
 }
 
 export function AdminPublishControls({
@@ -133,7 +146,7 @@ export function AdminPublishControls({
         | null;
 
       if (!response.ok || !payload?.post) {
-        setError(payload?.message ?? "发布状态更新失败，请重试。");
+        setError(mutationErrorMessage(payload));
         return;
       }
 

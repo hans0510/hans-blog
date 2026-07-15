@@ -1,10 +1,17 @@
 import type { JSONContent } from "@tiptap/core";
+import remarkDirective from "remark-directive";
+import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
 
 import {
   documentToMarkdown,
   markdownToDocument,
-  normalizeMarkdownRoundTrip,
 } from "@/lib/admin/wysiwyg/markdown-adapter";
+import {
+  inspectTextToneDirective,
+  isTextTone,
+} from "@/lib/markdown/markdown-policy";
 
 export type WysiwygCompatibilityCode =
   | "raw-html"
@@ -56,11 +63,6 @@ const lexicalRules: LexicalRule[] = [
     pattern: /<!--[\s\S]*?-->|<\/?[a-z][A-Za-z0-9-]*(?:\s[^>]*)?\/?>/,
   },
   {
-    code: "task-list",
-    message: "Task list syntax is not supported by the WYSIWYG editor.",
-    pattern: /^\s*[-*+]\s+\[[ xX]\]\s+/m,
-  },
-  {
     code: "footnote",
     message: "Footnote syntax is not supported by the WYSIWYG editor.",
     pattern: /\[\^[^\]\s]+\](?::|\b)/,
@@ -70,22 +72,6 @@ const lexicalRules: LexicalRule[] = [
     message: "Definition list syntax is not supported by the WYSIWYG editor.",
     pattern: /(?:^|\n)[^\n]+\n\s*:\s+\S/,
   },
-  {
-    code: "unsupported-mark",
-    message: "Strikethrough syntax is not supported by the WYSIWYG editor.",
-    pattern: /(^|[^\\])~~(?=\S)(.|\n)*?\S~~/,
-  },
-  {
-    code: "unsupported-node",
-    message:
-      "Heading levels deeper than 4 are not supported by the WYSIWYG editor.",
-    pattern: /^\s{0,3}#{5,6}(?:\s+|$)/m,
-  },
-  {
-    code: "unsupported-node",
-    message: "Horizontal rules are not supported by the WYSIWYG editor.",
-    pattern: /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/m,
-  },
 ];
 
 const allowedNodeTypes = new Set([
@@ -93,10 +79,14 @@ const allowedNodeTypes = new Set([
   "paragraph",
   "text",
   "heading",
+  "hardBreak",
+  "horizontalRule",
   "blockquote",
   "bulletList",
   "orderedList",
   "listItem",
+  "taskList",
+  "taskItem",
   "codeBlock",
   "table",
   "tableRow",
@@ -105,7 +95,125 @@ const allowedNodeTypes = new Set([
   "image",
 ]);
 
-const allowedMarkTypes = new Set(["bold", "italic", "code", "link"]);
+const allowedMarkTypes = new Set([
+  "bold",
+  "italic",
+  "code",
+  "link",
+  "strike",
+  "underline",
+  "textTone",
+]);
+
+type MarkdownDirectiveNode = {
+  type?: string;
+  name?: string;
+  ordered?: boolean;
+  checked?: boolean | null;
+  attributes?: Record<string, unknown>;
+  children?: MarkdownDirectiveNode[];
+  position?: {
+    start?: { offset?: number };
+    end?: { offset?: number };
+  };
+};
+
+function parseDirectiveTree(markdown: string) {
+  return unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkDirective)
+    .parse(markdown) as MarkdownDirectiveNode;
+}
+
+function scanDirectiveIssues(markdown: string): WysiwygCompatibilityIssue[] {
+  let tree: MarkdownDirectiveNode;
+
+  try {
+    tree = parseDirectiveTree(markdown);
+  } catch {
+    return [
+      {
+        code: "lossy-roundtrip",
+        message: "Markdown directives cannot be parsed safely.",
+      },
+    ];
+  }
+
+  const issues: WysiwygCompatibilityIssue[] = [];
+
+  function scan(node: MarkdownDirectiveNode) {
+    if (node.type === "list") {
+      const listItems = (node.children ?? []).filter(
+        (child) => child.type === "listItem",
+      );
+      const hasTaskItem = listItems.some(
+        (item) => typeof item.checked === "boolean",
+      );
+
+      if (hasTaskItem && node.ordered) {
+        addIssue(issues, {
+          code: "task-list",
+          message:
+            "Ordered task lists are not supported by the WYSIWYG editor.",
+        });
+      }
+
+      if (
+        hasTaskItem &&
+        listItems.some((item) => typeof item.checked !== "boolean")
+      ) {
+        addIssue(issues, {
+          code: "task-list",
+          message:
+            "Task lists cannot mix task items with regular list items in the WYSIWYG editor.",
+        });
+      }
+    } else if (
+      node.type === "containerDirective" ||
+      node.type === "leafDirective"
+    ) {
+      addIssue(issues, {
+        code: "unsupported-node",
+        message: "Block directives are not supported by the WYSIWYG editor.",
+      });
+    } else if (node.type === "textDirective") {
+      const directive = inspectTextToneDirective(node, markdown);
+
+      if (directive.kind === "literal" && directive.hasLabel) {
+        addIssue(issues, {
+          code: "unsupported-mark",
+          message:
+            "Custom text directives are not supported by the WYSIWYG editor.",
+        });
+      } else if (directive.kind === "invalid-tone") {
+        addIssue(issues, {
+          code: "unsupported-mark",
+          message:
+            "Only the blue, red, green, and amber text tones are supported.",
+        });
+      }
+
+      if (
+        directive.kind === "tone" &&
+        Object.keys(node.attributes ?? {}).length > 0
+      ) {
+        addIssue(issues, {
+          code: "unsupported-mark",
+          message: "Text tone directives cannot have attributes.",
+        });
+      }
+    }
+
+    for (const child of node.children ?? []) {
+      scan(child);
+    }
+  }
+
+  scan(tree);
+
+  return issues;
+}
 
 function isEscapedAt(text: string, index: number): boolean {
   let slashCount = 0;
@@ -119,100 +227,6 @@ function isEscapedAt(text: string, index: number): boolean {
   }
 
   return slashCount % 2 === 1;
-}
-
-function splitTableRow(line: string): string[] | null {
-  const trimmedLine = line.trim();
-
-  if (trimmedLine.length < 3) {
-    return null;
-  }
-
-  const hasOuterStart = trimmedLine[0] === "|";
-  const hasOuterEnd =
-    trimmedLine[trimmedLine.length - 1] === "|" &&
-    !isEscapedAt(trimmedLine, trimmedLine.length - 1);
-  const startIndex = hasOuterStart ? 1 : 0;
-  const endIndex = hasOuterEnd ? trimmedLine.length - 1 : trimmedLine.length;
-  const cells: string[] = [];
-  let cell = "";
-
-  for (let index = startIndex; index < endIndex; index += 1) {
-    const character = trimmedLine[index];
-
-    if (character === "|" && !isEscapedAt(trimmedLine, index)) {
-      cells.push(cell);
-      cell = "";
-      continue;
-    }
-
-    cell += character;
-  }
-
-  cells.push(cell);
-
-  return cells.length > 1 || (hasOuterStart && hasOuterEnd) ? cells : null;
-}
-
-function isTableSeparatorRow(cells: string[]): boolean {
-  return (
-    cells.length > 0 &&
-    cells.every((cell) => /^:?-{3,}:?$/.test(cell.trim()))
-  );
-}
-
-function getConfirmedTableBlockLength(
-  lines: string[],
-  startIndex: number,
-): number {
-  const headerCells = splitTableRow(lines[startIndex]);
-  const separatorCells = splitTableRow(lines[startIndex + 1] ?? "");
-
-  if (
-    !headerCells ||
-    !separatorCells ||
-    headerCells.length !== separatorCells.length ||
-    !isTableSeparatorRow(separatorCells)
-  ) {
-    return 0;
-  }
-
-  let length = 2;
-
-  for (
-    let index = startIndex + 2;
-    index < lines.length;
-    index += 1, length += 1
-  ) {
-    const rowCells = splitTableRow(lines[index]);
-
-    if (!rowCells || rowCells.length !== headerCells.length) {
-      break;
-    }
-  }
-
-  return length;
-}
-
-function getTableLineIndexes(markdown: string): Set<number> {
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const tableLineIndexes = new Set<number>();
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const tableBlockLength = getConfirmedTableBlockLength(lines, index);
-
-    if (tableBlockLength === 0) {
-      continue;
-    }
-
-    for (let offset = 0; offset < tableBlockLength; offset += 1) {
-      tableLineIndexes.add(index + offset);
-    }
-
-    index += tableBlockLength - 1;
-  }
-
-  return tableLineIndexes;
 }
 
 function maskLine(line: string): string {
@@ -340,22 +354,6 @@ function scanLexicalIssues(markdown: string): WysiwygCompatibilityIssue[] {
   const issues = lexicalRules
     .filter((rule) => rule.pattern.test(blockquoteStrippedMarkdown))
     .map(({ code, message }) => ({ code, message }));
-  const tableLineIndexes = getTableLineIndexes(blockquoteStrippedMarkdown);
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-
-  if (
-    lines.some(
-      (line, index) =>
-        index < lines.length - 1 &&
-        !tableLineIndexes.has(index) &&
-        / {2,}$/.test(line),
-    )
-  ) {
-    issues.push({
-      code: "unsupported-node",
-      message: "Markdown hard breaks are not supported by the WYSIWYG editor.",
-    });
-  }
 
   return issues;
 }
@@ -390,12 +388,12 @@ function scanDocumentNode(
     node.type === "heading" &&
     (typeof node.attrs?.level !== "number" ||
       node.attrs.level < 1 ||
-      node.attrs.level > 4)
+      node.attrs.level > 6)
   ) {
     addIssue(issues, {
       code: "unsupported-node",
       message:
-        "Heading levels deeper than 4 are not supported by the WYSIWYG editor.",
+        "Heading levels outside 1 through 6 are not supported by the WYSIWYG editor.",
     });
   }
 
@@ -404,6 +402,14 @@ function scanDocumentNode(
       addIssue(issues, {
         code: "unsupported-mark",
         message: `Unsupported WYSIWYG mark: ${mark.type ?? "unknown"}.`,
+      });
+      continue;
+    }
+
+    if (mark.type === "textTone" && !isTextTone(mark.attrs?.tone)) {
+      addIssue(issues, {
+        code: "unsupported-mark",
+        message: "Unsupported WYSIWYG text tone.",
       });
     }
   }
@@ -427,6 +433,10 @@ export function scanMarkdownCompatibility(markdown: string): {
 } {
   const lexicalIssues = scanLexicalIssues(maskMarkdownCode(markdown));
 
+  for (const issue of scanDirectiveIssues(markdown)) {
+    addIssue(lexicalIssues, issue);
+  }
+
   if (lexicalIssues.length > 0) {
     return {
       compatible: false,
@@ -434,10 +444,12 @@ export function scanMarkdownCompatibility(markdown: string): {
     };
   }
 
+  let document: JSONContent;
+  let reparsedDocument: JSONContent;
   let serialized: string;
 
   try {
-    const document = markdownToDocument(markdown);
+    document = markdownToDocument(markdown);
     const documentIssues = scanDocumentIssues(document);
 
     if (documentIssues.length > 0) {
@@ -448,6 +460,7 @@ export function scanMarkdownCompatibility(markdown: string): {
     }
 
     serialized = documentToMarkdown(document);
+    reparsedDocument = markdownToDocument(serialized);
   } catch {
     return {
       compatible: false,
@@ -460,10 +473,10 @@ export function scanMarkdownCompatibility(markdown: string): {
     };
   }
 
-  if (
-    normalizeMarkdownRoundTrip(serialized) !==
-    normalizeMarkdownRoundTrip(markdown)
-  ) {
+  const documentRoundTripIsStable =
+    JSON.stringify(reparsedDocument) === JSON.stringify(document);
+
+  if (!documentRoundTripIsStable) {
     return {
       compatible: false,
       issues: [
